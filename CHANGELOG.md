@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Task Manager replacement while running as administrator**: Ctrl+Shift+Esc
+  starts a medium-integrity copy, and Windows blocks that copy from showing or
+  focusing the window of the copy running as administrator (UIPI), so the
+  hotkey silently did nothing. The copy now hands the wake request to the
+  administrator launch task, whose elevated copy raises the window. With the
+  administrator preference off, the direct wake is unchanged.
+
 ## [0.41.4] - 2026-12-05
 
 [Release scope and validation](docs/0.41.4-review.md)

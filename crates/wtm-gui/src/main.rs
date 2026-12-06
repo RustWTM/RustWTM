@@ -178,7 +178,7 @@ fn main() -> eframe::Result {
             Some(lock) => Some(lock),
             None => {
                 if !background {
-                    show_other_instance();
+                    wake_running_instance();
                 }
                 return Ok(());
             }
@@ -239,6 +239,34 @@ fn replaced_pid(args: &[String]) -> Option<u32> {
     args.get(at + 1)?.parse().ok()
 }
 
+/// Brings the running copy's window forward, asking the administrator launch
+/// task first when this process cannot do it itself.
+///
+/// Windows blocks window activation across integrity levels (UIPI): a
+/// medium-integrity launch, such as Explorer's Ctrl+Shift+Esc path, cannot
+/// show or focus the window of a copy running as administrator. With the
+/// administrator preference on, the request goes to the registered
+/// administrator launch task instead: its elevated copy is allowed to raise
+/// the window. A missing task falls back to ordinary UAC; when neither works
+/// the window is looked for directly.
+fn wake_running_instance() {
+    if wants_elevated_wake(
+        wtm_core::launch::is_elevated(),
+        wtm_core::gui_startup::settings().administrator,
+    ) && wtm_core::launch::restart_elevated_with(false).is_ok()
+    {
+        return;
+    }
+    show_other_instance();
+}
+
+/// Whether this copy must request an elevated one to wake the window: only a
+/// non-elevated copy with the administrator preference on has something to
+/// gain, because only that pair is separated by the UIPI boundary.
+fn wants_elevated_wake(elevated: bool, administrator: bool) -> bool {
+    !elevated && administrator
+}
+
 /// Brings the running copy's window forward. It may still be starting, so
 /// it is looked for a few times.
 fn show_other_instance() {
@@ -282,6 +310,14 @@ mod tests {
             .map(|s| (*s).to_owned())
             .collect::<Vec<_>>()
             .into_iter()
+    }
+
+    #[test]
+    fn only_a_medium_copy_wakes_through_the_administrator_task() {
+        assert!(super::wants_elevated_wake(false, true));
+        assert!(!super::wants_elevated_wake(true, true));
+        assert!(!super::wants_elevated_wake(false, false));
+        assert!(!super::wants_elevated_wake(true, false));
     }
 
     #[test]
