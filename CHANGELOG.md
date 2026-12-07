@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Efficiency mode state on Windows 10**: The state of a process's EcoQoS
+  could not be read there, because the documented query arrived in Windows 11
+  and Windows 10 rejects the class as an invalid parameter. The native
+  `ProcessPowerThrottlingState` query answers the same structure on Windows 10,
+  so `wtm info` and the Efficiency mode column report the real state there too.
+  Where neither call can answer, the previous error and the previous `n/a`
+  display stay.
+
 ## [0.41.4] - 2026-12-05
 
 [Release scope and validation](docs/0.41.4-review.md)
