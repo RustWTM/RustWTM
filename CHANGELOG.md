@@ -13,6 +13,14 @@ All notable changes to this project are documented here. The format follows
   folder, instead of after. A slow check on a large folder could otherwise
   run into Windows' 30-second start limit, which makes an installation roll
   back with error 1920.
+- **App capability entries no longer fail the permission checks**: The
+  checks on who may change a program or folder (administrator startup,
+  the Task Manager replacement, the Windows PowerShell path and the
+  service's own folders) ignore access entries for app packages and their
+  capabilities (SIDs starting `S-1-15-2-` or `S-1-15-3-`). Windows
+  lets an app container do only what its user may also do, so such an
+  entry gives nobody a right they lack without it. One on `C:\` made the
+  Windows PowerShell path untrusted (#8).
 
 
 ## [0.41.5] - 2026-12-08

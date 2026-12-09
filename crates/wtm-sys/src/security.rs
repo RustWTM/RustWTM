@@ -289,7 +289,8 @@ unsafe fn first_fault(
             let sid = PSID((&raw const (*allowed).SidStart).cast_mut().cast());
             let ok = trusted(sid)
                 || IsWellKnownSid(sid, WinCreatorOwnerSid).as_bool()
-                || IsWellKnownSid(sid, WinCreatorOwnerRightsSid).as_bool();
+                || IsWellKnownSid(sid, WinCreatorOwnerRightsSid).as_bool()
+                || is_app_container_sid(sid);
             (!ok).then_some(Fault::Allowed(sid))
         }
     })
@@ -662,6 +663,24 @@ fn is_trusted_installer(sid: PSID) -> bool {
     }
 }
 
+/// An AppContainer's package or capability SID (`S-1-15-2-…`,
+/// `S-1-15-3-…`). Windows grants an AppContainer only what its user and
+/// groups are also granted, so an entry for one of these gives nobody a
+/// right they lack without it.
+fn is_app_container_sid(sid: PSID) -> bool {
+    use windows::Win32::Security::{
+        GetSidIdentifierAuthority, GetSidSubAuthority, GetSidSubAuthorityCount,
+    };
+    const APP_PACKAGE_AUTHORITY: [u8; 6] = [0, 0, 0, 0, 0, 15];
+    // SAFETY: `sid` points to a valid SID; the first sub-authority is read
+    // only when the SID has one.
+    unsafe {
+        (*GetSidIdentifierAuthority(sid)).Value == APP_PACKAGE_AUTHORITY
+            && *GetSidSubAuthorityCount(sid) > 0
+            && matches!(*GetSidSubAuthority(sid, 0), 2 | 3)
+    }
+}
+
 fn trusted_owner(owner: PSID) -> bool {
     // SAFETY: `owner` points to a valid SID.
     unsafe {
@@ -1011,6 +1030,42 @@ mod tests {
             panic!("{r:?}")
         };
         std::fs::remove_dir_all(&aside).unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn app_container_entries_do_not_make_a_directory_untrusted() {
+        // ALL APPLICATION PACKAGES and the capability reported on C:\ in
+        // issue #8, both with full control.
+        let dir = scratch("appcontainer");
+        set_dacl(
+            &dir,
+            "D:P(A;OICI;FA;;;OW)(A;OICI;FA;;;SY)(A;OICI;FA;;;AC)\
+             (A;OICI;FA;;;S-1-15-3-65536-1889954469-739942743-1668119174-\
+             2468466756-4239452838-1296943325-355587736-700089176)",
+        )
+        .unwrap();
+        let me = current_user_sid().unwrap();
+        let admins_and_me = |sid: PSID| {
+            use windows::Win32::Security::Authorization::ConvertSidToStringSidW;
+            let mut text = windows::core::PWSTR::null();
+            // SAFETY: `sid` is a valid SID; `text` is freed below.
+            unsafe {
+                if trusted_owner(sid) {
+                    return true;
+                }
+                if ConvertSidToStringSidW(sid, &mut text).is_err() {
+                    return false;
+                }
+                let same = text.to_string().is_ok_and(|t| t == me);
+                LocalFree(Some(HLOCAL(text.0.cast())));
+                same
+            }
+        };
+        assert_eq!(
+            secure_dir_with(&dir, SDDL, admins_and_me).unwrap(),
+            Secured::Kept
+        );
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
