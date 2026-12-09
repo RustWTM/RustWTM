@@ -1230,7 +1230,12 @@ pub fn review_fixture() -> DisksView {
     root.own_files = 3;
     let mut view = DisksView::with_volumes(vec![
         volume(r"C:\", "Windows", 953, 541),
-        volume(r"D:\", "Archive and Backup Storage for Virtual Machines", 1863, 112),
+        volume(
+            r"D:\",
+            "Archive and Backup Storage for Virtual Machines",
+            1863,
+            112,
+        ),
     ])
     .with_result(ScanResult {
         root_path: r"C:\".into(),
