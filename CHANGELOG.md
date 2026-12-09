@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Runs without the Visual C++ Redistributable**: The programs now carry
+  the C runtime they need instead of loading `VCRUNTIME140.dll`. On a
+  Windows without the Visual C++ Redistributable the service could not
+  start at all, so installing failed with error 1920 (#11).
 - **Service start no longer waits on the data folder check**: The service
   now tells Windows it is starting before it checks and secures its data
   folder, instead of after. A slow check on a large folder could otherwise
