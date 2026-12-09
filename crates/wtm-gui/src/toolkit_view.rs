@@ -308,14 +308,20 @@ impl View {
 
     pub fn show(&mut self, ui: &mut Ui, processes: &[ProcessInfo]) {
         self.poll_tasks();
-        self.show_hero_banner(ui);
+        let visible_width = ui.clip_rect().right() - ui.cursor().left();
+        let compact = ui.available_width().min(visible_width) < 820.0;
+        self.show_hero_banner(ui, compact);
         ui.add_space(6.0);
 
-        ui.horizontal_wrapped(|ui| {
-            for (subtab, name) in SUBTABS.iter().enumerate() {
-                crate::theme::choice(ui, &mut self.subtab, subtab, crate::i18n::tr(name));
-            }
-        });
+        let tabs_per_row = if compact { 3 } else { SUBTABS.len() };
+        for (row, tabs) in SUBTABS.chunks(tabs_per_row).enumerate() {
+            ui.horizontal_wrapped(|ui| {
+                for (column, name) in tabs.iter().enumerate() {
+                    let subtab = row * tabs_per_row + column;
+                    crate::theme::choice(ui, &mut self.subtab, subtab, crate::i18n::tr(name));
+                }
+            });
+        }
         ui.add_space(6.0);
 
         match self.subtab {
@@ -328,7 +334,7 @@ impl View {
         }
     }
 
-    fn show_hero_banner(&self, ui: &mut Ui) {
+    fn show_hero_banner(&self, ui: &mut Ui, compact: bool) {
         let dark = ui.visuals().dark_mode;
         let bg_idx = ui.painter().add(egui::Shape::Noop);
         let live_mem = wtm_sys::system::memory_status().ok();
@@ -374,8 +380,7 @@ impl View {
             .inner_margin(Margin::symmetric(18, 14))
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.horizontal_wrapped(|ui| {
-                    ui.spacing_mut().item_spacing = egui::vec2(24.0, 10.0);
+                let title = |ui: &mut Ui| {
                     ui.vertical(|ui| {
                         ui.label(
                             RichText::new("SYSTEM TOOLKIT")
@@ -391,10 +396,23 @@ impl View {
                             .strong(),
                         );
                     });
+                };
+                let stats = |ui: &mut Ui| {
                     big_stat(ui, &avail_str, crate::i18n::tr("Available RAM"), MEMORY);
                     big_stat(ui, &reclaim_str, crate::i18n::tr("Reclaimable"), GPU);
                     big_stat(ui, &tweaks_str, crate::i18n::tr("Active tweaks"), ACCENT);
                     big_stat(ui, &risk_str, crate::i18n::tr("Risk status"), risk_col);
+                };
+                if compact {
+                    title(ui);
+                    ui.add_space(8.0);
+                }
+                ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = egui::vec2(24.0, 10.0);
+                    if !compact {
+                        title(ui);
+                    }
+                    stats(ui);
                 });
             });
 
