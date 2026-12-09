@@ -120,7 +120,7 @@ impl DiskSampler {
         Ok(s)
     }
 
-    /// One entry per physical disk, by name; `_Total` is left out.
+    /// One entry per physical disk, by disk number; `_Total` is left out.
     pub fn sample(&mut self) -> Result<Vec<DiskUsage>> {
         // SAFETY: valid query.
         pdh("PdhCollectQueryData", unsafe {
@@ -154,7 +154,9 @@ impl DiskSampler {
                 apply(d, field, v);
             })?;
         }
-        Ok(disks.into_values().collect())
+        let mut disks: Vec<_> = disks.into_values().collect();
+        disks.sort_by_key(|disk| disk.number().unwrap_or(u32::MAX));
+        Ok(disks)
     }
 }
 
@@ -199,6 +201,7 @@ mod tests {
         std::thread::sleep(std::time::Duration::from_millis(200));
         let disks = s.sample().unwrap();
         assert!(!disks.is_empty(), "this machine has a disk");
+        assert!(disks.iter().filter_map(DiskUsage::number).is_sorted());
         for d in &disks {
             assert_ne!(d.name, "_Total");
             assert!((0.0..=100.0).contains(&d.active_percent), "{d:?}");

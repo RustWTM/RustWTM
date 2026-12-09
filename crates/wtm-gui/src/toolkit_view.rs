@@ -375,6 +375,7 @@ impl View {
             .show(ui, |ui| {
                 ui.set_width(ui.available_width());
                 ui.horizontal_wrapped(|ui| {
+                    ui.spacing_mut().item_spacing = egui::vec2(24.0, 10.0);
                     ui.vertical(|ui| {
                         ui.label(
                             RichText::new("SYSTEM TOOLKIT")
@@ -390,14 +391,10 @@ impl View {
                             .strong(),
                         );
                     });
-                    ui.add_space(24.0);
-                    ui.horizontal_wrapped(|ui| {
-                        ui.spacing_mut().item_spacing.x = 26.0;
-                        big_stat(ui, &avail_str, crate::i18n::tr("Available RAM"), MEMORY);
-                        big_stat(ui, &reclaim_str, crate::i18n::tr("Reclaimable"), GPU);
-                        big_stat(ui, &tweaks_str, crate::i18n::tr("Active tweaks"), ACCENT);
-                        big_stat(ui, &risk_str, crate::i18n::tr("Risk status"), risk_col);
-                    });
+                    big_stat(ui, &avail_str, crate::i18n::tr("Available RAM"), MEMORY);
+                    big_stat(ui, &reclaim_str, crate::i18n::tr("Reclaimable"), GPU);
+                    big_stat(ui, &tweaks_str, crate::i18n::tr("Active tweaks"), ACCENT);
+                    big_stat(ui, &risk_str, crate::i18n::tr("Risk status"), risk_col);
                 });
             });
 
