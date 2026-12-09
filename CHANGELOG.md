@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.41.6] - 2026-12-09
+
+[Release scope and validation](docs/0.41.6-review.md)
+
 ### Fixed
 
 - **Runs without the Visual C++ Redistributable**: The programs now carry
