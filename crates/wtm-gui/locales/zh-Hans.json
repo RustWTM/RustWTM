@@ -2185,5 +2185,15 @@
   "Cannot free memory: {0}": "无法释放内存：{0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "裁剪正在运行的应用的工作集以释放内存。右键单击可打开 RAM Cleaner。",
   "Open RAM Cleaner": "打开 RAM Cleaner",
-  "Release to close": "松开以关闭"
+  "Release to close": "松开以关闭",
+  "Rust orange": "锈橙色",
+  "Blue": "蓝色",
+  "Teal": "青色",
+  "Green": "绿色",
+  "Purple": "紫色",
+  "Rose": "玫瑰红",
+  "Amber": "琥珀色",
+  "Custom color": "自定义颜色",
+  "Accent color": "强调色",
+  "Choose a highlight color for controls and selections": "为控件和选中项选择高亮颜色"
 }

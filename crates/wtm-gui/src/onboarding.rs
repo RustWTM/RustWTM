@@ -133,7 +133,7 @@ impl View {
             ui.add(
                 egui::ProgressBar::new((session.step + 1) as f32 / 5.0)
                     .desired_height(3.0)
-                    .fill(theme::ACCENT),
+                    .fill(theme::accent(ui.ctx())),
             );
             ui.horizontal(|ui| {
                 ui.strong(i18n::tr(step_name(session.step)));

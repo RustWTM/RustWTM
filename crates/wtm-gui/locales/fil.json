@@ -2185,5 +2185,15 @@
   "Cannot free memory: {0}": "Hindi mapalaya ang memory: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "Binabawasan ang working set ng mga tumatakbong app para mapalaya ang RAM. Mag-right-click para buksan ang RAM Cleaner.",
   "Open RAM Cleaner": "Buksan ang RAM Cleaner",
-  "Release to close": "Bitawan para isara"
+  "Release to close": "Bitawan para isara",
+  "Rust orange": "Kahel na kalawang",
+  "Blue": "Asul",
+  "Teal": "Teal",
+  "Green": "Berde",
+  "Purple": "Lila",
+  "Rose": "Rosas",
+  "Amber": "Amber",
+  "Custom color": "Pasadyang kulay",
+  "Accent color": "Kulay ng accent",
+  "Choose a highlight color for controls and selections": "Pumili ng kulay ng highlight para sa mga kontrol at pinili"
 }

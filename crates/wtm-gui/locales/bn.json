@@ -2185,5 +2185,15 @@
   "Cannot free memory: {0}": "মেমরি মুক্ত করা যাচ্ছে না: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "RAM মুক্ত করতে চলমান অ্যাপগুলোর ওয়ার্কিং সেট ছাঁটাই করে। RAM Cleaner খুলতে ডান-ক্লিক করুন।",
   "Open RAM Cleaner": "RAM Cleaner খুলুন",
-  "Release to close": "বন্ধ করতে ছেড়ে দিন"
+  "Release to close": "বন্ধ করতে ছেড়ে দিন",
+  "Rust orange": "মরিচা কমলা",
+  "Blue": "নীল",
+  "Teal": "টিল",
+  "Green": "সবুজ",
+  "Purple": "বেগুনি",
+  "Rose": "গোলাপি",
+  "Amber": "অ্যাম্বার",
+  "Custom color": "কাস্টম রঙ",
+  "Accent color": "অ্যাকসেন্ট রঙ",
+  "Choose a highlight color for controls and selections": "নিয়ন্ত্রণ ও নির্বাচনের জন্য একটি হাইলাইট রঙ বেছে নিন"
 }

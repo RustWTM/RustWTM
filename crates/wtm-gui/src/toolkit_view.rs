@@ -380,7 +380,7 @@ impl View {
                             RichText::new("SYSTEM TOOLKIT")
                                 .size(10.5)
                                 .strong()
-                                .color(crate::theme::text_color(ui, ACCENT)),
+                                .color(crate::theme::accent_text(ui)),
                         );
                         ui.label(
                             RichText::new(crate::i18n::tr(
@@ -412,7 +412,9 @@ impl View {
         if rect.width() >= 680.0 {
             let center = egui::pos2(rect.right() - radius - 18.0, rect.center().y);
             let alpha = if dark { 4 } else { 3 };
-            for (c_off, col, r_scale) in [(-radius * 0.5, MEMORY, 0.85), (0.0, ACCENT, 1.0)] {
+            let active_accent = crate::theme::accent(ui.ctx());
+            for (c_off, col, r_scale) in [(-radius * 0.5, MEMORY, 0.85), (0.0, active_accent, 1.0)]
+            {
                 for k in 0..20 {
                     let r = radius * r_scale * (1.0 - k as f32 / 20.0);
                     shapes.push(egui::Shape::circle_filled(
@@ -429,7 +431,7 @@ impl View {
                 egui::vec2((rect.width() - 28.0).max(0.0), 3.0),
             ),
             1.5,
-            ACCENT,
+            crate::theme::accent(ui.ctx()),
         ));
         shapes.push(egui::Shape::rect_stroke(
             rect,
@@ -1510,6 +1512,7 @@ impl View {
                     }
                     let applied_count = items.iter().filter(|t| t.applied).count();
                     let count_str = format!("{applied_count}/{}", items.len());
+                    let active_accent = crate::theme::accent(ui.ctx());
                     crate::theme::card_with(ui, group.label(), &[(&count_str, ACCENT)], |ui| {
                         let half = items.len().div_ceil(2);
                         let (left, right) = items.split_at(half);
@@ -1517,7 +1520,7 @@ impl View {
                             for (col_idx, chunk) in [left, right].into_iter().enumerate() {
                                 for t in chunk {
                                     let bg = if t.applied {
-                                        ACCENT.gamma_multiply(0.10)
+                                        active_accent.gamma_multiply(0.10)
                                     } else {
                                         Color32::TRANSPARENT
                                     };
@@ -1662,6 +1665,7 @@ impl View {
             );
 
             crate::theme::card(&mut cols[1], crate::i18n::tr("DNS Profile"), |ui| {
+                let active_accent = crate::theme::accent(ui.ctx());
                 let half = DnsProvider::ALL.len().div_ceil(2);
                 let (left, right) = DnsProvider::ALL.split_at(half);
                 ui.columns(2, |dns_cols| {
@@ -1669,13 +1673,13 @@ impl View {
                         for &p in chunk {
                             let selected = self.dns_choice == p;
                             let stroke = if selected {
-                                Stroke::new(1.5, ACCENT)
+                                Stroke::new(1.5, active_accent)
                             } else {
                                 dns_cols[ci].visuals().widgets.noninteractive.bg_stroke
                             };
                             let frame = egui::Frame::new()
                                 .fill(if selected {
-                                    ACCENT.gamma_multiply(0.14)
+                                    active_accent.gamma_multiply(0.14)
                                 } else {
                                     Color32::TRANSPARENT
                                 })

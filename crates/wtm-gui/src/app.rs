@@ -207,7 +207,7 @@ fn quick_navigation(ctx: &egui::Context, state: &mut UiState) {
                         if selected {
                             ui.painter().line_segment(
                                 [response.rect.left_top(), response.rect.left_bottom()],
-                                egui::Stroke::new(2.0, crate::theme::ACCENT),
+                                egui::Stroke::new(2.0, crate::theme::accent(ui.ctx())),
                             );
                             if up || down || edit.changed() {
                                 response.scroll_to_me(Some(egui::Align::Center));
@@ -1906,6 +1906,7 @@ impl eframe::App for App {
                             crate::theme::option_group(ui, crate::i18n::tr("Language and theme"));
                             language_settings(ui, state, crate::i18n::save);
                             theme_settings(ui);
+                            crate::theme::accent_settings(ui);
                             crate::preferences::appearance(
                                 ui,
                                 &mut state.display,
@@ -2830,6 +2831,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
     crate::theme::option_group(ui, crate::i18n::tr("Language and theme"));
     language_settings(ui, state, crate::i18n::save);
     theme_settings(ui);
+    crate::theme::accent_settings(ui);
     crate::theme::option_switch(
         ui,
         crate::theme::icon::MONITOR,
@@ -3722,7 +3724,7 @@ fn details_panel(
     ui.label(
         RichText::new(crate::i18n::tr("Process inspector"))
             .small()
-            .color(crate::theme::text_color(ui, crate::theme::ACCENT)),
+            .color(crate::theme::accent_text(ui)),
     );
     ui.add_space(0.0);
     let heading = ui.heading(&sel.name).interact(egui::Sense::click());
