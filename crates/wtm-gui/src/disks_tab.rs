@@ -322,32 +322,26 @@ fn drives(ui: &mut Ui, view: &mut DisksView) {
                     .show(ui, |ui| {
                         ui.set_width(270.0);
                         ui.vertical(|ui| {
-                            ui.horizontal(|ui| {
-                                let name = if v.label.is_empty() {
-                                    v.root.trim_end_matches('\\').to_owned()
-                                } else {
-                                    format!("{} ({})", v.label, v.root.trim_end_matches('\\'))
-                                };
-                                let label = ui
-                                    .label(RichText::new(name).strong())
-                                    .interact(egui::Sense::click());
-                                crate::context_actions::menu(&label, ("drive", &v.root), |ui| {
-                                    crate::context_actions::copy(
-                                        ui,
-                                        crate::i18n::tr("Path"),
-                                        || v.root.clone(),
-                                    );
-                                    if crate::context_actions::action(
-                                        ui,
-                                        crate::i18n::tr("Analyze"),
-                                    ) {
-                                        analyze = Some(v.root.clone());
-                                    }
+                            let root = v.root.trim_end_matches('\\');
+                            let name = if v.label.is_empty() {
+                                root.to_owned()
+                            } else {
+                                format!("{root} · {}", v.label)
+                            };
+                            let label = ui.add(
+                                egui::Label::new(RichText::new(&name).strong())
+                                    .truncate()
+                                    .sense(egui::Sense::click()),
+                            );
+                            crate::context_actions::menu(&label, ("drive", &v.root), |ui| {
+                                crate::context_actions::copy(ui, crate::i18n::tr("Path"), || {
+                                    v.root.clone()
                                 });
-                                ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                                    ui.weak(format!("{} · {}", kind_label(v.kind), v.file_system));
-                                });
+                                if crate::context_actions::action(ui, crate::i18n::tr("Analyze")) {
+                                    analyze = Some(v.root.clone());
+                                }
                             });
+                            ui.weak(format!("{} · {}", kind_label(v.kind), v.file_system));
                             let percent = v.used_percent();
                             ui.horizontal(|ui| {
                                 bar(ui, percent / 100.0, 226.0, used_color(percent));
@@ -1236,7 +1230,12 @@ pub fn review_fixture() -> DisksView {
     root.own_files = 3;
     let mut view = DisksView::with_volumes(vec![
         volume(r"C:\", "Windows", 953, 541),
-        volume(r"D:\", "Games", 1863, 112),
+        volume(
+            r"D:\",
+            "Archive and Backup Storage for Virtual Machines",
+            1863,
+            112,
+        ),
     ])
     .with_result(ScanResult {
         root_path: r"C:\".into(),
@@ -1370,6 +1369,19 @@ mod tests {
     }
 
     #[test]
+    fn long_drive_label_stays_inside_its_card() {
+        let mut volume = drive();
+        volume.label = "Archive and Backup Storage for Virtual Machines".into();
+        let name = format!("Z: · {}", volume.label);
+        let mut h = harness(DisksView::with_volumes(vec![volume]));
+        h.run();
+        let name = h.get_by_label(name.as_str()).rect();
+        let details = h.get_by_label("Local disk · NTFS").rect();
+        assert!(name.width() <= 271.0, "{name:?}");
+        assert!(name.bottom() <= details.top(), "{name:?} / {details:?}");
+    }
+
+    #[test]
     fn disk_activity_context_copies_paths_and_reveals_the_original_process() {
         let mut h = harness(DisksView::with_volumes(vec![]));
         h.state_mut().data.disk_activity = Some(Ok((
@@ -1474,7 +1486,7 @@ mod tests {
     fn shows_drives_activity_and_who_writes() {
         let mut h = harness(DisksView::with_volumes(vec![drive()]));
         h.run();
-        assert!(h.query_by_label("Data (Z:)").is_some());
+        assert!(h.query_by_label("Z: · Data").is_some());
         assert!(h.query_by_label("50.0 GiB free of 1000.0 GiB").is_some());
         assert!(h.query_by_label("95%").is_some());
         assert!(h.query_by_label("Disk 0 C:").is_some());
