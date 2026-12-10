@@ -519,7 +519,9 @@ fn main() -> anyhow::Result<ExitCode> {
                 writeln!(out)?;
             } else {
                 writeln!(out, "{}", report.provider)?;
-                writeln!(out, "{}", report.notice)?;
+                if !report.notice.is_empty() {
+                    writeln!(out, "{}", report.notice)?;
+                }
                 for sensor in &report.sensors {
                     let value = sensor.value.map_or_else(
                         || "unavailable".into(),

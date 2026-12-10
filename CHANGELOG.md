@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Sensors name the missing PawnIO driver**: CPU temperature, power,
+  voltage and clocks are read through the PawnIO driver. When it is not
+  installed, the library reads zeros without an error, so the effective
+  and average clocks showed 0 MHz as if measured. These readings now show
+  as unavailable. The notice says that PawnIO is missing and how to install
+  it (then restart the RustWTM service or Windows), and no longer appears
+  when the driver is present. Without
+  administrator rights it asks for those instead of always pointing to the
+  service (#19).
+
 ## [0.41.6] - 2026-12-09
 
 [Release scope and validation](docs/0.41.6-review.md)

@@ -35,8 +35,13 @@ The pinned LibreHardwareMonitor library uses PawnIO for CPU and motherboard
 features that need kernel access. The upstream project replaced WinRing0
 before 0.9.6. The RustWTM ZIP and MSI ship the user-mode helper and library
 notices. PawnIO-dependent sensors need a compatible PawnIO driver already
-installed, a supported chip and administrator access. Missing readings stay
-unavailable. Restart the application or service after adding the helper.
+installed, a supported chip and administrator access. Without the driver
+the library reads zeros, so CPU temperature, power, voltage and clock
+readings are reported as unavailable, and the sensor notice names PawnIO
+(install it from [pawnio.eu](https://pawnio.eu) or with
+`winget install namazso.PawnIO`). The helper checks for the driver when it
+starts: after installing it, restart the RustWTM service (or the
+application when it runs without the service), or restart Windows.
 When a running helper fails to return a report, the reader closes the
 connection and schedules a new launch.
 [Upstream driver change](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/pull/1857) ·

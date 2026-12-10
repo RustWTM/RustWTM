@@ -22,6 +22,9 @@ internal static class Program
         if (args.Contains("--self-test")) { Leases.Test(); return 0; }
         bool admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
         bool writable = args.Contains("--control") && admin;
+        // The library opens its PawnIO modules once, in Open: a driver
+        // installed later is only used after the helper starts again.
+        bool pawnIo = admin && PawnIoInstalled();
         var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true,
             IsMotherboardEnabled = admin, IsStorageEnabled = true, IsControllerEnabled = admin };
         int exitCode = 0;
@@ -42,7 +45,7 @@ internal static class Program
                     {
                         switch (root.GetProperty("op").GetString())
                         {
-                            case "sample": report = Sample(computer, writable, admin); break;
+                            case "sample": report = Sample(computer, writable, admin, pawnIo); break;
                             case "restore_all":
                                 if (!Leases.RestoreAll()) throw new InvalidOperationException("Some fan defaults could not be restored");
                                 break;
@@ -95,13 +98,26 @@ internal static class Program
             throw new ArgumentOutOfRangeException(nameof(value), "Duty is outside the channel's allowed range");
     }
 
-    internal static float? ReadingValue(HardwareType device, SensorType kind, float? value, bool admin)
+    internal static float? ReadingValue(HardwareType device, SensorType kind, float? value, bool registers)
     {
-        // CPU register-backed readings can be exposed as zero by the library
-        // without privileged access. Do not present those as measured values.
-        bool requiresAccess = device == HardwareType.Cpu && kind is SensorType.Temperature or SensorType.Power or SensorType.Voltage;
-        return (!requiresAccess || admin) && value is { } v && float.IsFinite(v) ? v : null;
+        // CPU temperature, power, voltage and clocks come from registers the
+        // library reads through PawnIO. Without administrator rights or the
+        // driver it reads zeros and reports no error: do not present those
+        // as measured values.
+        bool requiresAccess = device == HardwareType.Cpu && kind is SensorType.Temperature or SensorType.Power or SensorType.Voltage or SensorType.Clock;
+        return (!requiresAccess || registers) && value is { } v && float.IsFinite(v) ? v : null;
     }
+
+    private static bool PawnIoInstalled()
+    {
+        try { return LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled; }
+        catch (Exception) { return false; }
+    }
+
+    internal static string Notice(bool admin, bool pawnIo) =>
+        !admin ? "CPU temperature, power and clocks, motherboard sensors and fan controls need administrator rights: run elevated, or read them through the RustWTM service."
+        : !pawnIo ? "CPU temperature, power and clocks and motherboard sensors need the PawnIO driver, which is not installed. Install it from https://pawnio.eu or with winget install namazso.PawnIO, then restart the RustWTM service or Windows."
+        : "";
 
     private static async Task<string?> ReadLineBounded()
     {
@@ -117,7 +133,7 @@ internal static class Program
         return null;
     }
 
-    private static Report Sample(Computer computer, bool writable, bool admin)
+    private static Report Sample(Computer computer, bool writable, bool admin, bool pawnIo)
     {
         var readings = new List<Reading>(); var channels = new List<Channel>();
         var errors = new List<string>();
@@ -133,7 +149,7 @@ internal static class Program
                     SensorType.Power => "power", SensorType.Voltage => "voltage", SensorType.Clock => "clock", SensorType.Load => "load", _ => null };
                 string id = sensor.Identifier.ToString();
                 if (kind is not null)
-                    readings.Add(new(id, hardware.Name, sensor.Name, kind, ReadingValue(hardware.HardwareType, sensor.SensorType, sensor.Value, admin)));
+                    readings.Add(new(id, hardware.Name, sensor.Name, kind, ReadingValue(hardware.HardwareType, sensor.SensorType, sensor.Value, pawnIo)));
                 if (sensor.Control is { } control)
                 {
                     Controls[id] = control;
@@ -149,8 +165,8 @@ internal static class Program
             foreach (var child in hardware.SubHardware) Visit(child);
         }
         foreach (var hardware in computer.Hardware) Visit(hardware);
-        string notice = admin ? "Some motherboard/CPU sensors require a supported hardware access driver." : "Run the RustWTM service for administrator-only CPU/motherboard sensors and fan controls.";
-        if (errors.Count != 0) notice += " " + string.Join("; ", errors.Take(5));
+        string notice = Notice(admin, pawnIo);
+        if (errors.Count != 0) notice = (notice + " " + string.Join("; ", errors.Take(5))).TrimStart();
         return new("LibreHardwareMonitor 0.9.6", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), readings, channels, notice);
     }
 }

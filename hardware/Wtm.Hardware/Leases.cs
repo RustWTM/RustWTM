@@ -128,7 +128,11 @@ internal sealed class Leases(Func<long> clock)
         Check(Program.ReadingValue(LibreHardwareMonitor.Hardware.HardwareType.Cpu, LibreHardwareMonitor.Hardware.SensorType.Temperature, 0, false) is null);
         Check(Program.ReadingValue(LibreHardwareMonitor.Hardware.HardwareType.GpuNvidia, LibreHardwareMonitor.Hardware.SensorType.Fan, 0, false) == 0);
         Check(Program.ReadingValue(LibreHardwareMonitor.Hardware.HardwareType.GpuNvidia, LibreHardwareMonitor.Hardware.SensorType.Temperature, float.NaN, false) is null);
-        Console.WriteLine("PASS: lease deadlines, renewal, expiry, rollback retry, shutdown, duty bounds and unavailable readings");
+        Check(Program.ReadingValue(LibreHardwareMonitor.Hardware.HardwareType.Cpu, LibreHardwareMonitor.Hardware.SensorType.Clock, 0, false) is null);
+        Check(Program.ReadingValue(LibreHardwareMonitor.Hardware.HardwareType.Cpu, LibreHardwareMonitor.Hardware.SensorType.Load, 0, false) == 0);
+        Check(Program.ReadingValue(LibreHardwareMonitor.Hardware.HardwareType.Cpu, LibreHardwareMonitor.Hardware.SensorType.Temperature, 66.4f, true) == 66.4f);
+        Check(Program.Notice(true, false).Contains("PawnIO") && Program.Notice(false, false).Contains("administrator") && Program.Notice(true, true) == "");
+        Console.WriteLine("PASS: lease deadlines, renewal, expiry, rollback retry, shutdown, duty bounds, unavailable readings and driver notices");
     }
 
     private static void TestFailedWriteRestoration()
