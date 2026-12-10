@@ -413,11 +413,15 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
         state.quick_navigation.show();
     }
     for (tab, icon, label) in &NAV {
+        // Settings stays pinned at the bottom-left corner of the navigation sidebar.
+        if *tab == Tab::Settings {
+            continue;
+        }
         let group = match tab {
             Tab::Overview => Some(crate::i18n::tr("MONITOR")),
             Tab::Governor => Some(crate::i18n::tr("PROTECT")),
             Tab::InstalledApps => Some(crate::i18n::tr("SYSTEM")),
-            Tab::Settings => Some("RUSTWTM"),
+            Tab::About => Some("RUSTWTM"),
             _ => None,
         };
         if let Some(group) = group {
@@ -1212,9 +1216,42 @@ impl eframe::App for App {
             .resizable(false)
             .exact_size(if collapsed { NAV_RAIL } else { nav_width(&ctx) })
             .show(ui, |ui| {
-                egui::ScrollArea::vertical()
-                    .id_salt("nav_scroll")
-                    .show(ui, |ui| nav(ui, state, collapsed));
+                // Lay the pinned Settings footer out first from the bottom up
+                // so it keeps its real height across density and scale changes,
+                // while leaving the panel's spacing intact for the scroll area.
+                let spacing = ui.spacing().item_spacing;
+                ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
+                    ui.spacing_mut().item_spacing.y = 0.0;
+                    egui::Frame::new()
+                        .inner_margin(egui::Margin::symmetric(0, 6))
+                        .show(ui, |ui| {
+                            if crate::navigation::row(
+                                ui,
+                                crate::navigation::Icon::Settings,
+                                crate::i18n::tr("Settings"),
+                                state.tab == Tab::Settings,
+                                collapsed,
+                            )
+                            .clicked()
+                            {
+                                state.tab = Tab::Settings;
+                            }
+                        });
+                    crate::theme::divider(ui);
+                    let available = ui.available_size();
+                    let remaining = egui::vec2(available.x.max(0.0), available.y.max(0.0));
+                    ui.allocate_ui_with_layout(
+                        remaining,
+                        egui::Layout::top_down(egui::Align::Min),
+                        |ui| {
+                            ui.spacing_mut().item_spacing = spacing;
+                            egui::ScrollArea::vertical()
+                                .id_salt("nav_scroll")
+                                .auto_shrink([false, false])
+                                .show(ui, |ui| nav(ui, state, collapsed));
+                        },
+                    );
+                });
             });
         egui::Panel::bottom("status")
             .frame(crate::theme::surface(ui).inner_margin(egui::Margin::symmetric(10, 4)))
@@ -12998,6 +13035,60 @@ o-such-folder",
             h.query_by_label("»").is_some(),
             "narrow windows start collapsed"
         );
+    }
+
+    #[test]
+    fn pinned_settings_button_stays_at_bottom_left_on_short_and_tall_windows() {
+        use crate::preferences::{Density, Display};
+        use egui_kittest::kittest::NodeT;
+        for (size, collapsed, density, scale) in [
+            ([1200.0, 520.0], Some(false), Density::Standard, 100),
+            ([1200.0, 1000.0], Some(false), Density::Standard, 100),
+            ([900.0, 520.0], Some(true), Density::Standard, 100),
+            ([1200.0, 520.0], Some(false), Density::Comfortable, 125),
+        ] {
+            let (backend, _rx) = Backend::offline(data());
+            let mut h = Harness::builder()
+                .allow_missing_glyphs()
+                .with_size(size)
+                .build_eframe(move |_| App {
+                    backend,
+                    state: UiState {
+                        language: crate::i18n::Language::English,
+                        tab: Tab::Overview,
+                        nav_collapsed: collapsed,
+                        display: Display {
+                            density,
+                            scale,
+                            ..Display::default()
+                        },
+                        ..UiState::default()
+                    },
+                    tray: None,
+                    frames: Default::default(),
+                });
+            h.run_steps(3);
+            let bottom = h.ctx.content_rect().bottom();
+            let settings = h
+                .get_all_by_role(egui::accesskit::Role::Button)
+                .find(|n| n.accesskit_node().label().as_deref() == Some("Settings"))
+                .expect("pinned Settings button");
+            let rect = settings.rect();
+            assert!(rect.min.x <= 8.0, "anchored left: {rect:?}");
+            assert!(
+                rect.max.y >= bottom - 16.0 && rect.max.y <= bottom + 1.0,
+                "anchored bottom on {size:?} (bottom={bottom}): {rect:?}"
+            );
+            if collapsed == Some(true) {
+                assert!(
+                    rect.max.x <= NAV_RAIL + 1.0,
+                    "fits collapsed rail: {rect:?}"
+                );
+            }
+            settings.click();
+            h.run_steps(2);
+            assert_eq!(h.state().state.tab, Tab::Settings);
+        }
     }
 
     #[test]
