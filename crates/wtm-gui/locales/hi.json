@@ -2185,5 +2185,16 @@
   "Cannot free memory: {0}": "मेमोरी खाली नहीं की जा सकती: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "RAM खाली करने के लिए चल रहे ऐप्स के वर्किंग सेट को ट्रिम करता है। RAM Cleaner खोलने के लिए राइट-क्लिक करें।",
   "Open RAM Cleaner": "RAM Cleaner खोलें",
-  "Release to close": "बंद करने के लिए छोड़ें"
+  "Release to close": "बंद करने के लिए छोड़ें",
+  "Rust orange": "रस्ट ऑरेंज",
+  "Blue": "नीला",
+  "Teal": "टील",
+  "Green": "हरा",
+  "Purple": "बैंगनी",
+  "Rose": "गुलाबी",
+  "Amber": "अंबर",
+  "Custom color": "कस्टम रंग",
+  "Accent color": "एक्सेंट रंग",
+  "Choose a highlight color for controls and selections": "नियंत्रणों और चयन के लिए हाइलाइट रंग चुनें",
+  "Windows accent": "Windows एक्सेंट"
 }

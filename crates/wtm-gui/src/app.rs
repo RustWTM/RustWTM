@@ -207,7 +207,7 @@ fn quick_navigation(ctx: &egui::Context, state: &mut UiState) {
                         if selected {
                             ui.painter().line_segment(
                                 [response.rect.left_top(), response.rect.left_bottom()],
-                                egui::Stroke::new(2.0, crate::theme::ACCENT),
+                                egui::Stroke::new(2.0, crate::theme::accent(ui.ctx())),
                             );
                             if up || down || edit.changed() {
                                 response.scroll_to_me(Some(egui::Align::Center));
@@ -541,6 +541,10 @@ struct UiState {
     panic: bool,
     /// `None`: collapse automatically on narrow windows.
     nav_collapsed: Option<bool>,
+    /// Last observed Windows colorization/setting change epoch for accent sync.
+    accent_epoch: Option<u64>,
+    /// Tracks window focus transitions to refresh the Windows accent on regain.
+    window_focused: bool,
     /// The Run new task dialog: command line and "as administrator".
     run_task: Option<(String, bool)>,
     overview_layout: crate::overview_layout::Layout,
@@ -937,6 +941,8 @@ impl Default for UiState {
             disks: crate::disks_tab::DisksView::default(),
             panic: false,
             nav_collapsed: None,
+            accent_epoch: None,
+            window_focused: false,
             run_task: None,
             overview_layout: Default::default(),
             overview_editor: None,
@@ -1097,6 +1103,16 @@ impl eframe::App for App {
             frames,
         } = self;
         state.display.apply(&ctx, &mut state.applied_display);
+        let epoch = wtm_core::window::accent_change_epoch();
+        let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
+        let regained_focus = focused && !state.window_focused;
+        state.window_focused = focused;
+        if state.accent_epoch != Some(epoch) || regained_focus {
+            state.accent_epoch = Some(epoch);
+            if crate::theme::sync_system_accent(&ctx) {
+                ctx.request_repaint();
+            }
+        }
         let frame_start = Instant::now();
         let mut data = backend.data();
         let data_ready = Instant::now();
@@ -1906,6 +1922,7 @@ impl eframe::App for App {
                             crate::theme::option_group(ui, crate::i18n::tr("Language and theme"));
                             language_settings(ui, state, crate::i18n::save);
                             theme_settings(ui);
+                            crate::theme::accent_settings(ui);
                             crate::preferences::appearance(
                                 ui,
                                 &mut state.display,
@@ -2830,6 +2847,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
     crate::theme::option_group(ui, crate::i18n::tr("Language and theme"));
     language_settings(ui, state, crate::i18n::save);
     theme_settings(ui);
+    crate::theme::accent_settings(ui);
     crate::theme::option_switch(
         ui,
         crate::theme::icon::MONITOR,
@@ -3722,7 +3740,7 @@ fn details_panel(
     ui.label(
         RichText::new(crate::i18n::tr("Process inspector"))
             .small()
-            .color(crate::theme::text_color(ui, crate::theme::ACCENT)),
+            .color(crate::theme::accent_text(ui)),
     );
     ui.add_space(0.0);
     let heading = ui.heading(&sel.name).interact(egui::Sense::click());

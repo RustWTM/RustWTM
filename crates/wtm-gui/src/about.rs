@@ -1,9 +1,8 @@
 //! About tab: product, project maintainer and official links.
 
-use eframe::egui::{self, Color32, RichText, Ui};
+use eframe::egui::{self, RichText, Ui};
 
 pub const REPO: &str = wtm_core::project::PUBLIC_REPOSITORY;
-const ACCENT: Color32 = Color32::from_rgb(222, 120, 60);
 
 const HIGHLIGHTS: [(&str, &str); 6] = [
     (
@@ -93,7 +92,12 @@ pub fn about(
                     88.0
                 };
                 ui.add(egui::Image::new(&logo).fit_to_exact_size(egui::vec2(size, size)));
-                ui.label(RichText::new("RustWTM").size(34.0).strong().color(ACCENT));
+                ui.label(
+                    RichText::new("RustWTM")
+                        .size(34.0)
+                        .strong()
+                        .color(crate::theme::accent_text(ui)),
+                );
                 ui.label(
                     RichText::new(crate::i18n::tr(
                         "The Windows task manager that keeps your PC responsive",
@@ -212,7 +216,11 @@ pub fn about(
         let feature = |ui: &mut Ui, title: &str, text: &str| {
             crate::theme::panel(ui, |ui| {
                 ui.set_min_height(82.0);
-                ui.label(RichText::new(crate::i18n::tr(title)).strong().color(ACCENT));
+                ui.label(
+                    RichText::new(crate::i18n::tr(title))
+                        .strong()
+                        .color(crate::theme::accent_text(ui)),
+                );
                 ui.add(egui::Label::new(crate::i18n::tr(text)).wrap());
             });
         };

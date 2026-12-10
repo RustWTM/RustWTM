@@ -2185,5 +2185,16 @@
   "Cannot free memory: {0}": "நினைவகத்தை விடுவிக்க முடியவில்லை: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "RAM-ஐ விடுவிக்க இயங்கும் பயன்பாடுகளின் பணித் தொகுப்புகளைக் குறைக்கிறது. RAM Cleaner-ஐத் திறக்க வலது கிளிக் செய்யவும்.",
   "Open RAM Cleaner": "RAM Cleaner-ஐத் திற",
-  "Release to close": "மூட விடுவிக்கவும்"
+  "Release to close": "மூட விடுவிக்கவும்",
+  "Rust orange": "துரு ஆரஞ்சு",
+  "Blue": "நீலம்",
+  "Teal": "டீல்",
+  "Green": "பச்சை",
+  "Purple": "ஊதா",
+  "Rose": "ரோஜா",
+  "Amber": "அம்பர்",
+  "Custom color": "தனிப்பயன் நிறம்",
+  "Accent color": "அழுத்த நிறம்",
+  "Choose a highlight color for controls and selections": "கட்டுப்பாடுகள் மற்றும் தேர்வுகளுக்கான முன்னிலை நிறத்தைத் தேர்ந்தெடுக்கவும்",
+  "Windows accent": "Windows அழுத்த நிறம்"
 }

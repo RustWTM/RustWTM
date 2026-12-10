@@ -724,7 +724,11 @@ fn rail_entry(ui: &mut Ui, selected: bool, entry: &Entry) -> egui::Response {
             egui::pos2(rect.left() + 2.5, rect.center().y),
             egui::vec2(3.0, 18.0),
         );
-        painter.rect_filled(mark, egui::CornerRadius::same(2), crate::theme::ACCENT);
+        painter.rect_filled(
+            mark,
+            egui::CornerRadius::same(2),
+            crate::theme::accent(ui.ctx()),
+        );
     }
     let series = &entry.series;
     let text_left = if let Some((_, color)) = series.first() {

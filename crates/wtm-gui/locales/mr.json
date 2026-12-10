@@ -2185,5 +2185,16 @@
   "Cannot free memory: {0}": "मेमरी मोकळी करता येत नाही: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "RAM मोकळी करण्यासाठी चालू ॲप्सचे वर्किंग सेट कमी करते. RAM Cleaner उघडण्यासाठी राइट-क्लिक करा.",
   "Open RAM Cleaner": "RAM Cleaner उघडा",
-  "Release to close": "बंद करण्यासाठी सोडा"
+  "Release to close": "बंद करण्यासाठी सोडा",
+  "Rust orange": "रस्ट ऑरेंज",
+  "Blue": "निळा",
+  "Teal": "टील",
+  "Green": "हिरवा",
+  "Purple": "जांभळा",
+  "Rose": "गुलाबी",
+  "Amber": "अंबर",
+  "Custom color": "सानुकूल रंग",
+  "Accent color": "अ‍ॅक्सेंट रंग",
+  "Choose a highlight color for controls and selections": "नियंत्रणे आणि निवडीसाठी हायलाइट रंग निवडा",
+  "Windows accent": "Windows अ‍ॅक्सेंट"
 }

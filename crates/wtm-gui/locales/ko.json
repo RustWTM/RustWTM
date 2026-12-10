@@ -2185,5 +2185,16 @@
   "Cannot free memory: {0}": "메모리를 확보할 수 없음: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "실행 중인 앱의 작업 집합을 줄여 RAM을 확보합니다. 마우스 오른쪽 단추를 클릭하면 RAM Cleaner가 열립니다.",
   "Open RAM Cleaner": "RAM Cleaner 열기",
-  "Release to close": "놓으면 닫힙니다"
+  "Release to close": "놓으면 닫힙니다",
+  "Rust orange": "러스트 오렌지",
+  "Blue": "파랑",
+  "Teal": "청록",
+  "Green": "초록",
+  "Purple": "보라",
+  "Rose": "로즈",
+  "Amber": "호박색",
+  "Custom color": "사용자 지정 색",
+  "Accent color": "강조 색",
+  "Choose a highlight color for controls and selections": "컨트롤과 선택 항목의 강조 색을 선택합니다",
+  "Windows accent": "Windows 강조 색"
 }

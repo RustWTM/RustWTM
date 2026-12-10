@@ -2185,5 +2185,16 @@
   "Cannot free memory: {0}": "無法釋放記憶體：{0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "修剪執行中應用程式的工作集以釋放記憶體。按一下滑鼠右鍵可開啟 RAM Cleaner。",
   "Open RAM Cleaner": "開啟 RAM Cleaner",
-  "Release to close": "放開以關閉"
+  "Release to close": "放開以關閉",
+  "Rust orange": "鏽橙色",
+  "Blue": "藍色",
+  "Teal": "藍綠色",
+  "Green": "綠色",
+  "Purple": "紫色",
+  "Rose": "玫瑰紅",
+  "Amber": "琥珀色",
+  "Custom color": "自訂色彩",
+  "Accent color": "輔色",
+  "Choose a highlight color for controls and selections": "為控制項與選取項目選擇強調色彩",
+  "Windows accent": "Windows 輔色"
 }

@@ -2185,5 +2185,16 @@
   "Cannot free memory: {0}": "メモリを解放できません: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "実行中のアプリのワーキング セットを縮小して RAM を解放します。右クリックで RAM Cleaner を開きます。",
   "Open RAM Cleaner": "RAM Cleaner を開く",
-  "Release to close": "離すと閉じます"
+  "Release to close": "離すと閉じます",
+  "Rust orange": "ラストオレンジ",
+  "Blue": "ブルー",
+  "Teal": "ティール",
+  "Green": "グリーン",
+  "Purple": "パープル",
+  "Rose": "ローズ",
+  "Amber": "アンバー",
+  "Custom color": "カスタムカラー",
+  "Accent color": "アクセントカラー",
+  "Choose a highlight color for controls and selections": "コントロールや選択項目の強調色を選択します",
+  "Windows accent": "Windows のアクセント"
 }

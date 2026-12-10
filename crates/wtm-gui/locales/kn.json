@@ -2185,5 +2185,16 @@
   "Cannot free memory: {0}": "ಮೆಮೊರಿ ಮುಕ್ತಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "RAM ಮುಕ್ತಗೊಳಿಸಲು ಚಾಲನೆಯಲ್ಲಿರುವ ಆ್ಯಪ್‌ಗಳ ವರ್ಕಿಂಗ್ ಸೆಟ್‌ಗಳನ್ನು ಕಡಿತಗೊಳಿಸುತ್ತದೆ. RAM Cleaner ತೆರೆಯಲು ರೈಟ್-ಕ್ಲಿಕ್ ಮಾಡಿ.",
   "Open RAM Cleaner": "RAM Cleaner ತೆರೆಯಿರಿ",
-  "Release to close": "ಮುಚ್ಚಲು ಬಿಡಿ"
+  "Release to close": "ಮುಚ್ಚಲು ಬಿಡಿ",
+  "Rust orange": "ರಸ್ಟ್ ಆರೆಂಜ್",
+  "Blue": "ನೀಲಿ",
+  "Teal": "ಟೀಲ್",
+  "Green": "ಹಸಿರು",
+  "Purple": "ನೇರಳೆ",
+  "Rose": "ಗುಲಾಬಿ",
+  "Amber": "ಅಂಬರ್",
+  "Custom color": "ಕಸ್ಟಮ್ ಬಣ್ಣ",
+  "Accent color": "ಆಕ್ಸೆಂಟ್ ಬಣ್ಣ",
+  "Choose a highlight color for controls and selections": "ನಿಯಂತ್ರಣಗಳು ಮತ್ತು ಆಯ್ಕೆಗಳಿಗಾಗಿ ಹೈಲೈಟ್ ಬಣ್ಣವನ್ನು ಆಯ್ಕೆಮಾಡಿ",
+  "Windows accent": "Windows ಆಕ್ಸೆಂಟ್"
 }
