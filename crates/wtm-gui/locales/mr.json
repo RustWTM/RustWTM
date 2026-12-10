@@ -2185,5 +2185,8 @@
   "Cannot free memory: {0}": "मेमरी मोकळी करता येत नाही: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "RAM मोकळी करण्यासाठी चालू ॲप्सचे वर्किंग सेट कमी करते. RAM Cleaner उघडण्यासाठी राइट-क्लिक करा.",
   "Open RAM Cleaner": "RAM Cleaner उघडा",
-  "Release to close": "बंद करण्यासाठी सोडा"
+  "Release to close": "बंद करण्यासाठी सोडा",
+  "Sidebar Mica effect": "साइडबार मायका प्रभाव",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "डाव्या नेव्हिगेशन साइडबारवर सूक्ष्म Windows 11 मायका पार्श्वभूमी लागू करा",
+  "Restart RustWTM for the Mica window change to take effect.": "Mica विंडो बदल लागू होण्यासाठी RustWTM पुन्हा सुरू करा."
 }

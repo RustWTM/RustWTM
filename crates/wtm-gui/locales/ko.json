@@ -2185,5 +2185,8 @@
   "Cannot free memory: {0}": "메모리를 확보할 수 없음: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "실행 중인 앱의 작업 집합을 줄여 RAM을 확보합니다. 마우스 오른쪽 단추를 클릭하면 RAM Cleaner가 열립니다.",
   "Open RAM Cleaner": "RAM Cleaner 열기",
-  "Release to close": "놓으면 닫힙니다"
+  "Release to close": "놓으면 닫힙니다",
+  "Sidebar Mica effect": "사이드바 마이카 효과",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "왼쪽 탐색 사이드바에 은은한 Windows 11 마이카 배경을 적용합니다",
+  "Restart RustWTM for the Mica window change to take effect.": "Mica 창 변경 사항을 적용하려면 RustWTM을 다시 시작하세요."
 }

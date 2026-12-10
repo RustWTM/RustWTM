@@ -488,6 +488,16 @@ pub fn surface(ui: &Ui) -> egui::Frame {
         .corner_radius(0.0)
 }
 
+/// Transparent surface for the left navigation sidebar when Windows 11 Mica
+/// renders the subtle wallpaper-tinted backdrop behind the window.
+pub fn mica_surface() -> egui::Frame {
+    egui::Frame::new()
+        .fill(Color32::TRANSPARENT)
+        .inner_margin(0.0)
+        .outer_margin(0.0)
+        .corner_radius(0.0)
+}
+
 pub fn solid_scroll() -> egui::style::ScrollStyle {
     egui::style::ScrollStyle {
         bar_inner_margin: 0.0,

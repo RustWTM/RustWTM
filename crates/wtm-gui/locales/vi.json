@@ -2185,5 +2185,8 @@
   "Cannot free memory: {0}": "Không thể giải phóng bộ nhớ: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "Cắt giảm tập làm việc của các ứng dụng đang chạy để giải phóng RAM. Nhấp chuột phải để mở RAM Cleaner.",
   "Open RAM Cleaner": "Mở RAM Cleaner",
-  "Release to close": "Thả để đóng"
+  "Release to close": "Thả để đóng",
+  "Sidebar Mica effect": "Hiệu ứng Mica thanh bên",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Áp dụng nền Windows 11 Mica tinh tế cho thanh điều hướng bên trái",
+  "Restart RustWTM for the Mica window change to take effect.": "Khởi động lại RustWTM để thay đổi cửa sổ Mica có hiệu lực."
 }

@@ -2185,5 +2185,8 @@
   "Cannot free memory: {0}": "Impossibile liberare memoria: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "Riduce i working set delle app in esecuzione per liberare RAM. Fai clic con il pulsante destro per aprire RAM Cleaner.",
   "Open RAM Cleaner": "Apri RAM Cleaner",
-  "Release to close": "Rilascia per chiudere"
+  "Release to close": "Rilascia per chiudere",
+  "Sidebar Mica effect": "Effetto Mica barra laterale",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Applica un leggero sfondo Windows 11 Mica alla barra di navigazione sinistra",
+  "Restart RustWTM for the Mica window change to take effect.": "Riavvia RustWTM affinché la modifica della finestra Mica abbia effetto."
 }

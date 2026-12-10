@@ -2185,5 +2185,8 @@
   "Cannot free memory: {0}": "Hindi mapalaya ang memory: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "Binabawasan ang working set ng mga tumatakbong app para mapalaya ang RAM. Mag-right-click para buksan ang RAM Cleaner.",
   "Open RAM Cleaner": "Buksan ang RAM Cleaner",
-  "Release to close": "Bitawan para isara"
+  "Release to close": "Bitawan para isara",
+  "Sidebar Mica effect": "Mica effect sa sidebar",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Maglapat ng banayad na Windows 11 Mica backdrop sa kaliwang navigation sidebar",
+  "Restart RustWTM for the Mica window change to take effect.": "I-restart ang RustWTM upang magkabisa ang pagbabago sa Mica window."
 }

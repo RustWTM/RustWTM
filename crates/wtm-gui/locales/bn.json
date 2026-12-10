@@ -2185,5 +2185,8 @@
   "Cannot free memory: {0}": "মেমরি মুক্ত করা যাচ্ছে না: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "RAM মুক্ত করতে চলমান অ্যাপগুলোর ওয়ার্কিং সেট ছাঁটাই করে। RAM Cleaner খুলতে ডান-ক্লিক করুন।",
   "Open RAM Cleaner": "RAM Cleaner খুলুন",
-  "Release to close": "বন্ধ করতে ছেড়ে দিন"
+  "Release to close": "বন্ধ করতে ছেড়ে দিন",
+  "Sidebar Mica effect": "সাইডবার মাইকা ইফেক্ট",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "বাম নেভিগেশন সাইডবারে সূক্ষ্ম Windows 11 মাইকা ব্যাকড্রপ প্রয়োগ করুন",
+  "Restart RustWTM for the Mica window change to take effect.": "Mica উইন্ডো পরিবর্তন কার্যকর করতে RustWTM পুনরায় চালু করুন।"
 }

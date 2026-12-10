@@ -13120,5 +13120,23 @@
     "de": "Zum Schließen loslassen",
     "fr": "Relâchez pour fermer",
     "es": "Suelta para cerrar"
+  },
+  "Sidebar Mica effect": {
+    "tr": "Kenar çubuğu Mica efekti",
+    "de": "Mica-Effekt für die Seitenleiste",
+    "fr": "Effet Mica sur la barre latérale",
+    "es": "Efecto Mica en la barra lateral"
+  },
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": {
+    "tr": "Sol gezinme kenar çubuğuna ince bir Windows 11 Mica arka planı uygula",
+    "de": "Einen dezenten Windows-11-Mica-Hintergrund auf die linke Navigationsleiste anwenden",
+    "fr": "Appliquer un léger arrière-plan Windows 11 Mica à la barre de navigation gauche",
+    "es": "Aplicar un sutil fondo Mica de Windows 11 a la barra de navegación izquierda"
+  },
+  "Restart RustWTM for the Mica window change to take effect.": {
+    "tr": "Mica pencere değişikliğinin geçerli olması için RustWTM'yi yeniden başlatın.",
+    "de": "Starten Sie RustWTM neu, damit die Mica-Fensteränderung wirksam wird.",
+    "fr": "Redémarrez RustWTM pour que la modification Mica de la fenêtre prenne effet.",
+    "es": "Reinicia RustWTM para que el cambio de ventana Mica surta efecto."
   }
 }

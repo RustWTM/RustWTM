@@ -793,6 +793,121 @@ pub fn is_minimized(raw: isize) -> bool {
     unsafe { IsIconic(hwnd(raw)).as_bool() }
 }
 
+/// Windows 11 22H2: first build that supports the documented
+/// `DWMWA_SYSTEMBACKDROP_TYPE` attribute.
+const WINDOWS_11_22H2_BUILD: u32 = 22_621;
+
+fn build_supports_mica(build: u32) -> bool {
+    build >= WINDOWS_11_22H2_BUILD
+}
+
+fn windows_build_number() -> Option<u32> {
+    use windows::Win32::System::Registry::{
+        HKEY, HKEY_LOCAL_MACHINE, KEY_READ, RegCloseKey, RegOpenKeyExW,
+    };
+    let mut key = HKEY::default();
+    // SAFETY: static NUL-terminated subkey; `key` receives the handle closed below.
+    let opened = unsafe {
+        RegOpenKeyExW(
+            HKEY_LOCAL_MACHINE,
+            w!(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion"),
+            None,
+            KEY_READ,
+            &mut key,
+        )
+    };
+    if opened.is_err() {
+        return None;
+    }
+    let build = match crate::registry::value(key.0 as usize, "CurrentBuildNumber") {
+        Some(crate::registry::Value::Text(text)) => text.trim().parse().ok(),
+        _ => None,
+    };
+    // SAFETY: `key` was opened above and is closed once here.
+    let _ = unsafe { RegCloseKey(key) };
+    build
+}
+
+/// Whether this version of Windows supports the documented Windows 11 Mica
+/// backdrop (`DWMWA_SYSTEMBACKDROP_TYPE`, Windows 11 22H2 build 22621+).
+pub fn is_mica_supported() -> bool {
+    static SUPPORTED: OnceLock<bool> = OnceLock::new();
+    *SUPPORTED.get_or_init(|| windows_build_number().is_some_and(build_supports_mica))
+}
+
+/// Enables or disables the documented Windows 11 Mica backdrop
+/// (`DWMWA_SYSTEMBACKDROP_TYPE`) on window `raw`.
+///
+/// Returns `true` when Mica is active on the window, and `false` when disabled
+/// or unsupported (such as on Windows 10, Windows 11 21H2, or headless tests).
+/// Never alters `DWMWA_USE_IMMERSIVE_DARK_MODE` when disabling Mica.
+pub fn set_mica_backdrop(raw: isize, enable: bool, dark: bool) -> bool {
+    use windows::Win32::Graphics::Dwm::{
+        DWM_SYSTEMBACKDROP_TYPE, DWMSBT_MAINWINDOW, DWMSBT_NONE, DWMWA_SYSTEMBACKDROP_TYPE,
+        DWMWA_USE_IMMERSIVE_DARK_MODE, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
+    };
+    use windows::Win32::UI::Controls::MARGINS;
+
+    if raw == 0 || !is_mica_supported() {
+        return false;
+    }
+    let h = hwnd(raw);
+
+    if enable {
+        let dark_value = BOOL::from(dark);
+        // SAFETY: `h` is validated by DWM; `dark_value` matches `size_of::<BOOL>()`.
+        let _ = unsafe {
+            DwmSetWindowAttribute(
+                h,
+                DWMWA_USE_IMMERSIVE_DARK_MODE,
+                (&raw const dark_value).cast(),
+                size_of::<BOOL>() as u32,
+            )
+        };
+        let backdrop = DWMSBT_MAINWINDOW;
+        // SAFETY: `h` is validated by DWM; `backdrop` is a `DWM_SYSTEMBACKDROP_TYPE` (i32).
+        let applied = unsafe {
+            DwmSetWindowAttribute(
+                h,
+                DWMWA_SYSTEMBACKDROP_TYPE,
+                (&raw const backdrop).cast(),
+                size_of::<DWM_SYSTEMBACKDROP_TYPE>() as u32,
+            )
+        }
+        .is_ok();
+        if !applied {
+            return false;
+        }
+        let sheet = MARGINS {
+            cxLeftWidth: -1,
+            cxRightWidth: -1,
+            cyTopHeight: -1,
+            cyBottomHeight: -1,
+        };
+        // SAFETY: `h` is validated by DWM; `sheet` is a valid `MARGINS` struct.
+        unsafe { DwmExtendFrameIntoClientArea(h, &sheet) }.is_ok()
+    } else {
+        let none = DWMSBT_NONE;
+        let reset = MARGINS {
+            cxLeftWidth: 0,
+            cxRightWidth: 0,
+            cyTopHeight: 0,
+            cyBottomHeight: 0,
+        };
+        // SAFETY: `h` is validated by DWM; each attribute buffer matches its byte size.
+        unsafe {
+            let _ = DwmSetWindowAttribute(
+                h,
+                DWMWA_SYSTEMBACKDROP_TYPE,
+                (&raw const none).cast(),
+                size_of::<DWM_SYSTEMBACKDROP_TYPE>() as u32,
+            );
+            let _ = DwmExtendFrameIntoClientArea(h, &reset);
+        }
+        false
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1343,5 +1458,15 @@ mod tests {
         }
         // SAFETY: created above.
         unsafe { DestroyWindow(h).unwrap() };
+    }
+
+    #[test]
+    fn mica_support_requires_windows_11_22h2_and_ignores_null_handles() {
+        assert!(!build_supports_mica(19_045));
+        assert!(!build_supports_mica(22_000));
+        assert!(build_supports_mica(22_621));
+        assert!(build_supports_mica(26_100));
+        assert!(!set_mica_backdrop(0, true, true));
+        assert!(!set_mica_backdrop(0, false, false));
     }
 }

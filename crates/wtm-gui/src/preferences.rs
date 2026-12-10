@@ -67,7 +67,46 @@ impl Display {
     }
 }
 
-pub fn appearance(ui: &mut Ui, display: &mut Display, nav: &mut Option<bool>) {
+const REGISTRY: &str = r"Software\RustWTM";
+const SIDEBAR_MICA_VALUE: &str = "SidebarMica";
+
+/// Reads the opt-in Windows 11 sidebar Mica preference before window creation.
+/// Defaults to `false` so standard opaque OpenGL windows stay unchanged.
+pub fn sidebar_mica_preference() -> bool {
+    let key = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+        .open_subkey(REGISTRY)
+        .ok();
+    read_sidebar_mica(key.as_ref())
+}
+
+fn read_sidebar_mica(key: Option<&winreg::RegKey>) -> bool {
+    key.and_then(|k| k.get_value::<u32, _>(SIDEBAR_MICA_VALUE).ok())
+        .is_some_and(|v| v != 0)
+}
+
+pub fn save_sidebar_mica_preference(enabled: bool) {
+    if cfg!(test) {
+        return;
+    }
+    if let Ok((key, _)) =
+        winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER).create_subkey(REGISTRY)
+    {
+        let _ = write_sidebar_mica(&key, enabled);
+    }
+}
+
+fn write_sidebar_mica(key: &winreg::RegKey, enabled: bool) -> std::io::Result<()> {
+    key.set_value(SIDEBAR_MICA_VALUE, &u32::from(enabled))
+}
+
+pub fn appearance(
+    ui: &mut Ui,
+    display: &mut Display,
+    nav: &mut Option<bool>,
+    sidebar_mica: &mut bool,
+    mica_supported: bool,
+    mica_window_transparent: bool,
+) {
     use crate::theme::icon;
     crate::theme::option_group(ui, crate::i18n::tr("Display and accessibility"));
     ui.weak(crate::i18n::tr(
@@ -122,12 +161,34 @@ pub fn appearance(ui: &mut Ui, display: &mut Display, nav: &mut Option<bool>) {
             }
         },
     );
+    if mica_supported {
+        if crate::theme::option_switch(
+            ui,
+            icon::COLOR,
+            crate::i18n::tr("Sidebar Mica effect"),
+            crate::i18n::tr(
+                "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar",
+            ),
+            sidebar_mica,
+        )
+        .changed()
+        {
+            save_sidebar_mica_preference(*sidebar_mica);
+        }
+        if *sidebar_mica != mica_window_transparent {
+            ui.weak(crate::i18n::tr(
+                "Restart RustWTM for the Mica window change to take effect.",
+            ));
+        }
+    }
     if ui
         .button(crate::i18n::tr("Reset display preferences"))
         .clicked()
     {
         *display = Display::default();
         *nav = None;
+        *sidebar_mica = false;
+        save_sidebar_mica_preference(false);
         crate::theme::TableLines::default().store(ui);
     }
 }
@@ -359,11 +420,11 @@ mod tests {
     #[test]
     fn display_controls_apply_with_padding_and_without_rounding() {
         let mut h = Harness::builder().with_size([900.0, 700.0]).build_ui_state(
-            |ui, state: &mut (Display, Option<bool>, Option<Display>)| {
+            |ui, state: &mut (Display, Option<bool>, Option<Display>, bool)| {
                 state.0.apply(ui.ctx(), &mut state.2);
-                appearance(ui, &mut state.0, &mut state.1);
+                appearance(ui, &mut state.0, &mut state.1, &mut state.3, true, false);
             },
-            (Display::default(), None, None),
+            (Display::default(), None, None, false),
         );
         h.run();
         h.get_by_label("Comfortable").click();
@@ -371,10 +432,17 @@ mod tests {
         h.get_by_label("Reduce interface animation").click();
         h.run();
         h.get_by_label("Collapsed").click();
+        h.run();
+        h.get_by_label("Sidebar Mica effect").click();
         h.run_steps(2);
         assert_eq!(h.state().0.density, Density::Comfortable);
         assert!(h.state().0.reduced_motion);
         assert_eq!(h.state().1, Some(true));
+        assert!(h.state().3);
+        assert!(
+            h.query_by_label("Restart RustWTM for the Mica window change to take effect.")
+                .is_some()
+        );
         let style = h.ctx.global_style();
         assert_eq!(style.spacing.interact_size.y, 34.0);
         assert_eq!(style.animation_time, 0.0);
@@ -388,7 +456,36 @@ mod tests {
         h.run_steps(2);
         assert_eq!(h.state().0, Display::default());
         assert_eq!(h.state().1, None);
+        assert!(!h.state().3);
         assert_eq!(h.ctx.global_style().spacing.interact_size.y, 28.0);
+    }
+
+    #[test]
+    fn sidebar_mica_switch_is_hidden_when_unsupported() {
+        let mut h = Harness::builder().with_size([900.0, 700.0]).build_ui_state(
+            |ui, state: &mut (Display, Option<bool>, bool)| {
+                appearance(ui, &mut state.0, &mut state.1, &mut state.2, false, false);
+            },
+            (Display::default(), None, false),
+        );
+        h.run();
+        assert!(h.query_by_label("Sidebar Mica effect").is_none());
+    }
+
+    #[test]
+    fn persisted_sidebar_mica_defaults_off_and_round_trips() {
+        use winreg::{RegKey, enums::HKEY_CURRENT_USER};
+        let root = RegKey::predef(HKEY_CURRENT_USER);
+        let path = format!(r"Software\RustWTM-tests-mica-{}", std::process::id());
+        let (key, _) = root.create_subkey(&path).unwrap();
+        assert!(!read_sidebar_mica(None));
+        assert!(!read_sidebar_mica(Some(&key)));
+        write_sidebar_mica(&key, true).unwrap();
+        assert!(read_sidebar_mica(Some(&key)));
+        write_sidebar_mica(&key, false).unwrap();
+        assert!(!read_sidebar_mica(Some(&key)));
+        drop(key);
+        root.delete_subkey(&path).unwrap();
     }
 
     #[test]

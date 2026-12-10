@@ -2185,5 +2185,8 @@
   "Cannot free memory: {0}": "无法释放内存：{0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "裁剪正在运行的应用的工作集以释放内存。右键单击可打开 RAM Cleaner。",
   "Open RAM Cleaner": "打开 RAM Cleaner",
-  "Release to close": "松开以关闭"
+  "Release to close": "松开以关闭",
+  "Sidebar Mica effect": "侧边栏云母效果",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "为左侧导航栏应用柔和的 Windows 11 云母背景",
+  "Restart RustWTM for the Mica window change to take effect.": "重启 RustWTM 以使 Mica 窗口更改生效。"
 }

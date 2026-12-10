@@ -2185,5 +2185,8 @@
   "Cannot free memory: {0}": "ಮೆಮೊರಿ ಮುಕ್ತಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ: {0}",
   "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.": "RAM ಮುಕ್ತಗೊಳಿಸಲು ಚಾಲನೆಯಲ್ಲಿರುವ ಆ್ಯಪ್‌ಗಳ ವರ್ಕಿಂಗ್ ಸೆಟ್‌ಗಳನ್ನು ಕಡಿತಗೊಳಿಸುತ್ತದೆ. RAM Cleaner ತೆರೆಯಲು ರೈಟ್-ಕ್ಲಿಕ್ ಮಾಡಿ.",
   "Open RAM Cleaner": "RAM Cleaner ತೆರೆಯಿರಿ",
-  "Release to close": "ಮುಚ್ಚಲು ಬಿಡಿ"
+  "Release to close": "ಮುಚ್ಚಲು ಬಿಡಿ",
+  "Sidebar Mica effect": "ಸೈಡ್‌ಬಾರ್ ಮೈಕಾ ಪರಿಣಾಮ",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "ಎಡ ನ್ಯಾವಿಗೇಷನ್ ಸೈಡ್‌ಬಾರ್‌ಗೆ ಸೌಮ್ಯವಾದ Windows 11 ಮೈಕಾ ಹಿನ್ನೆಲೆಯನ್ನು ಅನ್ವಯಿಸಿ",
+  "Restart RustWTM for the Mica window change to take effect.": "Mica ವಿಂಡೋ ಬದಲಾವಣೆ ಅನ್ವಯವಾಗಲು RustWTM ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ."
 }
