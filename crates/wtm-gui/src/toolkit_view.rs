@@ -31,8 +31,12 @@ fn defender_quick_scan_message() -> Result<String, String> {
             "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.",
         )
         .to_owned()),
-        Ok(risk::DefenderQuickScan::Unavailable) => Err(crate::i18n::tr(
+        Ok(risk::DefenderQuickScan::NotRunning) => Err(crate::i18n::tr(
             "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.",
+        )
+        .to_owned()),
+        Ok(risk::DefenderQuickScan::ScanFailed) => Err(crate::i18n::tr(
+            "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.",
         )
         .to_owned()),
         Err(err) => Err(crate::i18n::format(
