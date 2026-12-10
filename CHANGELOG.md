@@ -6,8 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Chinese Toolkit**: The Toolkit page, its tables, the Windows tweaks and the
+  Defender results are translated into Simplified and Traditional Chinese
+  instead of falling back to English.
+
 ### Fixed
 
+- **Toolkit text follows the language setting**: Table headers, counters,
+  status pills, cleanup categories and tweak names and descriptions are taken
+  from the locale catalog instead of being built as English sentences in code.
+- **Non-ASCII network adapter names**: PowerShell output is now decoded as
+  UTF-8, so an adapter called `以太网` no longer shows up as replacement
+  characters.
+- **A scan that never ran is not a threat report**: When another security
+  product has stopped Windows Defender, `MpCmdRun.exe` exits with code 2 after
+  `Failed with hr`, which used to be reported as a detected threat. The Toolkit
+  now checks that Defender is running and reads the tool's own output, so it
+  says nothing was scanned instead.
 - **Sensors name the missing PawnIO driver**: CPU temperature, power,
   voltage and clocks are read through the PawnIO driver. When it is not
   installed, the library reads zeros without an error, so the effective
