@@ -19,6 +19,33 @@ use crate::i18n::bytes as format_bytes;
 use crate::sort::{Sort, header, text};
 use crate::theme::{ACCENT, BAD, CPU, GOOD, GPU, MEMORY, WARN, right};
 
+/// Runs the Defender quick scan in the background and words the outcome for
+/// the UI, so a scan that never ran is not reported as a detected threat.
+fn defender_quick_scan_message() -> Result<String, String> {
+    match risk::defender_quick_scan() {
+        Ok(risk::DefenderQuickScan::Clean) => Ok(crate::i18n::tr(
+            "Defender quick scan finished: no threats found.",
+        )
+        .to_owned()),
+        Ok(risk::DefenderQuickScan::Threats) => Err(crate::i18n::tr(
+            "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.",
+        )
+        .to_owned()),
+        Ok(risk::DefenderQuickScan::NotRunning) => Err(crate::i18n::tr(
+            "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.",
+        )
+        .to_owned()),
+        Ok(risk::DefenderQuickScan::ScanFailed) => Err(crate::i18n::tr(
+            "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.",
+        )
+        .to_owned()),
+        Err(err) => Err(crate::i18n::format(
+            "Defender quick scan failed: {0}",
+            &[err],
+        )),
+    }
+}
+
 fn big_stat(ui: &mut Ui, value: &str, label: &str, color: Color32) {
     ui.vertical(|ui| {
         ui.spacing_mut().item_spacing.y = 1.0;
@@ -362,11 +389,14 @@ impl View {
                 .filter(|f| f.level == RiskLevel::Suspicious)
                 .count();
             if susp > 0 {
-                (format!("{susp} alerts"), BAD)
+                (crate::i18n::format("{0} alerts", &[susp.to_string()]), BAD)
             } else if !self.findings.is_empty() {
-                (format!("{} notes", self.findings.len()), WARN)
+                (
+                    crate::i18n::format("{0} notes", &[self.findings.len().to_string()]),
+                    WARN,
+                )
             } else {
-                ("Clean".into(), GOOD)
+                (crate::i18n::tr("Clean").into(), GOOD)
             }
         };
 
@@ -377,7 +407,7 @@ impl View {
                 ui.horizontal_wrapped(|ui| {
                     ui.vertical(|ui| {
                         ui.label(
-                            RichText::new("SYSTEM TOOLKIT")
+                            RichText::new(crate::i18n::tr("System Toolkit").to_uppercase())
                                 .size(10.5)
                                 .strong()
                                 .color(crate::theme::text_color(ui, ACCENT)),
@@ -582,8 +612,16 @@ impl View {
                 ui.vertical(|ui| {
                     if self.risk_scanned {
                         ui.horizontal_wrapped(|ui| {
-                            pill(ui, BAD, &format!("{susp_count} suspicious"));
-                            pill(ui, WARN, &format!("{unsig_count} unsigned"));
+                            pill(
+                                ui,
+                                BAD,
+                                &crate::i18n::format("{0} suspicious", &[susp_count.to_string()]),
+                            );
+                            pill(
+                                ui,
+                                WARN,
+                                &crate::i18n::format("{0} unsigned", &[unsig_count.to_string()]),
+                            );
                         });
                     } else {
                         ui.weak(crate::i18n::tr(
@@ -611,7 +649,7 @@ impl View {
                             .clicked()
                         {
                             self.defender_quick
-                                .start(ui.ctx(), risk::defender_quick_scan);
+                                .start(ui.ctx(), defender_quick_scan_message);
                         }
                         if let Ok(local) = std::env::var("LOCALAPPDATA") {
                             let qdir = std::path::PathBuf::from(local)
@@ -736,7 +774,7 @@ impl View {
                                     RiskLevel::Unsigned => WARN,
                                     _ => GOOD,
                                 };
-                                pill(ui, c, f.level.label());
+                                pill(ui, c, crate::i18n::tr(f.level.label()));
                             });
                         });
                         row.col(|ui| {
@@ -911,7 +949,7 @@ impl View {
                     .categories
                     .iter()
                     .filter(|c| self.selected_cleanup.contains(c.id))
-                    .map(|c| (c.bytes, category_color(c.id), c.name))
+                    .map(|c| (c.bytes, category_color(c.id), crate::i18n::tr(c.name)))
                     .collect();
                 paint_stack_bar(ui, 10.0, &stack_parts);
             }
@@ -925,7 +963,7 @@ impl View {
             let ca = &self.categories[a];
             let cb = &self.categories[b];
             match col {
-                0 => text(ca.name, cb.name),
+                0 => text(crate::i18n::tr(ca.name), crate::i18n::tr(cb.name)),
                 1 => ca.files.cmp(&cb.files),
                 _ => ca.bytes.cmp(&cb.bytes),
             }
@@ -968,7 +1006,9 @@ impl View {
                         let mut enabled = self.selected_cleanup.contains(cat.id);
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
-                                if crate::theme::switch(ui, &mut enabled, cat.name).changed() {
+                                if crate::theme::switch(ui, &mut enabled, crate::i18n::tr(cat.name))
+                                    .changed()
+                                {
                                     if enabled {
                                         self.selected_cleanup.insert(cat.id.to_owned());
                                     } else {
@@ -980,7 +1020,8 @@ impl View {
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
                                 color_dot(ui, cat_color);
-                                ui.label(cat.name).on_hover_text(cat.description);
+                                ui.label(crate::i18n::tr(cat.name))
+                                    .on_hover_text(crate::i18n::tr(cat.description));
                             });
                         });
                         row.col(|ui| {
@@ -1285,8 +1326,16 @@ impl View {
                     crate::i18n::tr("Show Microsoft tasks"),
                 );
                 ui.label(crate::i18n::tr("Microsoft tasks"));
-                pill(ui, GOOD, &format!("{enabled_count} enabled"));
-                pill(ui, WARN, &format!("{disabled_count} disabled"));
+                pill(
+                    ui,
+                    GOOD,
+                    &crate::i18n::format("{0} enabled", &[enabled_count.to_string()]),
+                );
+                pill(
+                    ui,
+                    WARN,
+                    &crate::i18n::format("{0} disabled", &[disabled_count.to_string()]),
+                );
                 if busy {
                     ui.spinner();
                 }
@@ -1395,9 +1444,9 @@ impl View {
                 tasks::set_task_enabled(&path, enable)?;
                 let list = tasks::list_tasks()?;
                 let msg = if enable {
-                    format!("Enabled '{path}'.")
+                    crate::i18n::format("Enabled '{0}'.", std::slice::from_ref(&path))
                 } else {
-                    format!("Disabled '{path}'.")
+                    crate::i18n::format("Disabled '{0}'.", std::slice::from_ref(&path))
                 };
                 Ok((msg, list))
             });
@@ -1502,7 +1551,9 @@ impl View {
                             t.group == group
                                 && (tq.is_empty()
                                     || t.name.to_lowercase().contains(&tq)
-                                    || t.description.to_lowercase().contains(&tq))
+                                    || t.description.to_lowercase().contains(&tq)
+                                    || crate::i18n::tr(&t.name).to_lowercase().contains(&tq)
+                                    || crate::i18n::tr(&t.description).to_lowercase().contains(&tq))
                         })
                         .collect();
                     if items.is_empty() {
@@ -1510,45 +1561,57 @@ impl View {
                     }
                     let applied_count = items.iter().filter(|t| t.applied).count();
                     let count_str = format!("{applied_count}/{}", items.len());
-                    crate::theme::card_with(ui, group.label(), &[(&count_str, ACCENT)], |ui| {
-                        let half = items.len().div_ceil(2);
-                        let (left, right) = items.split_at(half);
-                        ui.columns(2, |cols| {
-                            for (col_idx, chunk) in [left, right].into_iter().enumerate() {
-                                for t in chunk {
-                                    let bg = if t.applied {
-                                        ACCENT.gamma_multiply(0.10)
-                                    } else {
-                                        Color32::TRANSPARENT
-                                    };
-                                    egui::Frame::new()
-                                        .fill(bg)
-                                        .corner_radius(CornerRadius::same(6))
-                                        .inner_margin(Margin::symmetric(8, 4))
-                                        .show(&mut cols[col_idx], |ui| {
-                                            ui.horizontal(|ui| {
-                                                let mut on = t.applied;
-                                                let can_toggle = !t.applied || t.has_backup;
-                                                if ui
-                                                    .add_enabled_ui(!busy && can_toggle, |ui| {
-                                                        crate::theme::switch(ui, &mut on, &t.name)
-                                                    })
-                                                    .inner
-                                                    .changed()
-                                                {
-                                                    action = Some((t.id.clone(), on));
-                                                }
-                                                ui.add(egui::Label::new(&t.name).truncate())
-                                                    .on_hover_text(&t.description);
-                                                if t.recommended {
-                                                    crate::theme::colored(ui, GOOD, "★");
-                                                }
+                    crate::theme::card_with(
+                        ui,
+                        crate::i18n::tr(group.label()),
+                        &[(&count_str, ACCENT)],
+                        |ui| {
+                            let half = items.len().div_ceil(2);
+                            let (left, right) = items.split_at(half);
+                            ui.columns(2, |cols| {
+                                for (col_idx, chunk) in [left, right].into_iter().enumerate() {
+                                    for t in chunk {
+                                        let bg = if t.applied {
+                                            ACCENT.gamma_multiply(0.10)
+                                        } else {
+                                            Color32::TRANSPARENT
+                                        };
+                                        egui::Frame::new()
+                                            .fill(bg)
+                                            .corner_radius(CornerRadius::same(6))
+                                            .inner_margin(Margin::symmetric(8, 4))
+                                            .show(&mut cols[col_idx], |ui| {
+                                                ui.horizontal(|ui| {
+                                                    let mut on = t.applied;
+                                                    let can_toggle = !t.applied || t.has_backup;
+                                                    if ui
+                                                        .add_enabled_ui(!busy && can_toggle, |ui| {
+                                                            crate::theme::switch(
+                                                                ui,
+                                                                &mut on,
+                                                                crate::i18n::tr(&t.name),
+                                                            )
+                                                        })
+                                                        .inner
+                                                        .changed()
+                                                    {
+                                                        action = Some((t.id.clone(), on));
+                                                    }
+                                                    ui.add(
+                                                        egui::Label::new(crate::i18n::tr(&t.name))
+                                                            .truncate(),
+                                                    )
+                                                    .on_hover_text(crate::i18n::tr(&t.description));
+                                                    if t.recommended {
+                                                        crate::theme::colored(ui, GOOD, "★");
+                                                    }
+                                                });
                                             });
-                                        });
+                                    }
                                 }
-                            }
-                        });
-                    });
+                            });
+                        },
+                    );
                     ui.add_space(6.0);
                 }
             });
@@ -1557,10 +1620,16 @@ impl View {
             self.tweak_op.start(ui.ctx(), move || {
                 if apply {
                     tweaks::apply_tweak(&id)?;
-                    Ok((format!("Applied '{id}'."), tweaks::list_states()))
+                    Ok((
+                        crate::i18n::format("Applied '{0}'.", std::slice::from_ref(&id)),
+                        tweaks::list_states(),
+                    ))
                 } else {
                     tweaks::undo_tweak(&id)?;
-                    Ok((format!("Reverted '{id}'."), tweaks::list_states()))
+                    Ok((
+                        crate::i18n::format("Reverted '{0}'.", std::slice::from_ref(&id)),
+                        tweaks::list_states(),
+                    ))
                 }
             });
         } else if batch_apply_rec {
@@ -1578,7 +1647,12 @@ impl View {
                     }
                 }
                 Ok((
-                    format!("Applied {count} recommended tweak(s)."),
+                    crate::i18n::format_count(
+                        "Applied {0} recommended tweak.",
+                        "Applied {0} recommended tweaks.",
+                        count,
+                        &[count.to_string()],
+                    ),
                     tweaks::list_states(),
                 ))
             });
@@ -1597,7 +1671,12 @@ impl View {
                     }
                 }
                 Ok((
-                    format!("Reverted {count} backed-up tweak(s)."),
+                    crate::i18n::format_count(
+                        "Reverted {0} backed-up tweak.",
+                        "Reverted {0} backed-up tweaks.",
+                        count,
+                        &[count.to_string()],
+                    ),
                     tweaks::list_states(),
                 ))
             });
@@ -1800,20 +1879,20 @@ impl View {
                                     pill(
                                         ui,
                                         if adapter.dhcp_enabled { GOOD } else { ACCENT },
-                                        if adapter.dhcp_enabled {
+                                        crate::i18n::tr(if adapter.dhcp_enabled {
                                             "IP: DHCP"
                                         } else {
                                             "IP: Manual"
-                                        },
+                                        }),
                                     );
                                     pill(
                                         ui,
                                         if adapter.dns_dhcp { GOOD } else { ACCENT },
-                                        if adapter.dns_dhcp {
+                                        crate::i18n::tr(if adapter.dns_dhcp {
                                             "DNS: Auto"
                                         } else {
                                             "DNS: Manual"
-                                        },
+                                        }),
                                     );
                                 });
                                 if !adapter.description.is_empty() {

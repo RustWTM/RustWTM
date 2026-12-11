@@ -13120,5 +13120,557 @@
     "de": "Zum Schließen loslassen",
     "fr": "Relâchez pour fermer",
     "es": "Suelta para cerrar"
+  },
+  "Toolkit": {
+    "tr": "Araç Takımı",
+    "de": "Werkzeugkasten",
+    "fr": "Boîte à outils",
+    "es": "Kit de herramientas"
+  },
+  "Task": {
+    "tr": "Görev",
+    "de": "Aufgabe",
+    "fr": "Tâche",
+    "es": "Tarea"
+  },
+  "Author": {
+    "tr": "Yazar",
+    "de": "Autor",
+    "fr": "Auteur",
+    "es": "Autor"
+  },
+  "{0} enabled": {
+    "tr": "{0} etkin",
+    "de": "{0} aktiviert",
+    "fr": "{0} activés",
+    "es": "{0} habilitados"
+  },
+  "{0} disabled": {
+    "tr": "{0} devre dışı",
+    "de": "{0} deaktiviert",
+    "fr": "{0} désactivés",
+    "es": "{0} deshabilitados"
+  },
+  "IP: DHCP": {
+    "tr": "IP: DHCP",
+    "de": "IP: DHCP",
+    "fr": "IP : DHCP",
+    "es": "IP: DHCP"
+  },
+  "IP: Manual": {
+    "tr": "IP: Elle",
+    "de": "IP: Manuell",
+    "fr": "IP : manuel",
+    "es": "IP: manual"
+  },
+  "DNS: Auto": {
+    "tr": "DNS: Otomatik",
+    "de": "DNS: Automatisch",
+    "fr": "DNS : automatique",
+    "es": "DNS: automático"
+  },
+  "DNS: Manual": {
+    "tr": "DNS: Elle",
+    "de": "DNS: Manuell",
+    "fr": "DNS : manuel",
+    "es": "DNS: manual"
+  },
+  "{0} alerts": {
+    "tr": "{0} alerts",
+    "de": "{0} alerts",
+    "fr": "{0} alerts",
+    "es": "{0} alerts"
+  },
+  "{0} notes": {
+    "tr": "{0} notes",
+    "de": "{0} notes",
+    "fr": "{0} notes",
+    "es": "{0} notes"
+  },
+  "{0} suspicious": {
+    "tr": "{0} suspicious",
+    "de": "{0} suspicious",
+    "fr": "{0} suspicious",
+    "es": "{0} suspicious"
+  },
+  "{0} unsigned": {
+    "tr": "{0} unsigned",
+    "de": "{0} unsigned",
+    "fr": "{0} unsigned",
+    "es": "{0} unsigned"
+  },
+  "Clean": {
+    "tr": "Temiz",
+    "de": "Sauber",
+    "fr": "Propre",
+    "es": "Limpio"
+  },
+  "Signed": {
+    "tr": "İmzalı",
+    "de": "Signiert",
+    "fr": "Signé",
+    "es": "Firmado"
+  },
+  "Enabled '{0}'.": {
+    "tr": "Enabled '{0}'.",
+    "de": "Enabled '{0}'.",
+    "fr": "Enabled '{0}'.",
+    "es": "Enabled '{0}'."
+  },
+  "Disabled '{0}'.": {
+    "tr": "Disabled '{0}'.",
+    "de": "Disabled '{0}'.",
+    "fr": "Disabled '{0}'.",
+    "es": "Disabled '{0}'."
+  },
+  "Applied '{0}'.": {
+    "tr": "Applied '{0}'.",
+    "de": "Applied '{0}'.",
+    "fr": "Applied '{0}'.",
+    "es": "Applied '{0}'."
+  },
+  "Reverted '{0}'.": {
+    "tr": "Reverted '{0}'.",
+    "de": "Reverted '{0}'.",
+    "fr": "Reverted '{0}'.",
+    "es": "Reverted '{0}'."
+  },
+  "Applied {0} recommended tweak.": {
+    "tr": "Applied {0} recommended tweak.",
+    "de": "Applied {0} recommended tweak.",
+    "fr": "Applied {0} recommended tweak.",
+    "es": "Applied {0} recommended tweak."
+  },
+  "Applied {0} recommended tweaks.": {
+    "tr": "Applied {0} recommended tweaks.",
+    "de": "Applied {0} recommended tweaks.",
+    "fr": "Applied {0} recommended tweaks.",
+    "es": "Applied {0} recommended tweaks."
+  },
+  "Reverted {0} backed-up tweak.": {
+    "tr": "Reverted {0} backed-up tweak.",
+    "de": "Reverted {0} backed-up tweak.",
+    "fr": "Reverted {0} backed-up tweak.",
+    "es": "Reverted {0} backed-up tweak."
+  },
+  "Reverted {0} backed-up tweaks.": {
+    "tr": "Reverted {0} backed-up tweaks.",
+    "de": "Reverted {0} backed-up tweaks.",
+    "fr": "Reverted {0} backed-up tweaks.",
+    "es": "Reverted {0} backed-up tweaks."
+  },
+  "Privacy & Telemetry": {
+    "tr": "Gizlilik ve Telemetri",
+    "de": "Datenschutz & Telemetrie",
+    "fr": "Confidentialité et télémétrie",
+    "es": "Privacidad y telemetría"
+  },
+  "Ads, Suggestions & AI": {
+    "tr": "Reklamlar, Öneriler ve YZ",
+    "de": "Werbung, Vorschläge & KI",
+    "fr": "Publicités, suggestions et IA",
+    "es": "Anuncios, sugerencias e IA"
+  },
+  "Appearance & Usability": {
+    "tr": "Görünüm ve Kullanım",
+    "de": "Darstellung & Bedienung",
+    "fr": "Apparence et ergonomie",
+    "es": "Aspecto y usabilidad"
+  },
+  "Microsoft Edge": {
+    "tr": "Microsoft Edge",
+    "de": "Microsoft Edge",
+    "fr": "Microsoft Edge",
+    "es": "Microsoft Edge"
+  },
+  "Minimize Windows diagnostic telemetry": {
+    "tr": "Minimize Windows diagnostic telemetry",
+    "de": "Minimize Windows diagnostic telemetry",
+    "fr": "Minimize Windows diagnostic telemetry",
+    "es": "Minimize Windows diagnostic telemetry"
+  },
+  "Sets Windows diagnostic data collection to the lowest level supported by your edition.": {
+    "tr": "Sets Windows diagnostic data collection to the lowest level supported by your edition.",
+    "de": "Sets Windows diagnostic data collection to the lowest level supported by your edition.",
+    "fr": "Sets Windows diagnostic data collection to the lowest level supported by your edition.",
+    "es": "Sets Windows diagnostic data collection to the lowest level supported by your edition."
+  },
+  "Disable Windows advertising ID": {
+    "tr": "Disable Windows advertising ID",
+    "de": "Disable Windows advertising ID",
+    "fr": "Disable Windows advertising ID",
+    "es": "Disable Windows advertising ID"
+  },
+  "Prevents apps from using your advertising ID for cross-app tracking.": {
+    "tr": "Prevents apps from using your advertising ID for cross-app tracking.",
+    "de": "Prevents apps from using your advertising ID for cross-app tracking.",
+    "fr": "Prevents apps from using your advertising ID for cross-app tracking.",
+    "es": "Prevents apps from using your advertising ID for cross-app tracking."
+  },
+  "Disable tailored diagnostic experiences": {
+    "tr": "Disable tailored diagnostic experiences",
+    "de": "Disable tailored diagnostic experiences",
+    "fr": "Disable tailored diagnostic experiences",
+    "es": "Disable tailored diagnostic experiences"
+  },
+  "Stops Windows from using diagnostic data for personalized tips and ads.": {
+    "tr": "Stops Windows from using diagnostic data for personalized tips and ads.",
+    "de": "Stops Windows from using diagnostic data for personalized tips and ads.",
+    "fr": "Stops Windows from using diagnostic data for personalized tips and ads.",
+    "es": "Stops Windows from using diagnostic data for personalized tips and ads."
+  },
+  "Disable Activity History & Timeline upload": {
+    "tr": "Disable Activity History & Timeline upload",
+    "de": "Disable Activity History & Timeline upload",
+    "fr": "Disable Activity History & Timeline upload",
+    "es": "Disable Activity History & Timeline upload"
+  },
+  "Stops Windows from collecting and syncing local activity history.": {
+    "tr": "Stops Windows from collecting and syncing local activity history.",
+    "de": "Stops Windows from collecting and syncing local activity history.",
+    "fr": "Stops Windows from collecting and syncing local activity history.",
+    "es": "Stops Windows from collecting and syncing local activity history."
+  },
+  "Disable Customer Experience Improvement tasks": {
+    "tr": "Disable Customer Experience Improvement tasks",
+    "de": "Disable Customer Experience Improvement tasks",
+    "fr": "Disable Customer Experience Improvement tasks",
+    "es": "Disable Customer Experience Improvement tasks"
+  },
+  "Disables Microsoft Compatibility Appraiser and CEIP background scheduled tasks.": {
+    "tr": "Disables Microsoft Compatibility Appraiser and CEIP background scheduled tasks.",
+    "de": "Disables Microsoft Compatibility Appraiser and CEIP background scheduled tasks.",
+    "fr": "Disables Microsoft Compatibility Appraiser and CEIP background scheduled tasks.",
+    "es": "Disables Microsoft Compatibility Appraiser and CEIP background scheduled tasks."
+  },
+  "Disable Start menu & Settings suggestions": {
+    "tr": "Disable Start menu & Settings suggestions",
+    "de": "Disable Start menu & Settings suggestions",
+    "fr": "Disable Start menu & Settings suggestions",
+    "es": "Disable Start menu & Settings suggestions"
+  },
+  "Turns off suggested apps, silent Store installs, and tips in Start and Settings.": {
+    "tr": "Turns off suggested apps, silent Store installs, and tips in Start and Settings.",
+    "de": "Turns off suggested apps, silent Store installs, and tips in Start and Settings.",
+    "fr": "Turns off suggested apps, silent Store installs, and tips in Start and Settings.",
+    "es": "Turns off suggested apps, silent Store installs, and tips in Start and Settings."
+  },
+  "Disable lock screen tips & Spotlight overlays": {
+    "tr": "Disable lock screen tips & Spotlight overlays",
+    "de": "Disable lock screen tips & Spotlight overlays",
+    "fr": "Disable lock screen tips & Spotlight overlays",
+    "es": "Disable lock screen tips & Spotlight overlays"
+  },
+  "Removes fun facts, tips, and promotional overlays on the lock screen.": {
+    "tr": "Removes fun facts, tips, and promotional overlays on the lock screen.",
+    "de": "Removes fun facts, tips, and promotional overlays on the lock screen.",
+    "fr": "Removes fun facts, tips, and promotional overlays on the lock screen.",
+    "es": "Removes fun facts, tips, and promotional overlays on the lock screen."
+  },
+  "Disable Bing web results in Start Search": {
+    "tr": "Disable Bing web results in Start Search",
+    "de": "Disable Bing web results in Start Search",
+    "fr": "Disable Bing web results in Start Search",
+    "es": "Disable Bing web results in Start Search"
+  },
+  "Keeps Start menu search local without sending queries to Bing.": {
+    "tr": "Keeps Start menu search local without sending queries to Bing.",
+    "de": "Keeps Start menu search local without sending queries to Bing.",
+    "fr": "Keeps Start menu search local without sending queries to Bing.",
+    "es": "Keeps Start menu search local without sending queries to Bing."
+  },
+  "Disable Windows Copilot": {
+    "tr": "Disable Windows Copilot",
+    "de": "Disable Windows Copilot",
+    "fr": "Disable Windows Copilot",
+    "es": "Disable Windows Copilot"
+  },
+  "Turns off the Windows Copilot policy and hides the Copilot button.": {
+    "tr": "Turns off the Windows Copilot policy and hides the Copilot button.",
+    "de": "Turns off the Windows Copilot policy and hides the Copilot button.",
+    "fr": "Turns off the Windows Copilot policy and hides the Copilot button.",
+    "es": "Turns off the Windows Copilot policy and hides the Copilot button."
+  },
+  "Disable Windows Recall snapshots": {
+    "tr": "Disable Windows Recall snapshots",
+    "de": "Disable Windows Recall snapshots",
+    "fr": "Disable Windows Recall snapshots",
+    "es": "Disable Windows Recall snapshots"
+  },
+  "Prevents Windows 11 Recall from capturing screen snapshots.": {
+    "tr": "Prevents Windows 11 Recall from capturing screen snapshots.",
+    "de": "Prevents Windows 11 Recall from capturing screen snapshots.",
+    "fr": "Prevents Windows 11 Recall from capturing screen snapshots.",
+    "es": "Prevents Windows 11 Recall from capturing screen snapshots."
+  },
+  "Hide Taskbar Widgets & News": {
+    "tr": "Hide Taskbar Widgets & News",
+    "de": "Hide Taskbar Widgets & News",
+    "fr": "Hide Taskbar Widgets & News",
+    "es": "Hide Taskbar Widgets & News"
+  },
+  "Hides the Windows 11 Widgets button and disables News and Interests feed.": {
+    "tr": "Hides the Windows 11 Widgets button and disables News and Interests feed.",
+    "de": "Hides the Windows 11 Widgets button and disables News and Interests feed.",
+    "fr": "Hides the Windows 11 Widgets button and disables News and Interests feed.",
+    "es": "Hides the Windows 11 Widgets button and disables News and Interests feed."
+  },
+  "Remove startup app launch delay": {
+    "tr": "Remove startup app launch delay",
+    "de": "Remove startup app launch delay",
+    "fr": "Remove startup app launch delay",
+    "es": "Remove startup app launch delay"
+  },
+  "Sets StartupDelayInMSec to 0 so desktop startup items launch immediately.": {
+    "tr": "Sets StartupDelayInMSec to 0 so desktop startup items launch immediately.",
+    "de": "Sets StartupDelayInMSec to 0 so desktop startup items launch immediately.",
+    "fr": "Sets StartupDelayInMSec to 0 so desktop startup items launch immediately.",
+    "es": "Sets StartupDelayInMSec to 0 so desktop startup items launch immediately."
+  },
+  "Speed up menu open animation": {
+    "tr": "Speed up menu open animation",
+    "de": "Speed up menu open animation",
+    "fr": "Speed up menu open animation",
+    "es": "Speed up menu open animation"
+  },
+  "Reduces MenuShowDelay from 400 ms to 20 ms for snappier classic menus.": {
+    "tr": "Reduces MenuShowDelay from 400 ms to 20 ms for snappier classic menus.",
+    "de": "Reduces MenuShowDelay from 400 ms to 20 ms for snappier classic menus.",
+    "fr": "Reduces MenuShowDelay from 400 ms to 20 ms for snappier classic menus.",
+    "es": "Reduces MenuShowDelay from 400 ms to 20 ms for snappier classic menus."
+  },
+  "Disable UWP background app execution": {
+    "tr": "Disable UWP background app execution",
+    "de": "Disable UWP background app execution",
+    "fr": "Disable UWP background app execution",
+    "es": "Disable UWP background app execution"
+  },
+  "Stops Microsoft Store apps from running background tasks when closed.": {
+    "tr": "Stops Microsoft Store apps from running background tasks when closed.",
+    "de": "Stops Microsoft Store apps from running background tasks when closed.",
+    "fr": "Stops Microsoft Store apps from running background tasks when closed.",
+    "es": "Stops Microsoft Store apps from running background tasks when closed."
+  },
+  "Disable background Game DVR recording": {
+    "tr": "Disable background Game DVR recording",
+    "de": "Disable background Game DVR recording",
+    "fr": "Disable background Game DVR recording",
+    "es": "Disable background Game DVR recording"
+  },
+  "Turns off background screen recording by Xbox Game Bar.": {
+    "tr": "Turns off background screen recording by Xbox Game Bar.",
+    "de": "Turns off background screen recording by Xbox Game Bar.",
+    "fr": "Turns off background screen recording by Xbox Game Bar.",
+    "es": "Turns off background screen recording by Xbox Game Bar."
+  },
+  "Use classic Windows 10 right-click menu": {
+    "tr": "Use classic Windows 10 right-click menu",
+    "de": "Use classic Windows 10 right-click menu",
+    "fr": "Use classic Windows 10 right-click menu",
+    "es": "Use classic Windows 10 right-click menu"
+  },
+  "Restores the full Explorer context menu without needing 'Show more options'.": {
+    "tr": "Restores the full Explorer context menu without needing 'Show more options'.",
+    "de": "Restores the full Explorer context menu without needing 'Show more options'.",
+    "fr": "Restores the full Explorer context menu without needing 'Show more options'.",
+    "es": "Restores the full Explorer context menu without needing 'Show more options'."
+  },
+  "Show file name extensions in Explorer": {
+    "tr": "Show file name extensions in Explorer",
+    "de": "Show file name extensions in Explorer",
+    "fr": "Show file name extensions in Explorer",
+    "es": "Show file name extensions in Explorer"
+  },
+  "Displays full file extensions (helps spot double-extension executables).": {
+    "tr": "Displays full file extensions (helps spot double-extension executables).",
+    "de": "Displays full file extensions (helps spot double-extension executables).",
+    "fr": "Displays full file extensions (helps spot double-extension executables).",
+    "es": "Displays full file extensions (helps spot double-extension executables)."
+  },
+  "Align Windows 11 taskbar to the left": {
+    "tr": "Align Windows 11 taskbar to the left",
+    "de": "Align Windows 11 taskbar to the left",
+    "fr": "Align Windows 11 taskbar to the left",
+    "es": "Align Windows 11 taskbar to the left"
+  },
+  "Moves the Start button and taskbar icons to the left side.": {
+    "tr": "Moves the Start button and taskbar icons to the left side.",
+    "de": "Moves the Start button and taskbar icons to the left side.",
+    "fr": "Moves the Start button and taskbar icons to the left side.",
+    "es": "Moves the Start button and taskbar icons to the left side."
+  },
+  "Enable 'End task' on taskbar right-click": {
+    "tr": "Enable 'End task' on taskbar right-click",
+    "de": "Enable 'End task' on taskbar right-click",
+    "fr": "Enable 'End task' on taskbar right-click",
+    "es": "Enable 'End task' on taskbar right-click"
+  },
+  "Adds an End task option directly to the taskbar app context menu.": {
+    "tr": "Adds an End task option directly to the taskbar app context menu.",
+    "de": "Adds an End task option directly to the taskbar app context menu.",
+    "fr": "Adds an End task option directly to the taskbar app context menu.",
+    "es": "Adds an End task option directly to the taskbar app context menu."
+  },
+  "Stop Edge from running in the background": {
+    "tr": "Stop Edge from running in the background",
+    "de": "Stop Edge from running in the background",
+    "fr": "Stop Edge from running in the background",
+    "es": "Stop Edge from running in the background"
+  },
+  "Disables Edge Startup Boost and background mode when all windows are closed.": {
+    "tr": "Disables Edge Startup Boost and background mode when all windows are closed.",
+    "de": "Disables Edge Startup Boost and background mode when all windows are closed.",
+    "fr": "Disables Edge Startup Boost and background mode when all windows are closed.",
+    "es": "Disables Edge Startup Boost and background mode when all windows are closed."
+  },
+  "Disable Edge shopping, sidebar & telemetry": {
+    "tr": "Disable Edge shopping, sidebar & telemetry",
+    "de": "Disable Edge shopping, sidebar & telemetry",
+    "fr": "Disable Edge shopping, sidebar & telemetry",
+    "es": "Disable Edge shopping, sidebar & telemetry"
+  },
+  "Turns off Edge shopping assistant, sidebar hubs, and diagnostic reporting.": {
+    "tr": "Turns off Edge shopping assistant, sidebar hubs, and diagnostic reporting.",
+    "de": "Turns off Edge shopping assistant, sidebar hubs, and diagnostic reporting.",
+    "fr": "Turns off Edge shopping assistant, sidebar hubs, and diagnostic reporting.",
+    "es": "Turns off Edge shopping assistant, sidebar hubs, and diagnostic reporting."
+  },
+  "Risk": {
+    "tr": "Risk",
+    "de": "Risiko",
+    "fr": "Risque",
+    "es": "Riesgo"
+  },
+  "Item": {
+    "tr": "Öğe",
+    "de": "Element",
+    "fr": "Élément",
+    "es": "Elemento"
+  },
+  "Reason / Path": {
+    "tr": "Neden / Yol",
+    "de": "Grund / Pfad",
+    "fr": "Motif / chemin",
+    "es": "Motivo / ruta"
+  },
+  "Category": {
+    "tr": "Kategori",
+    "de": "Kategorie",
+    "fr": "Catégorie",
+    "es": "Categoría"
+  },
+  "Temporary files & crash dumps": {
+    "tr": "Temporary files & crash dumps",
+    "de": "Temporary files & crash dumps",
+    "fr": "Temporary files & crash dumps",
+    "es": "Temporary files & crash dumps"
+  },
+  "User and Windows Temp folders plus local crash dumps older than 24 hours.": {
+    "tr": "User and Windows Temp folders plus local crash dumps older than 24 hours.",
+    "de": "User and Windows Temp folders plus local crash dumps older than 24 hours.",
+    "fr": "User and Windows Temp folders plus local crash dumps older than 24 hours.",
+    "es": "User and Windows Temp folders plus local crash dumps older than 24 hours."
+  },
+  "Windows maintenance logs": {
+    "tr": "Windows maintenance logs",
+    "de": "Windows maintenance logs",
+    "fr": "Windows maintenance logs",
+    "es": "Windows maintenance logs"
+  },
+  "CBS, DISM and Windows Update servicing logs older than 24 hours.": {
+    "tr": "CBS, DISM and Windows Update servicing logs older than 24 hours.",
+    "de": "CBS, DISM and Windows Update servicing logs older than 24 hours.",
+    "fr": "CBS, DISM and Windows Update servicing logs older than 24 hours.",
+    "es": "CBS, DISM and Windows Update servicing logs older than 24 hours."
+  },
+  "Graphics shader caches": {
+    "tr": "Graphics shader caches",
+    "de": "Graphics shader caches",
+    "fr": "Graphics shader caches",
+    "es": "Graphics shader caches"
+  },
+  "DirectX and NVIDIA compiled shader caches (rebuilt automatically when needed).": {
+    "tr": "DirectX and NVIDIA compiled shader caches (rebuilt automatically when needed).",
+    "de": "DirectX and NVIDIA compiled shader caches (rebuilt automatically when needed).",
+    "fr": "DirectX and NVIDIA compiled shader caches (rebuilt automatically when needed).",
+    "es": "DirectX and NVIDIA compiled shader caches (rebuilt automatically when needed)."
+  },
+  "Thumbnail & icon cache": {
+    "tr": "Thumbnail & icon cache",
+    "de": "Thumbnail & icon cache",
+    "fr": "Thumbnail & icon cache",
+    "es": "Thumbnail & icon cache"
+  },
+  "Explorer thumbnail and icon database files. Files currently in use are skipped.": {
+    "tr": "Explorer thumbnail and icon database files. Files currently in use are skipped.",
+    "de": "Explorer thumbnail and icon database files. Files currently in use are skipped.",
+    "fr": "Explorer thumbnail and icon database files. Files currently in use are skipped.",
+    "es": "Explorer thumbnail and icon database files. Files currently in use are skipped."
+  },
+  "Browser caches": {
+    "tr": "Browser caches",
+    "de": "Browser caches",
+    "fr": "Browser caches",
+    "es": "Browser caches"
+  },
+  "Chrome, Edge, Brave, Vivaldi and Firefox caches. History, passwords and sessions are kept.": {
+    "tr": "Chrome, Edge, Brave, Vivaldi and Firefox caches. History, passwords and sessions are kept.",
+    "de": "Chrome, Edge, Brave, Vivaldi and Firefox caches. History, passwords and sessions are kept.",
+    "fr": "Chrome, Edge, Brave, Vivaldi and Firefox caches. History, passwords and sessions are kept.",
+    "es": "Chrome, Edge, Brave, Vivaldi and Firefox caches. History, passwords and sessions are kept."
+  },
+  "Developer package caches": {
+    "tr": "Developer package caches",
+    "de": "Developer package caches",
+    "fr": "Developer package caches",
+    "es": "Developer package caches"
+  },
+  "npm, pip, NuGet, Yarn and Go build caches. Next build will re-download needed packages.": {
+    "tr": "npm, pip, NuGet, Yarn and Go build caches. Next build will re-download needed packages.",
+    "de": "npm, pip, NuGet, Yarn and Go build caches. Next build will re-download needed packages.",
+    "fr": "npm, pip, NuGet, Yarn and Go build caches. Next build will re-download needed packages.",
+    "es": "npm, pip, NuGet, Yarn and Go build caches. Next build will re-download needed packages."
+  },
+  "Recycle Bin": {
+    "tr": "Recycle Bin",
+    "de": "Recycle Bin",
+    "fr": "Recycle Bin",
+    "es": "Recycle Bin"
+  },
+  "Permanently removes items currently in the Windows Recycle Bin.": {
+    "tr": "Permanently removes items currently in the Windows Recycle Bin.",
+    "de": "Permanently removes items currently in the Windows Recycle Bin.",
+    "fr": "Permanently removes items currently in the Windows Recycle Bin.",
+    "es": "Permanently removes items currently in the Windows Recycle Bin."
+  },
+  "Defender quick scan finished: no threats found.": {
+    "tr": "Defender hızlı taraması bitti: tehdit bulunamadı.",
+    "de": "Defender-Schnellscan abgeschlossen: keine Bedrohungen gefunden.",
+    "fr": "Analyse rapide Defender terminée : aucune menace détectée.",
+    "es": "Análisis rápido de Defender finalizado: no se encontraron amenazas."
+  },
+  "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.": {
+    "tr": "Defender hızlı taraması bitti: TEHDİT BULUNDU. Windows Güvenliği > Koruma geçmişi'ne bakın.",
+    "de": "Defender-Schnellscan abgeschlossen: BEDROHUNG GEFUNDEN. Siehe Windows-Sicherheit > Schutzverlauf.",
+    "fr": "Analyse rapide Defender terminée : MENACE DÉTECTÉE. Voir Sécurité Windows > Historique de protection.",
+    "es": "Análisis rápido de Defender finalizado: AMENAZA DETECTADA. Consulta Seguridad de Windows > Historial de protección."
+  },
+  "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.": {
+    "tr": "Windows Defender çalışmıyor, bu yüzden hiçbir şey taranmadı. Bu bilgisayarı başka bir güvenlik ürünü koruyor olabilir.",
+    "de": "Windows Defender läuft nicht, es wurde nichts gescannt. Möglicherweise schützt ein anderes Sicherheitsprodukt diesen PC.",
+    "fr": "Windows Defender n'est pas en cours d'exécution : rien n'a été analysé. Un autre produit de sécurité protège peut-être ce PC.",
+    "es": "Windows Defender no se está ejecutando, así que no se analizó nada. Puede que otro producto de seguridad proteja este equipo."
+  },
+  "Defender quick scan failed: {0}": {
+    "tr": "Defender hızlı taraması başarısız: {0}",
+    "de": "Defender-Schnellscan fehlgeschlagen: {0}",
+    "fr": "Échec de l'analyse rapide Defender : {0}",
+    "es": "Error en el análisis rápido de Defender: {0}"
+  },
+  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": {
+    "tr": "Windows Defender taramayı çalıştıramadı, bu yüzden hiçbir şey taranmadı. Kapatılmış veya başka bir güvenlik ürünü tarafından yönetiliyor olabilir.",
+    "de": "Windows Defender konnte den Scan nicht ausführen, es wurde nichts gescannt. Er ist möglicherweise deaktiviert oder wird von einem anderen Sicherheitsprodukt verwaltet.",
+    "fr": "Windows Defender n'a pas pu lancer l'analyse : rien n'a été analysé. Il est peut-être désactivé ou géré par un autre produit de sécurité.",
+    "es": "Windows Defender no pudo ejecutar el análisis, así que no se analizó nada. Puede estar desactivado o gestionado por otro producto de seguridad."
   }
 }

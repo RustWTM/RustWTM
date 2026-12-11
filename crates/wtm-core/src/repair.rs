@@ -90,8 +90,20 @@ pub enum RepairAction {
 }
 
 fn run_cmd(program: &str, args: &[&str]) -> Result<String, String> {
+    // Windows PowerShell writes its output in the console code page. Adapter and
+    // task names with non-ASCII characters would arrive as invalid UTF-8 and be
+    // shown as replacement characters, so ask the child for UTF-8 explicitly.
+    const UTF8_PROLOGUE: &str = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8;\
+                                 $OutputEncoding=[System.Text.Encoding]::UTF8;";
+    let mut argv: Vec<String> = args.iter().map(|a| (*a).to_owned()).collect();
+    if matches!(program, "powershell" | "pwsh")
+        && let Some(last) = argv.last_mut()
+        && !last.starts_with('-')
+    {
+        last.insert_str(0, UTF8_PROLOGUE);
+    }
     let out = Command::new(program)
-        .args(args)
+        .args(&argv)
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| format!("{program}: {e}"))?;
