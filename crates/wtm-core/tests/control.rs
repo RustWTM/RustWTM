@@ -95,10 +95,24 @@ fn priority_affinity_and_eco_round_trip() {
     control::set_affinity(&target, 0b1).unwrap();
     control::set_eco_qos(&target, EcoQos::On).unwrap();
 
+    // The kernel publishes an EcoQoS change a moment after it is set: the
+    // state read back lags the request, so wait for it.
+    let eco_becomes = |wanted: EcoQos| {
+        let deadline = Instant::now() + Duration::from_secs(5);
+        loop {
+            let now = control::inspect(&target).unwrap().eco_qos;
+            if now == Some(wanted) {
+                return;
+            }
+            assert!(Instant::now() < deadline, "efficiency mode is {now:?}");
+            sleep(Duration::from_millis(20));
+        }
+    };
+
     let d = control::inspect(&target).unwrap();
     assert_eq!(d.priority, Some(PriorityClass::BelowNormal));
     assert_eq!(d.affinity.map(|(m, _)| m), Some(0b1));
-    assert_eq!(d.eco_qos, Some(EcoQos::On));
+    eco_becomes(EcoQos::On);
     assert!(d.path.unwrap().to_lowercase().ends_with("cmd.exe"));
     assert_eq!(d.critical, Some(false));
 
@@ -107,10 +121,7 @@ fn priority_affinity_and_eco_round_trip() {
     assert_eq!(restored.0, restored.1);
 
     control::set_eco_qos(&target, EcoQos::SystemManaged).unwrap();
-    assert_eq!(
-        control::inspect(&target).unwrap().eco_qos,
-        Some(EcoQos::SystemManaged)
-    );
+    eco_becomes(EcoQos::SystemManaged);
 }
 
 #[test]

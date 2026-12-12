@@ -1422,7 +1422,15 @@ mod tests {
             assert_eq!(h.priority().unwrap(), p);
         }
         h.set_eco_qos(EcoQos::Off).unwrap();
-        assert_eq!(h.eco_qos().unwrap(), EcoQos::Off);
+        // The kernel publishes an EcoQoS change a moment after it is set.
+        let deadline = std::time::Instant::now() + Duration::from_secs(5);
+        while h.eco_qos().unwrap() != EcoQos::Off {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "efficiency mode never became off"
+            );
+            std::thread::sleep(Duration::from_millis(10));
+        }
 
         assert!(!h.wait_exit(Duration::ZERO).unwrap(), "still running");
         h.terminate(3).unwrap();
