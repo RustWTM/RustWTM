@@ -3846,6 +3846,41 @@ mod tests {
     }
 
     #[test]
+    fn hiding_the_idle_process_leaves_its_children_as_tree_roots() {
+        // PID 0 is the parent of System (PID 4); both are listed as roots
+        // without it, and the tree below System is unchanged.
+        let mut procs = vec![p(0, 0, 50.0, 0), p(4, 0, 1.0, 1), p(11, 4, 1.0, 2)];
+        procs[0].name = "System Idle Process".into();
+        procs[1].name = "System".into();
+        procs[2].name = "app.exe".into();
+        let snap = Snapshot {
+            interval: None,
+            system: Default::default(),
+            processes: procs,
+            net_traced: false,
+            taken_at_ms: 0,
+        };
+        let extra = no_extra();
+        let mut view = ProcessView {
+            mode: ViewMode::Tree,
+            hide_idle: true,
+            ..Default::default()
+        };
+        let shown: Vec<(usize, usize)> = view
+            .rows(&snap, &extra, None)
+            .rows
+            .iter()
+            .map(|row| match row {
+                Row::Process(index, depth) => (*index, *depth),
+                _ => panic!("tree mode lists processes only"),
+            })
+            .collect();
+        assert_eq!(shown, [(1, 0), (2, 1)]);
+        view.hide_idle = false;
+        assert_eq!(view.rows(&snap, &extra, None).rows.len(), 3);
+    }
+
+    #[test]
     fn hiding_system_processes_keeps_the_selected_one() {
         let mut procs = vec![p(10, 0, 0.0, 1), p(11, 0, 0.0, 2)];
         procs[0].name = "csrss.exe".into();

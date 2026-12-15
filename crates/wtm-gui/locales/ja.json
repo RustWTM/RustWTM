@@ -955,7 +955,7 @@
   "Window drawing: {0} ms on average, {1} ms for 95% of frames, {2} ms at worst": "ウィンドウ描画: 平均 {0} ms、95% のフレームで {1} ms、最悪 {2} ms",
   "Rescue core active: CPU {0} kept free for RustWTM and Windows, {1} apps moved off it": "レスキュー コアが有効: CPU {0} を RustWTM と Windows のために空け、{1} 個のアプリを移動しました",
   "CPU overloaded: CPU {0} kept free for RustWTM and Windows": "CPU 過負荷: CPU {0} を RustWTM と Windows のために空けました",
-  "CPU overloaded (dry run): CPU {0} would be kept free for RustWTM and Windows": "CPU 過負荷 (ドライラン): CPU {0} を RustWTM と Windows のために空ける予定です",
+  "CPU overloaded (dry run): CPU {0} would be kept free for RustWTM and Windows": "CPU 過負荷 (ドライラン): CPU {0} を RustWTM と Windows のために空けることになります",
   "⛨ Rescue core": "⛨ レスキュー コア",
   "Reserved for RustWTM": "RustWTM 用に予約済み",
   "Keep one core free for RustWTM when the CPU is overloaded": "CPU が過負荷のとき、RustWTM 用に 1 コアを空けておく",
