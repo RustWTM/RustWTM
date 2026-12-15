@@ -5741,6 +5741,30 @@
     "fr": "CPU surchargé (simulation) : CPU {0} seraient gardés libres pour RustWTM et Windows",
     "es": "CPU sobrecargada (simulación): CPU {0} se reservaría para RustWTM y Windows"
   },
+  "load recovered: CPU {0} handed back to {1} apps": {
+    "tr": "yük normale döndü: CPU {0} {1} uygulamaya geri verildi",
+    "de": "Last normalisiert: CPU {0} an {1} Apps zurückgegeben",
+    "fr": "charge revenue à la normale : CPU {0} rendu à {1} applications",
+    "es": "carga recuperada: CPU {0} devuelta a {1} aplicaciones"
+  },
+  "{0}: CPU {1} handed back to {2} apps": {
+    "tr": "{0}: CPU {1} {2} uygulamaya geri verildi",
+    "de": "{0}: CPU {1} an {2} Apps zurückgegeben",
+    "fr": "{0} : CPU {1} rendu à {2} applications",
+    "es": "{0}: CPU {1} devuelta a {2} aplicaciones"
+  },
+  "configuration changed": {
+    "tr": "yapılandırma değişti",
+    "de": "Konfiguration geändert",
+    "fr": "configuration modifiée",
+    "es": "configuración modificada"
+  },
+  "dry run": {
+    "tr": "deneme",
+    "de": "Testmodus",
+    "fr": "simulation",
+    "es": "simulación"
+  },
   "⛨ Rescue core": {
     "tr": "⛨ Kurtarma çekirdeği",
     "de": "⛨ Rettungskern",

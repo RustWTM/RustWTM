@@ -37,7 +37,8 @@ All notable changes to this project are documented here. The format follows
 - **The "CPU overloaded" notification is translated**: the rescue core's
   alert is now one of two fixed sentences with only the CPU list as a
   value, so the GUI finds them in every language catalog. It used to
-  stay in English everywhere (#21).
+  stay in English everywhere (#21). The event-log lines that say the
+  rescue core's CPU was handed back are translated as well.
 - **Toolkit text follows the language setting**: Table headers, counters,
   status pills, cleanup categories and tweak names and descriptions are taken
   from the locale catalog instead of being built as English sentences in code.

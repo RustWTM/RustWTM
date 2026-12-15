@@ -468,8 +468,8 @@ impl Rescue {
             self.events.info(
                 None,
                 format!(
-                    "load recovered: {} handed back to {handed_back} apps",
-                    cpu_names(split)
+                    "load recovered: CPU {} handed back to {handed_back} apps",
+                    cpu_list(split)
                 ),
             );
         }
@@ -554,7 +554,10 @@ impl Rescue {
         match &self.split {
             Some(split) if rescued == count => self.events.info(
                 None,
-                format!("{reason}: {} handed back to {count} apps", cpu_names(split)),
+                format!(
+                    "{reason}: CPU {} handed back to {count} apps",
+                    cpu_list(split)
+                ),
             ),
             _ => self.events.info(
                 None,
@@ -600,18 +603,6 @@ fn written(p: &ProcessInfo, placement: &Placement, how: How) -> Written {
 fn cpu_list(split: &RescueSplit) -> String {
     let list: Vec<_> = split.reserved_indices.iter().map(u8::to_string).collect();
     list.join(", ")
-}
-
-fn cpu_names(split: &RescueSplit) -> String {
-    format!(
-        "{} {}",
-        if split.reserved_indices.len() == 1 {
-            "CPU"
-        } else {
-            "CPUs"
-        },
-        cpu_list(split)
-    )
 }
 
 /// The alert when the CPU is overloaded. These are fixed sentences with only
@@ -734,13 +725,11 @@ mod tests {
             others: vec![],
             reserved_indices: vec![7],
         };
-        assert_eq!(cpu_names(&one), "CPU 7");
         assert_eq!(cpu_list(&one), "7");
         let two = RescueSplit {
             reserved_indices: vec![14, 15],
             ..one
         };
-        assert_eq!(cpu_names(&two), "CPUs 14, 15");
         assert_eq!(cpu_list(&two), "14, 15");
     }
 

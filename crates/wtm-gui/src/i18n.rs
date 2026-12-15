@@ -474,6 +474,16 @@ fn message_at_depth(english: &str, depth: usize) -> std::borrow::Cow<'_, str> {
             if ["priority {0}", "I/O priority {0}", "memory priority {0}"].contains(key) {
                 values[0] = tr(&values[0]).to_owned();
             }
+            // The reason the rescue core gave its cores back: "dry run",
+            // "configuration changed".
+            if [
+                "{0}: CPU {1} handed back to {2} apps",
+                "{0}: every core given back to {1} apps",
+            ]
+            .contains(key)
+            {
+                values[0] = tr(&values[0]).to_owned();
+            }
             // The service writes numbers with a point: "12.5" is "12,5"
             // in Turkish. Versions and addresses have more than one.
             for value in &mut values {
@@ -912,7 +922,7 @@ mod tests {
     }
 
     #[test]
-    fn the_rescue_core_overload_alert_translates_in_every_language() {
+    fn the_rescue_core_messages_translate_in_every_language() {
         for language in Language::ALL
             .iter()
             .copied()
@@ -922,11 +932,25 @@ mod tests {
             for english in [
                 "CPU overloaded: CPU 14, 15 kept free for RustWTM and Windows",
                 "CPU overloaded (dry run): CPU 14, 15 would be kept free for RustWTM and Windows",
+                "load recovered: CPU 14, 15 handed back to 9 apps",
+                "configuration changed: CPU 14, 15 handed back to 9 apps",
+                "dry run: CPU 14, 15 handed back to 9 apps",
             ] {
                 let shown = message(english);
                 assert_ne!(shown, english, "{language:?}");
                 assert!(shown.contains("14, 15"), "{language:?}: {shown}");
             }
+            // The reason in front is translated too.
+            let shown = message("configuration changed: every core given back to 9 apps");
+            assert!(
+                !shown.contains("configuration changed"),
+                "{language:?}: {shown}"
+            );
+            let shown = message("configuration changed: CPU 14, 15 handed back to 9 apps");
+            assert!(
+                !shown.contains("configuration changed") && !shown.contains("handed back"),
+                "{language:?}: {shown}"
+            );
         }
     }
 
