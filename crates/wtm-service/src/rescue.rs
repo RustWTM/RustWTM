@@ -327,18 +327,8 @@ impl Rescue {
             Some(split) => {
                 let step = self.policy.tick(now, snap.system.cpu_percent);
                 if step == Some(RescueStep::Engage) {
-                    self.events.alert(
-                        None,
-                        format!(
-                            "CPU overloaded: {} {} free for RustWTM and Windows",
-                            cpu_names(split),
-                            if self.dry_run {
-                                "would be kept (dry run)"
-                            } else {
-                                "kept"
-                            }
-                        ),
-                    );
+                    self.events
+                        .alert(None, overload_alert(&cpu_list(split), self.dry_run));
                 }
                 step
             }
@@ -607,13 +597,32 @@ fn written(p: &ProcessInfo, placement: &Placement, how: How) -> Written {
     }
 }
 
-fn cpu_names(split: &RescueSplit) -> String {
+fn cpu_list(split: &RescueSplit) -> String {
     let list: Vec<_> = split.reserved_indices.iter().map(u8::to_string).collect();
+    list.join(", ")
+}
+
+fn cpu_names(split: &RescueSplit) -> String {
     format!(
         "{} {}",
-        if list.len() == 1 { "CPU" } else { "CPUs" },
-        list.join(", ")
+        if split.reserved_indices.len() == 1 {
+            "CPU"
+        } else {
+            "CPUs"
+        },
+        cpu_list(split)
     )
+}
+
+/// The alert when the CPU is overloaded. These are fixed sentences with only
+/// the CPU list as a value, so the GUI finds them in the language catalogs
+/// (`CPU overloaded: CPU {0} kept free for RustWTM and Windows`).
+fn overload_alert(cpus: &str, dry_run: bool) -> String {
+    if dry_run {
+        format!("CPU overloaded (dry run): CPU {cpus} would be kept free for RustWTM and Windows")
+    } else {
+        format!("CPU overloaded: CPU {cpus} kept free for RustWTM and Windows")
+    }
 }
 
 #[cfg(test)]
@@ -635,6 +644,20 @@ mod tests {
         s.system.cpu_percent = cpu;
         s.processes = procs;
         s
+    }
+
+    /// The GUI translates these two sentences from its catalogs, so their
+    /// wording has to stay as the catalogs have it.
+    #[test]
+    fn the_overload_alert_is_one_of_two_fixed_sentences() {
+        assert_eq!(
+            overload_alert("14, 15", false),
+            "CPU overloaded: CPU 14, 15 kept free for RustWTM and Windows"
+        );
+        assert_eq!(
+            overload_alert("7", true),
+            "CPU overloaded (dry run): CPU 7 would be kept free for RustWTM and Windows"
+        );
     }
 
     #[test]
@@ -712,11 +735,13 @@ mod tests {
             reserved_indices: vec![7],
         };
         assert_eq!(cpu_names(&one), "CPU 7");
+        assert_eq!(cpu_list(&one), "7");
         let two = RescueSplit {
             reserved_indices: vec![14, 15],
             ..one
         };
         assert_eq!(cpu_names(&two), "CPUs 14, 15");
+        assert_eq!(cpu_list(&two), "14, 15");
     }
 
     #[test]

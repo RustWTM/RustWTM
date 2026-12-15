@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- **Hide System Idle Process**: Settings > Processes has a switch that
+  hides the System Idle Process on its own. It has no program file, so
+  "Also hide these programs" could not name it, and "Hide system
+  processes" hides every Windows process with it (#22).
 - **Chinese Toolkit**: The Toolkit page, its tables, the Windows tweaks and the
   Defender results are translated into Simplified and Traditional Chinese
   instead of falling back to English.
@@ -30,6 +34,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **The "CPU overloaded" notification is translated**: the rescue core's
+  alert is now one of two fixed sentences with only the CPU list as a
+  value, so the GUI finds them in every language catalog. It used to
+  stay in English everywhere (#21).
 - **Toolkit text follows the language setting**: Table headers, counters,
   status pills, cleanup categories and tweak names and descriptions are taken
   from the locale catalog instead of being built as English sentences in code.

@@ -812,6 +812,9 @@ pub struct ProcessView {
     pub hold_sorting: bool,
     /// Hide processes that are part of Windows.
     pub hide_system: bool,
+    /// Hide the System Idle Process (PID 0), which has no program file to
+    /// list under "Also hide these programs".
+    pub hide_idle: bool,
     pub system: SystemFilter,
     /// Tree nodes start collapsed ("Collapse all") or expanded.
     pub tree_collapsed: bool,
@@ -876,6 +879,7 @@ struct RowKey {
     more: MoreFilters,
     expanded: HashSet<String>,
     hide_system: bool,
+    hide_idle: bool,
     system: SystemFilter,
     tree_collapsed: bool,
     tree_toggled: HashSet<(u32, i64)>,
@@ -923,6 +927,7 @@ impl Default for ProcessView {
             reset_widths: false,
             hold_sorting: true,
             hide_system: false,
+            hide_idle: false,
             system: SystemFilter::default(),
             tree_collapsed: false,
             tree_toggled: HashSet::new(),
@@ -2624,6 +2629,7 @@ impl ProcessView {
             && key.second == second
             && (self.mode != ViewMode::Apps || key.expanded == self.expanded)
             && key.hide_system == self.hide_system
+            && key.hide_idle == self.hide_idle
             && key.system == self.system
             && (self.mode != ViewMode::Tree
                 || key.tree_collapsed == self.tree_collapsed
@@ -2646,6 +2652,7 @@ impl ProcessView {
     fn same_order_settings(&self, key: &RowKey) -> bool {
         key.search == self.search
             && key.hide_system == self.hide_system
+            && key.hide_idle == self.hide_idle
             && key.system == self.system
             && self.by_user_setting_unchanged(key)
             && key.mode == self.mode
@@ -2680,9 +2687,9 @@ impl ProcessView {
         let selected = self.selected.as_ref().map(|s| (s.pid, s.create_time));
         // The selected process stays listed, so a reveal always shows it.
         let shown_system = |p: &ProcessInfo| {
-            !self.hide_system
-                || selected == Some((p.pid, p.create_time))
-                || !self.system.is_system(p, extra.image_path(p))
+            selected == Some((p.pid, p.create_time))
+                || (!self.hide_idle || p.pid != 0)
+                    && (!self.hide_system || !self.system.is_system(p, extra.image_path(p)))
         };
         let matches = |p: &ProcessInfo| {
             let resource_matches = match self.filter {
@@ -2831,6 +2838,7 @@ impl ProcessView {
                     HashSet::new()
                 },
                 hide_system: self.hide_system,
+                hide_idle: self.hide_idle,
                 system: self.system.clone(),
                 tree_collapsed: self.tree_collapsed,
                 tree_toggled: self.tree_toggled.clone(),
@@ -3804,6 +3812,37 @@ mod tests {
         assert_eq!(users(&mut view), 0, "only the list is grouped");
         assert_eq!(short_user(r"PC\alice"), "alice");
         assert!(is_service_account(r"Font Driver Host\UMFD-0"));
+    }
+
+    #[test]
+    fn the_idle_process_can_be_hidden_on_its_own() {
+        let mut procs = vec![p(0, 0, 50.0, 0), p(11, 0, 1.0, 2)];
+        procs[0].name = "System Idle Process".into();
+        procs[1].name = "app.exe".into();
+        procs[1].session_id = 1;
+        let snap = Snapshot {
+            interval: None,
+            system: Default::default(),
+            processes: procs,
+            net_traced: false,
+            taken_at_ms: 0,
+        };
+        let extra = no_extra();
+        let mut view = ProcessView::default();
+        assert_eq!(view.rows(&snap, &extra, None).shown, 2);
+        // Other Windows processes stay listed: only PID 0 goes.
+        view.hide_idle = true;
+        assert_eq!(view.rows(&snap, &extra, None).shown, 1);
+        // Hiding system processes as well changes nothing for app.exe.
+        view.hide_system = true;
+        assert_eq!(view.rows(&snap, &extra, None).shown, 1);
+        // A selected process stays listed, as with the system processes.
+        view.selected = Some(ProcessRef::from(&snap.processes[0]));
+        assert_eq!(view.rows(&snap, &extra, None).shown, 2);
+        view.selected = None;
+        view.hide_idle = false;
+        view.hide_system = false;
+        assert_eq!(view.rows(&snap, &extra, None).shown, 2);
     }
 
     #[test]

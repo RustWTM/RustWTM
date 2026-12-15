@@ -250,6 +250,13 @@ pub fn processes(
     );
     option_switch(
         ui,
+        icon::FILTER,
+        crate::i18n::tr("Hide System Idle Process"),
+        "",
+        &mut view.hide_idle,
+    );
+    option_switch(
+        ui,
         icon::LIST,
         crate::i18n::tr("Start the process tree collapsed"),
         "",

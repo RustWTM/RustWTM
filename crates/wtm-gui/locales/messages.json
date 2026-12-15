@@ -5729,6 +5729,18 @@
     "fr": "Cœur de secours actif : CPU {0} gardé libre pour RustWTM et Windows, {1} applis déplacées",
     "es": "Núcleo de rescate activo: CPU {0} reservada para RustWTM y Windows, {1} apps movidas fuera"
   },
+  "CPU overloaded: CPU {0} kept free for RustWTM and Windows": {
+    "tr": "CPU aşırı yüklendi: CPU {0} RustWTM ve Windows için boş tutuluyor",
+    "de": "CPU überlastet: CPU {0} bleibt für RustWTM und Windows frei",
+    "fr": "CPU surchargé : CPU {0} gardé libre pour RustWTM et Windows",
+    "es": "CPU sobrecargada: CPU {0} reservada para RustWTM y Windows"
+  },
+  "CPU overloaded (dry run): CPU {0} would be kept free for RustWTM and Windows": {
+    "tr": "CPU aşırı yüklendi (deneme): CPU {0} RustWTM ve Windows için boş tutulurdu",
+    "de": "CPU überlastet (Testmodus): CPU {0} würde für RustWTM und Windows freigehalten",
+    "fr": "CPU surchargé (simulation) : CPU {0} serait gardé libre pour RustWTM et Windows",
+    "es": "CPU sobrecargada (simulación): CPU {0} se reservaría para RustWTM y Windows"
+  },
   "⛨ Rescue core": {
     "tr": "⛨ Kurtarma çekirdeği",
     "de": "⛨ Rettungskern",
@@ -9034,6 +9046,12 @@
     "de": "Systemprozesse ausblenden",
     "fr": "Masquer les processus système",
     "es": "Ocultar procesos del sistema"
+  },
+  "Hide System Idle Process": {
+    "tr": "System Idle Process'i gizle",
+    "de": "System Idle Process ausblenden",
+    "fr": "Masquer System Idle Process",
+    "es": "Ocultar System Idle Process"
   },
   "Manage user accounts": {
     "tr": "Kullanıcı hesaplarını yönet",

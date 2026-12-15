@@ -699,6 +699,7 @@ struct Prefs {
     process_descriptions: bool,
     process_hold_sorting: bool,
     process_hide_system: bool,
+    process_hide_idle: bool,
     process_system_filter: crate::processes::SystemFilter,
     process_tree_collapsed: bool,
     process_user_grouping: crate::processes::UserGrouping,
@@ -806,6 +807,7 @@ impl UiState {
             process_descriptions: p.descriptive_names,
             process_hold_sorting: p.hold_sorting,
             process_hide_system: p.hide_system,
+            process_hide_idle: p.hide_idle,
             process_system_filter: p.system.clone(),
             process_tree_collapsed: p.tree_collapsed,
             process_user_grouping: p.user_grouping,
@@ -867,6 +869,7 @@ impl UiState {
         p.descriptive_names = prefs.process_descriptions;
         p.hold_sorting = prefs.process_hold_sorting;
         p.hide_system = prefs.process_hide_system;
+        p.hide_idle = prefs.process_hide_idle;
         p.system = prefs.process_system_filter;
         p.tree_collapsed = prefs.process_tree_collapsed;
         p.user_grouping = prefs.process_user_grouping;

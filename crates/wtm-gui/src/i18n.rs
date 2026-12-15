@@ -912,6 +912,25 @@ mod tests {
     }
 
     #[test]
+    fn the_rescue_core_overload_alert_translates_in_every_language() {
+        for language in Language::ALL
+            .iter()
+            .copied()
+            .filter(|l| !matches!(l, Language::System | Language::English))
+        {
+            let _scope = scope(language);
+            for english in [
+                "CPU overloaded: CPU 14, 15 kept free for RustWTM and Windows",
+                "CPU overloaded (dry run): CPU 14, 15 would be kept free for RustWTM and Windows",
+            ] {
+                let shown = message(english);
+                assert_ne!(shown, english, "{language:?}");
+                assert!(shown.contains("14, 15"), "{language:?}: {shown}");
+            }
+        }
+    }
+
+    #[test]
     fn english_names_priority_classes_in_words() {
         let _scope = scope(Language::English);
         assert_eq!(
