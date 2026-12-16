@@ -6614,6 +6614,37 @@ mod tests {
     }
 
     #[test]
+    fn toolkit_controls_fit_in_a_compact_japanese_window() {
+        let language = crate::i18n::Language::Japanese;
+        let _language = crate::i18n::scope(language);
+        let (backend, _rx) = Backend::offline(data());
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([820.0, 500.0])
+            .build_eframe(|cc| {
+                crate::theme::install_fonts(&cc.egui_ctx);
+                crate::theme::apply(&cc.egui_ctx);
+                App {
+                    backend,
+                    state: UiState {
+                        tab: Tab::Toolkit,
+                        language,
+                        autostart: Some(false),
+                        check_updates: false,
+                        ..Default::default()
+                    },
+                    tray: None,
+                    frames: Default::default(),
+                }
+            });
+        h.run_steps(3);
+        for key in ["Risk status", "Repair & Network"] {
+            let rect = h.get_by_label(crate::i18n::tr(key)).rect();
+            assert!(rect.right() <= 820.0, "{key}: {rect:?}");
+        }
+    }
+
+    #[test]
     fn containers_keep_selected_details_visible_in_a_compact_app_window() {
         for theme in [egui::Theme::Light, egui::Theme::Dark] {
             let mut d = data();
