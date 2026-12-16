@@ -690,8 +690,16 @@ pub fn defender_running() -> bool {
 /// `MpCmdRun.exe` also exits with code 2 when it fails outright — for example
 /// `hr = 0x80004005` after `WARN: Product/Feature disabled` — so its own log
 /// line has to decide between "threat found" and "could not scan".
+///
+/// Only a line that *starts* with the tool's own marker counts. The output also
+/// echoes the scanned path and the threat name, and a file can be named
+/// `Failed with hr.exe`: matching anywhere in the text would let such a name
+/// turn a threat into "could not scan".
 fn mpcmdrun_reported_failure(text: &str) -> bool {
-    text.contains("Failed with hr") || text.contains("Product/Feature disabled")
+    text.lines().map(str::trim_start).any(|line| {
+        line.starts_with("CmdTool: Failed with hr")
+            || line.starts_with("WARN: Product/Feature disabled")
+    })
 }
 
 /// What [`defender_quick_scan`] observed.
@@ -719,6 +727,8 @@ pub fn defender_quick_scan() -> Result<DefenderQuickScan, String> {
         .output()
         .map_err(|e| format!("Could not launch Defender: {e}"))?;
     let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+    // A line break keeps stderr's first line from gluing onto stdout's last one.
+    text.push('\n');
     text.push_str(&String::from_utf8_lossy(&out.stderr));
     match out.status.code() {
         Some(0) if !mpcmdrun_reported_failure(&text) => Ok(DefenderQuickScan::Clean),
@@ -839,6 +849,21 @@ mod tests {
             "Threat                  : Trojan:Win32/Example"
         ));
         assert!(!mpcmdrun_reported_failure("Scan finished."));
+    }
+
+    #[test]
+    fn a_file_name_cannot_pass_for_an_mpcmdrun_failure() {
+        // The scanned path and the threat name are echoed in the output.
+        assert!(!mpcmdrun_reported_failure(
+            "Scanning C:\\Temp\\Failed with hr.exe found 1 threats.\n\
+             Threat                  : Trojan:Win32/Example\n\
+             Resources               : 1 total\n\
+             file                    : C:\\Temp\\Failed with hr.exe"
+        ));
+        // The tool's own line still counts when it is indented or follows other output.
+        assert!(mpcmdrun_reported_failure(
+            "Scan starting...\n  CmdTool: Failed with hr = 0x80004005."
+        ));
     }
 
     #[test]

@@ -34,6 +34,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **A file name can no longer hide a Defender threat**: the Defender scan read
+  "could not scan" from any output that contained the words `Failed with hr`,
+  and the output repeats the scanned path, so a file called `Failed with hr.exe`
+  turned a detection into "could not scan". Only MpCmdRun's own lines, at the
+  start of a line, count now.
 - **The "CPU overloaded" notification is translated**: the rescue core's
   alert is now one of two fixed sentences with only the CPU list as a
   value, so the GUI finds them in every language catalog. It used to
