@@ -653,6 +653,13 @@ mod tests {
 
     #[test]
     fn engages_confines_new_processes_and_releases() {
+        // An installed RustWTM service runs its own rescue core and can give
+        // the new `ping` its processors at any poll, between this test's
+        // release and its checks. Only a machine without it is deterministic.
+        if wtm_sys::services::service_pid(wtm_ipc::SERVICE_NAME).is_some() {
+            eprintln!("skipped: the installed RustWTM service would compete for ping");
+            return;
+        }
         let mut child = std::process::Command::new("ping")
             .args(["-n", "30", "127.0.0.1"])
             .stdout(std::process::Stdio::null())
