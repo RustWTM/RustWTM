@@ -77,15 +77,15 @@ pub fn is_oled(ctx: &egui::Context) -> bool {
 pub fn text_color(ui: &Ui, color: Color32) -> Color32 {
     if ui.visuals().dark_mode {
         Color32::from_rgb(
-            color.r().saturating_add(16),
-            color.g().saturating_add(16),
-            color.b().saturating_add(16),
+            color.r().saturating_add(18),
+            color.g().saturating_add(18),
+            color.b().saturating_add(18),
         )
     } else {
         Color32::from_rgb(
-            (u16::from(color.r()) * 3 / 5) as u8,
-            (u16::from(color.g()) * 3 / 5) as u8,
-            (u16::from(color.b()) * 3 / 5) as u8,
+            (u16::from(color.r()) / 2) as u8,
+            (u16::from(color.g()) / 2) as u8,
+            (u16::from(color.b()) / 2) as u8,
         )
     }
 }
@@ -209,8 +209,6 @@ pub mod icon {
     pub const KEYBOARD: char = '\u{E765}';
     pub const EDIT: char = '\u{E70F}';
     pub const DELETE: char = '\u{E74D}';
-    /// Open in new window: a program started from the status bar.
-    pub const RUN: char = '\u{E8A7}';
 }
 
 /// A small button showing `glyph` from the Windows icon font, named and
@@ -259,7 +257,7 @@ pub fn apply(ctx: &egui::Context) {
             let dark = theme == Theme::Dark;
             style
                 .text_styles
-                .insert(egui::TextStyle::Heading, egui::FontId::proportional(23.0));
+                .insert(egui::TextStyle::Heading, egui::FontId::proportional(22.0));
             style
                 .text_styles
                 .insert(egui::TextStyle::Body, egui::FontId::proportional(14.0));
@@ -311,21 +309,21 @@ pub fn apply(ctx: &egui::Context) {
                 Color32::from_rgb(157, 67, 20)
             };
             if dark {
-                v.panel_fill = Color32::from_rgb(32, 32, 32);
-                v.window_fill = Color32::from_rgb(44, 44, 44);
-                v.extreme_bg_color = Color32::from_rgb(28, 28, 28);
-                v.faint_bg_color = Color32::from_rgb(50, 50, 50);
+                v.panel_fill = Color32::from_rgb(31, 32, 35);
+                v.window_fill = Color32::from_rgb(43, 44, 47);
+                v.extreme_bg_color = Color32::from_rgb(27, 28, 31);
+                v.faint_bg_color = Color32::from_rgb(49, 50, 53);
                 v.widgets.noninteractive.fg_stroke.color = Color32::from_rgb(222, 222, 222);
-                v.widgets.noninteractive.bg_stroke.color = Color32::from_rgb(58, 58, 58);
-                v.weak_text_color = Some(Color32::from_rgb(170, 170, 170));
+                v.widgets.noninteractive.bg_stroke.color = Color32::from_rgb(63, 64, 67);
+                v.weak_text_color = Some(Color32::from_rgb(178, 180, 184));
             } else {
                 v.panel_fill = Color32::from_rgb(243, 243, 243);
                 v.window_fill = Color32::from_rgb(251, 251, 251);
                 v.extreme_bg_color = Color32::WHITE;
                 v.faint_bg_color = Color32::from_rgb(245, 245, 245);
                 v.widgets.noninteractive.fg_stroke.color = Color32::from_rgb(36, 36, 36);
-                v.widgets.noninteractive.bg_stroke.color = Color32::from_rgb(229, 229, 229);
-                v.weak_text_color = Some(Color32::from_rgb(96, 96, 96));
+                v.widgets.noninteractive.bg_stroke.color = Color32::from_rgb(220, 222, 226);
+                v.weak_text_color = Some(Color32::from_rgb(101, 104, 110));
             }
             // Explicit widget colours prevent egui's default grey blocks from
             // breaking the surface hierarchy. Hover/focus remain distinct.
@@ -437,9 +435,9 @@ fn apply_oled(ctx: &egui::Context) {
 /// The hairline around controls and selected choices.
 fn control_border(dark: bool) -> Color32 {
     if dark {
-        Color32::from_rgb(64, 64, 64)
+        Color32::from_rgb(67, 68, 72)
     } else {
-        Color32::from_rgb(222, 222, 222)
+        Color32::from_rgb(218, 220, 224)
     }
 }
 
@@ -457,19 +455,19 @@ fn flyout_shadow(dark: bool) -> epaint::Shadow {
 const FIELD_LIGHT: Color32 = Color32::from_rgb(241, 243, 247);
 
 /// Size of card titles and section labels.
-const TITLE_SIZE: f32 = 16.0;
+const TITLE_SIZE: f32 = 15.5;
 /// Rounding of buttons, fields and other controls.
 pub const CONTROL_RADIUS: CornerRadius = CornerRadius::same(4);
 /// Rounding of cards, panels, menus and dialogs.
 pub const SURFACE_RADIUS: CornerRadius = CornerRadius::same(8);
 
 /// Outer surfaces join at their borders; contents have their own breathing room.
-pub const CONTENT_PADDING: Margin = Margin::symmetric(12, 10);
+pub const CONTENT_PADDING: Margin = Margin::symmetric(14, 12);
 /// Page gutters and section gaps are separate from control/cell padding.
 pub const PAGE_PADDING: Margin = Margin::symmetric(16, 12);
-pub const SECTION_SPACING: Vec2 = egui::vec2(10.0, 10.0);
+pub const SECTION_SPACING: Vec2 = egui::vec2(12.0, 10.0);
 pub const CONTROL_PADDING: Vec2 = egui::vec2(8.0, 4.0);
-pub const CONTENT_SPACING: Vec2 = egui::vec2(8.0, 6.0);
+pub const CONTENT_SPACING: Vec2 = egui::vec2(9.0, 7.0);
 
 /// Compact windows preserve room for controls and selected details.
 pub fn page_padding(ui: &Ui) -> Margin {
@@ -746,10 +744,10 @@ pub fn primary_action(ui: &mut Ui, enabled: bool, label: &str) -> egui::Response
         for (widget, fill) in [
             (
                 &mut visuals.widgets.inactive,
-                Color32::from_rgb(153, 71, 31),
+                Color32::from_rgb(160, 76, 34),
             ),
-            (&mut visuals.widgets.hovered, Color32::from_rgb(175, 83, 35)),
-            (&mut visuals.widgets.active, Color32::from_rgb(132, 58, 25)),
+            (&mut visuals.widgets.hovered, Color32::from_rgb(178, 88, 42)),
+            (&mut visuals.widgets.active, Color32::from_rgb(139, 62, 28)),
         ] {
             widget.weak_bg_fill = fill;
             widget.bg_fill = fill;
@@ -845,11 +843,11 @@ pub fn colored(ui: &mut Ui, color: Color32, text: impl Into<String>) -> egui::Re
 pub fn pill(ui: &mut Ui, color: Color32, text: &str) -> egui::Response {
     let fg = text_color(ui, color);
     egui::Frame::new()
-        .fill(color.gamma_multiply(0.16))
+        .fill(color.gamma_multiply(0.12))
         .corner_radius(CornerRadius::same(6))
-        .inner_margin(Margin::symmetric(7, 2))
+        .inner_margin(Margin::symmetric(8, 3))
         .show(ui, |ui| {
-            ui.label(RichText::new(text).size(11.5).strong().color(fg))
+            ui.label(RichText::new(text).size(12.0).strong().color(fg))
         })
         .inner
 }
@@ -882,8 +880,8 @@ pub fn empty_state(ui: &mut Ui, title: &str, hint: &str) {
 /// A tinted full-width strip, for verdicts and warnings.
 pub fn strip<R>(ui: &mut Ui, color: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Frame::new()
-        .fill(color.gamma_multiply(0.14))
-        .stroke(Stroke::new(1.0, color.gamma_multiply(0.35)))
+        .fill(color.gamma_multiply(0.12))
+        .stroke(Stroke::new(1.0, color.gamma_multiply(0.28)))
         .corner_radius(SURFACE_RADIUS)
         .inner_margin(if ui.ctx().content_rect().height() < 640.0 {
             Margin::symmetric(10, 8)
@@ -1299,9 +1297,12 @@ pub fn take_scroll(ui: &Ui, key: &str) -> Option<f32> {
     ui.data_mut(|d| d.remove_temp::<f32>(scroll_key(key)))
 }
 
-/// While a scroll area's content goes on below its bottom edge: fades that
-/// edge into `fill` and, while more than a row is left, shows a *More
-/// below* button that scrolls most of a view further (see [`take_scroll`]).
+/// Space kept below a page scroll area so its continuation control never
+/// covers the last visible row.
+pub const MORE_BELOW_FOOTER_HEIGHT: f32 = 36.0;
+
+/// While a scroll area's content goes on below its bottom edge: shows a
+/// *More below* control that scrolls most of a view further (see [`take_scroll`]).
 pub fn more_below<R>(
     ui: &Ui,
     key: &str,
@@ -1314,9 +1315,70 @@ pub fn more_below<R>(
     if max_offset - offset < 8.0 || view.height() < 80.0 {
         return;
     }
-    let painter = ui.painter().with_clip_rect(view);
     let left = max_offset - offset;
+    let label = crate::i18n::tr("More below");
+    let has_footer = ui.clip_rect().bottom() - view.bottom() >= MORE_BELOW_FOOTER_HEIGHT;
+    if has_footer {
+        if left < MORE_BELOW_BUTTON_FROM {
+            return;
+        }
+        const PAD: f32 = 10.0;
+        const CHEVRON: f32 = 8.0;
+        const GAP: f32 = 6.0;
+        let painter = ui.painter();
+        let galley = painter.layout_no_wrap(
+            label.to_owned(),
+            egui::FontId::proportional(13.0),
+            ui.visuals().text_color(),
+        );
+        let size = egui::vec2(
+            PAD + CHEVRON + GAP + galley.size().x + PAD,
+            galley.size().y + 6.0,
+        );
+        let rect =
+            Rect::from_min_size(egui::pos2(view.right() - size.x, view.bottom() + 4.0), size);
+        let response = ui
+            .interact(rect, scroll_key(key).with("button"), egui::Sense::click())
+            .on_hover_cursor(egui::CursorIcon::PointingHand);
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+        let visual = if response.hovered() {
+            &ui.visuals().widgets.hovered
+        } else {
+            &ui.visuals().widgets.inactive
+        };
+        painter.rect_filled(rect, CONTROL_RADIUS, visual.weak_bg_fill);
+        painter.rect_stroke(
+            rect,
+            CONTROL_RADIUS,
+            visual.bg_stroke,
+            egui::StrokeKind::Inside,
+        );
+        let c = egui::pos2(rect.left() + PAD + CHEVRON / 2.0, rect.center().y);
+        painter.add(Shape::line(
+            vec![
+                c + egui::vec2(-4.0, -2.0),
+                c + egui::vec2(0.0, 2.0),
+                c + egui::vec2(4.0, -2.0),
+            ],
+            Stroke::new(1.6, visual.fg_stroke.color),
+        ));
+        painter.galley(
+            egui::pos2(
+                rect.left() + PAD + CHEVRON + GAP,
+                rect.center().y - galley.size().y / 2.0,
+            ),
+            galley,
+            visual.fg_stroke.color,
+        );
+        if response.clicked() {
+            let target = (offset + view.height() * 0.85).min(max_offset);
+            ui.data_mut(|d| d.insert_temp(scroll_key(key), target));
+            ui.ctx().request_repaint();
+        }
+        return;
+    }
 
+    let painter = ui.painter().with_clip_rect(view);
     let fade = Rect::from_min_max(egui::pos2(view.left(), view.bottom() - 36.0), view.max);
     let mut mesh = epaint::Mesh::default();
     let clear = fill.gamma_multiply(0.0);
@@ -1336,8 +1398,6 @@ pub fn more_below<R>(
     if left < MORE_BELOW_BUTTON_FROM {
         return;
     }
-
-    let label = crate::i18n::tr("More below");
     let galley = painter.layout_no_wrap(
         label.to_owned(),
         egui::FontId::proportional(13.0),
@@ -1584,7 +1644,7 @@ pub fn card_fill(ui: &Ui) -> Color32 {
     if is_oled(ui.ctx()) {
         Color32::from_rgb(8, 8, 8)
     } else if ui.visuals().dark_mode {
-        Color32::from_rgb(43, 43, 43)
+        Color32::from_rgb(47, 48, 51)
     } else {
         Color32::from_rgb(251, 251, 251)
     }
@@ -2088,7 +2148,13 @@ mod tests {
                     for color in [
                         CPU, MEMORY, GPU, NET_RX, NET_TX, DISK_READ, DISK_WRITE, GOOD, WARN, BAD,
                     ] {
-                        assert!(contrast(text_color(ui, color), ui.visuals().panel_fill) >= 4.5);
+                        assert!(
+                            contrast(text_color(ui, color), ui.visuals().panel_fill) >= 4.5,
+                            "{:?} on {:?}: {:?}",
+                            color,
+                            ui.visuals().panel_fill,
+                            text_color(ui, color),
+                        );
                         let card = if ui.visuals().dark_mode {
                             Color32::from_rgb(26, 31, 38)
                         } else {

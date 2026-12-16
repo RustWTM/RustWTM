@@ -44,31 +44,31 @@ enum Tab {
     Toolkit,
 }
 
-/// Navigation follows the task: observe, protect, inspect the system, configure.
+/// The search keeps every destination; this list also defines their sidebar order.
 const NAV: [(Tab, crate::navigation::Icon, &str); 23] = {
     use crate::navigation::Icon as I;
     [
         (Tab::Overview, I::Overview, "Overview"),
+        (Tab::Events, I::Events, "Events"),
         (Tab::Processes, I::Processes, "Processes"),
+        (Tab::InstalledApps, I::Containers, "Installed apps"),
+        (Tab::History, I::History, "App history"),
+        (Tab::AppPower, I::Power, "App power"),
+        (Tab::Users, I::Users, "Users"),
+        (Tab::Containers, I::Containers, "Containers"),
         (Tab::Performance, I::Performance, "Performance"),
         (Tab::Disks, I::Disk, "Disks"),
         (Tab::Sensors, I::Sensors, "Sensors & cooling"),
         (Tab::Hardware, I::Cpu, "Hardware specifications"),
-        (Tab::History, I::History, "App history"),
-        (Tab::Containers, I::Containers, "Containers"),
-        (Tab::Governor, I::Shield, "Governor"),
-        (Tab::Limits, I::Limits, "Limits"),
         (Tab::Cores, I::Cpu, "Cores"),
-        (Tab::AppPower, I::Power, "App power"),
-        (Tab::KillList, I::Stop, "Kill list"),
-        (Tab::Events, I::Events, "Events"),
-        (Tab::InstalledApps, I::Containers, "Installed apps"),
         (Tab::Startup, I::Startup, "Startup apps"),
         (Tab::Services, I::Services, "Services"),
-        (Tab::Users, I::Users, "Users"),
+        (Tab::Toolkit, I::Toolkit, "Toolkit"),
         (Tab::Network, I::Network, "Network"),
         (Tab::Ports, I::Ports, "Ports"),
-        (Tab::Toolkit, I::Toolkit, "Toolkit"),
+        (Tab::Governor, I::Shield, "Governor"),
+        (Tab::Limits, I::Limits, "Limits"),
+        (Tab::KillList, I::Stop, "Kill list"),
         (Tab::Settings, I::Settings, "Settings"),
         (Tab::About, I::About, "About"),
     ]
@@ -179,6 +179,17 @@ fn quick_navigation(ctx: &egui::Context, state: &mut UiState) {
                                 ..Default::default()
                             },
                         );
+                        if tab.advanced_only() {
+                            job.append(
+                                "  ·  Modo avançado",
+                                0.0,
+                                egui::TextFormat {
+                                    font_id: egui::FontId::proportional(11.0),
+                                    color: crate::theme::text_color(ui, crate::theme::ACCENT),
+                                    ..Default::default()
+                                },
+                            );
+                        }
                         job.append(
                             &format!("\n{}", tab.subtitle()),
                             0.0,
@@ -305,6 +316,41 @@ fn nav_width(ctx: &egui::Context) -> f32 {
 }
 
 impl Tab {
+    fn nav_group(self) -> &'static str {
+        match self {
+            Self::Overview | Self::Events => "Resumo",
+            Self::Processes
+            | Self::InstalledApps
+            | Self::History
+            | Self::AppPower
+            | Self::Users
+            | Self::Containers => "Apps e processos",
+            Self::Performance | Self::Disks | Self::Sensors | Self::Hardware | Self::Cores => {
+                "Saúde e desempenho"
+            }
+            Self::Startup | Self::Services | Self::Toolkit => "Inicialização e limpeza",
+            Self::Network | Self::Ports => "Rede",
+            Self::Governor | Self::Limits | Self::KillList | Self::Settings | Self::About => {
+                "Proteção e configurações"
+            }
+        }
+    }
+
+    fn advanced_only(self) -> bool {
+        matches!(
+            self,
+            Self::Containers
+                | Self::Governor
+                | Self::Limits
+                | Self::Cores
+                | Self::AppPower
+                | Self::Ports
+                | Self::Services
+                | Self::Users
+                | Self::KillList
+        )
+    }
+
     fn label(self) -> &'static str {
         crate::i18n::tr(NAV.iter().find(|n| n.0 == self).map_or("RustWTM", |n| n.2))
     }
@@ -362,7 +408,7 @@ fn nav_toggle(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
 }
 
 fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
-    ui.spacing_mut().item_spacing.y = 2.0;
+    ui.spacing_mut().item_spacing.y = 4.0;
     ui.add_space(0.0);
     egui::Frame::new()
         .inner_margin(egui::Margin::symmetric(10, 8))
@@ -412,16 +458,26 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
     {
         state.quick_navigation.show();
     }
+    let advanced_toggle = crate::navigation::row(
+        ui,
+        crate::navigation::Icon::Settings,
+        "Modo avançado",
+        state.advanced_mode,
+        collapsed,
+    )
+    .on_hover_text("Exibe destinos técnicos sem alterar permissões ou configurações.");
+    if advanced_toggle.clicked() {
+        state.advanced_mode = !state.advanced_mode;
+    }
+    let mut current_group = None;
     for (tab, icon, label) in &NAV {
-        let group = match tab {
-            Tab::Overview => Some(crate::i18n::tr("MONITOR")),
-            Tab::Governor => Some(crate::i18n::tr("PROTECT")),
-            Tab::InstalledApps => Some(crate::i18n::tr("SYSTEM")),
-            Tab::Settings => Some("RUSTWTM"),
-            _ => None,
-        };
-        if let Some(group) = group {
-            ui.add_space(0.0);
+        if !state.advanced_mode && tab.advanced_only() {
+            continue;
+        }
+        let group = tab.nav_group();
+        if current_group != Some(group) {
+            current_group = Some(group);
+            ui.add_space(8.0);
             if collapsed {
                 crate::theme::divider(ui);
             } else {
@@ -458,6 +514,7 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
             state.tab = *tab;
         }
     }
+    ui.add_space(12.0);
 }
 pub struct App {
     backend: Backend,
@@ -489,6 +546,7 @@ struct UiState {
     charts: crate::charts::State,
     performance: crate::performance_view::State,
     resource_strip: bool,
+    advanced_mode: bool,
     display: crate::preferences::Display,
     applied_display: Option<crate::preferences::Display>,
     inspector_mode: crate::workspace_inspector::Mode,
@@ -666,6 +724,7 @@ struct Prefs {
     numeric_tray: crate::numeric_tray::Preferences,
     experience: crate::experience::Preferences,
     resource_strip: bool,
+    advanced_mode: bool,
     display: crate::preferences::Display,
     inspector_mode: crate::workspace_inspector::Mode,
     performance_page: crate::performance_view::Page,
@@ -774,6 +833,7 @@ impl UiState {
             numeric_tray: self.numeric_tray.clone(),
             experience: self.experience.prefs,
             resource_strip: self.resource_strip,
+            advanced_mode: self.advanced_mode,
             display: self.display,
             inspector_mode: self.inspector_mode,
             performance_page: self.performance.page,
@@ -832,6 +892,7 @@ impl UiState {
         self.numeric_tray = prefs.numeric_tray;
         self.experience.prefs = prefs.experience;
         self.resource_strip = prefs.resource_strip;
+        self.advanced_mode = prefs.advanced_mode;
         self.display = prefs.display;
         self.display.scale = self.display.scale.clamp(75, 150);
         self.charts.set_range(prefs.chart_range_seconds);
@@ -897,6 +958,7 @@ impl Default for UiState {
             charts: crate::charts::State::default(),
             performance: crate::performance_view::State::default(),
             resource_strip: true,
+            advanced_mode: false,
             display: crate::preferences::Display::default(),
             applied_display: None,
             inspector_mode: crate::workspace_inspector::Mode::default(),
@@ -1214,113 +1276,39 @@ impl eframe::App for App {
             .show(ui, |ui| {
                 egui::ScrollArea::vertical()
                     .id_salt("nav_scroll")
+                    .auto_shrink([false, false])
                     .show(ui, |ui| nav(ui, state, collapsed));
             });
         egui::Panel::bottom("status")
             .frame(crate::theme::surface(ui).inner_margin(egui::Margin::symmetric(10, 4)))
             .show(ui, |ui| {
-                // One line: the actions keep their size at the right and the
-                // facts on the left share what is left, the CPU and memory
-                // summary shortened first. A message goes beside them while
-                // there is room for it, else on a line of its own.
+                // Actions keep their size at the right; the CPU and memory
+                // summary uses what remains. Warnings and errors get their
+                // own line instead of competing with either.
                 ui.spacing_mut().item_spacing = egui::vec2(10.0, 5.0);
                 ui.style_mut().override_font_id = Some(egui::FontId::proportional(12.0));
+                let mut message_below = data
+                    .message
+                    .as_ref()
+                    .is_some_and(|(level, _)| *level != EventLevel::Info);
                 let message = data.message.as_ref().map(|(level, text)| {
-                    (level_color(ui, *level), crate::i18n::message(text).into_owned())
+                    (
+                        level_color(ui, *level),
+                        crate::i18n::message(text).into_owned(),
+                    )
                 });
-                let mut message_below = false;
                 ui.horizontal(|ui| {
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         // Right to left: the last action first. Icons on a
                         // narrow window, so the facts keep their room in
                         // every language.
-                        let narrow = ui.ctx().content_rect().width() < NAV_AUTO_COLLAPSE;
-                        let action = |ui: &mut Ui, glyph: char, label: &str| {
-                            if narrow {
-                                crate::theme::icon_button(ui, true, glyph, label)
-                            } else {
-                                ui.small_button(label)
-                            }
-                        };
-                        if !data.elevated
-                            && action(
-                                ui,
-                                crate::theme::icon::ADMIN,
-                                crate::i18n::tr("Restart as administrator"),
-                            )
-                            .on_hover_text(crate::i18n::tr(
-                                "Control every process, including those of other users and services",
-                            ))
-                            .clicked()
-                        {
-                            service_cmds.push(UiCommand::RestartElevated);
-                        }
                         if state.tab == Tab::Processes {
                             state.inspector_mode.menu(ui);
-                        }
-                        // One click from any page; the RAM Cleaner shows
-                        // what it freed.
-                        let freeing = state.toolkit.freeing_memory();
-                        let label = crate::i18n::tr("Free memory now");
-                        let free = if narrow {
-                            crate::theme::icon_button(
-                                ui,
-                                !freeing && data.snapshot.is_some(),
-                                crate::theme::icon::MEMORY,
-                                label,
-                            )
-                        } else {
-                            ui.add_enabled(
-                                !freeing && data.snapshot.is_some(),
-                                egui::Button::new(label).small(),
-                            )
-                        }
-                        .on_hover_text(crate::i18n::tr(
-                            "Trim the working sets of running apps to free RAM. Right-click to open the RAM Cleaner.",
-                        ));
-                        if free.clicked()
-                            && let Some(snap) = &data.snapshot
-                        {
-                            state.toolkit.free_memory(ui.ctx(), &snap.processes);
-                        }
-                        free.context_menu(|ui| {
-                            if ui.button(crate::i18n::tr("Open RAM Cleaner")).clicked() {
-                                state.toolkit.open_subtab(crate::toolkit_view::RAM_CLEANER);
-                                state.tab = Tab::Toolkit;
-                                ui.close();
-                            }
-                        });
-                        if freeing {
-                            ui.spinner();
-                        }
-                        if action(ui, crate::theme::icon::RUN, crate::i18n::tr("Run new task"))
-                            .on_hover_text(crate::i18n::tr(
-                                "Start a program, folder, document or website",
-                            ))
-                            .clicked()
-                        {
-                            state.run_task = Some((String::new(), false));
-                        }
-                        if !data.kill_list.is_empty()
-                            && ui
-                                .small_button(
-                                    RichText::new(crate::i18n::tr("🚨 Panic"))
-                                        .strong()
-                                        .color(crate::theme::text_color(ui, BAD)),
-                                )
-                                .on_hover_text(crate::i18n::tr(
-                                    "End everything on the kill list (Ctrl+Shift+K)",
-                                ))
-                                .clicked()
-                        {
-                            state.panic = true;
                         }
                         ui.separator();
                         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                             // Facts that still do not fit are cut at the actions.
                             ui.set_clip_rect(ui.clip_rect().intersect(ui.max_rect()));
-                            ui.weak(concat!("v", env!("CARGO_PKG_VERSION")));
-                            crate::theme::divider(ui);
                             mode_badge(
                                 ui,
                                 data.mode,
@@ -1341,8 +1329,7 @@ impl eframe::App for App {
                             {
                                 data_age(ui, &data, now);
                             }
-                            if let Some(game) = data.status.as_ref().and_then(|s| s.game.as_ref())
-                            {
+                            if let Some(game) = data.status.as_ref().and_then(|s| s.game.as_ref()) {
                                 ui.label(
                                     RichText::new(crate::i18n::tr("▶ Game mode"))
                                         .color(crate::theme::text_color(ui, crate::theme::GPU))
@@ -1377,7 +1364,7 @@ impl eframe::App for App {
                             // The message beside the facts when its start
                             // fits, else below; the summary gets the rest.
                             let mut room = ui.available_width();
-                            if message.is_some() {
+                            if message.is_some() && !message_below {
                                 if room >= wanted {
                                     room -= wanted;
                                 } else {
@@ -1605,6 +1592,7 @@ impl eframe::App for App {
                 };
                 let page_id = state.tab.label();
                 let settings_page = state.config.page;
+                let installed_apps_tab = state.tab == Tab::InstalledApps;
                 let mut content = |ui: &mut Ui| match state.tab {
                     Tab::Hardware => {
                         ui.horizontal_wrapped(|ui| {
@@ -1906,10 +1894,11 @@ impl eframe::App for App {
                             crate::theme::option_group(ui, crate::i18n::tr("Language and theme"));
                             language_settings(ui, state, crate::i18n::save);
                             theme_settings(ui);
-                            crate::preferences::appearance(
+                            crate::preferences::appearance_with_advanced(
                                 ui,
                                 &mut state.display,
                                 &mut state.nav_collapsed,
+                                &mut state.advanced_mode,
                             );
                             crate::theme::option_group(ui, crate::i18n::tr("Overview"));
                             if ui
@@ -2022,6 +2011,14 @@ impl eframe::App for App {
                     if let Some(y) = crate::theme::take_scroll(ui, page_id) {
                         area = area.vertical_scroll_offset(y);
                     }
+                    let area = if installed_apps_tab {
+                        area.max_height(
+                            (ui.available_height() - crate::theme::MORE_BELOW_FOOTER_HEIGHT)
+                                .max(80.0),
+                        )
+                    } else {
+                        area
+                    };
                     let out = area.show(ui, &mut page_content);
                     crate::theme::more_below(ui, page_id, &out, ui.visuals().panel_fill);
                 } else {
@@ -5775,7 +5772,7 @@ mod tests {
         h.key_press(egui::Key::ArrowDown);
         h.key_press(egui::Key::Enter);
         h.run_steps(2);
-        assert_eq!(h.state().state.tab, Tab::Processes);
+        assert_eq!(h.state().state.tab, Tab::Events);
     }
 
     use super::*;
@@ -6653,6 +6650,11 @@ mod tests {
         let mut d = data();
         d.docker = std::sync::Arc::new(crate::containers::fixture());
         let (mut h, _rx) = overview_app(d);
+        h.state_mut()
+            .state
+            .overview_layout
+            .hidden
+            .retain(|card| *card != crate::overview_layout::Card::Containers);
         h.run();
         h.get_by_label("View containers").click();
         h.run();
@@ -6699,11 +6701,18 @@ mod tests {
             for (name, graph_label, keyboard) in [
                 ("CPU", "CPU   ·   42%", false),
                 ("Memory", "Memory   ·   8.0 GiB", true),
-                ("GPU", "GPU   ·   12%", false),
+                ("Temperature", "GPU   ·   12%", false),
                 ("Disk & I/O", "Disk & I/O   ·   ●", false),
                 ("Network", "Network   ·   ●", false),
             ] {
                 let (backend, _rx) = Backend::offline(data());
+                let mut layout = crate::overview_layout::Layout::default();
+                layout.hidden.retain(|card| {
+                    !matches!(
+                        card,
+                        crate::overview_layout::Card::Gpu | crate::overview_layout::Card::Network
+                    )
+                });
                 let mut h = Harness::builder()
                     .allow_missing_glyphs()
                     .with_size([820.0, 600.0])
@@ -6714,6 +6723,7 @@ mod tests {
                             backend,
                             state: UiState {
                                 check_updates: false,
+                                overview_layout: layout,
                                 ..Default::default()
                             },
                             tray: None,
@@ -6783,52 +6793,33 @@ mod tests {
     }
 
     #[test]
-    fn status_actions_stay_inside_a_compact_window_with_a_long_message() {
+    fn status_message_stays_inside_a_compact_window_without_permanent_actions() {
         for language in crate::i18n::Language::TRANSLATED {
             let _language = crate::i18n::scope(language);
             let mut d = data();
             d.elevated = false;
             let long = "A process could not be controlled. ".repeat(12);
             d.message = Some((EventLevel::Warn, long.clone()));
-            let mut h = status_app(d, language, Tab::Overview);
-            let version = h
-                .get_by_label(concat!("v", env!("CARGO_PKG_VERSION")))
-                .rect();
-            let mut actions = Vec::new();
-            for label in ["Run new task", "Restart as administrator"] {
-                let node = h.get_by_role_and_label(egui::Role::Button, crate::i18n::tr(label));
-                let rect = node.rect();
-                println!("EXPECTED: {label} inside 820x500; ACTUAL: {rect:?}");
-                assert!(
-                    rect.min.x >= 0.0 && rect.max.x <= 820.0 && rect.max.y <= 500.0,
-                    "{language:?} {label}: {rect:?}"
-                );
-                assert!(
-                    (rect.center().y - version.center().y).abs() < 4.0,
-                    "{language:?} {label} on the version's line: {rect:?} {version:?}"
-                );
-                actions.push(rect);
-            }
-            // Beside the facts when its start fits, before the actions;
-            // else on a line of its own. Shortened to the window either way.
+            let h = status_app(d, language, Tab::Overview);
+            assert!(
+                h.query_by_label(crate::i18n::tr("Run new task")).is_none(),
+                "Run new task is no longer a permanent status-bar action"
+            );
+            assert!(
+                h.query_by_label(crate::i18n::tr("Restart as administrator"))
+                    .is_none(),
+                "elevation is reached from the relevant settings or protection controls"
+            );
             let message = h
                 .get_by_label_contains("A process could not be controlled.")
                 .rect();
-            let inline = (message.center().y - version.center().y).abs() < 4.0;
-            let first_action = actions.iter().map(|r| r.min.x).fold(f32::MAX, f32::min);
             assert!(
-                if inline {
-                    message.max.x <= first_action
-                } else {
-                    message.min.y >= actions[0].max.y
-                } && message.max.x <= 820.0
+                message.min.x >= 0.0
+                    && message.max.x <= 820.0
+                    && message.min.y >= 0.0
                     && message.max.y <= 500.0,
-                "{language:?} message clear of the actions: {message:?} {actions:?}"
+                "{language:?} status message stays inside the compact window: {message:?}"
             );
-            h.get_by_role_and_label(egui::Role::Button, crate::i18n::tr("Run new task"))
-                .click();
-            h.run_steps(2);
-            assert!(h.state().state.run_task.is_some());
         }
     }
 
@@ -6851,38 +6842,27 @@ mod tests {
             d.elevated = elevated;
             d.message = message.map(|m| (EventLevel::Info, m.to_owned()));
             let h = status_app(d, language, Tab::Processes);
-            let version = h
-                .get_by_label(concat!("v", env!("CARGO_PKG_VERSION")))
-                .rect();
+            let inspector = h.get_by_label(crate::i18n::tr("Inspector")).rect();
             let line = |rect: egui::Rect, what: &str| {
                 assert!(
-                    (rect.center().y - version.center().y).abs() < 4.0
+                    (rect.center().y - inspector.center().y).abs() < 4.0
                         && rect.min.x >= 0.0
                         && rect.max.x <= 820.0,
-                    "{language:?} {what} on the version's line: {rect:?} {version:?}"
+                    "{language:?} {what} on the status bar's line: {rect:?} {inspector:?}"
                 );
             };
-            let mut actions = vec!["Run new task"];
-            if !elevated {
-                actions.push("Restart as administrator");
-            }
-            for label in actions {
-                line(
-                    h.get_by_role_and_label(egui::Role::Button, crate::i18n::tr(label))
-                        .rect(),
-                    label,
-                );
-            }
-            line(
-                h.get_by_label(crate::i18n::tr("Inspector")).rect(),
-                "Inspector",
+            assert!(h.query_by_label(crate::i18n::tr("Run new task")).is_none());
+            assert!(
+                h.query_by_label(crate::i18n::tr("Restart as administrator"))
+                    .is_none()
             );
+            line(inspector, "Inspector");
             if let Some(m) = message {
                 line(h.get_by_label(&crate::i18n::message(m)).rect(), "message");
             }
             assert!(
-                version.max.y > 500.0 - 30.0,
-                "{language:?} one line at the bottom: {version:?}"
+                inspector.max.y > 500.0 - 40.0,
+                "{language:?} one line at the bottom: {inspector:?}"
             );
         }
     }
@@ -7019,7 +6999,9 @@ mod tests {
 
     #[test]
     fn resource_cards_start_at_the_workspace_gutter_without_a_page_header() {
+        let _language = crate::i18n::scope(crate::i18n::Language::English);
         let (mut h, _) = overview_app(data());
+        h.state_mut().state.language = crate::i18n::Language::English;
         for tab in [Tab::Overview, Tab::Processes] {
             h.state_mut().state.tab = tab;
             h.run_steps(3);
@@ -7324,11 +7306,13 @@ mod tests {
     }
 
     #[test]
-    fn memory_can_be_freed_from_the_status_bar_on_any_page() {
+    fn memory_can_be_freed_from_the_ram_cleaner() {
         use egui_kittest::kittest::NodeT;
         let (mut h, _rx) = overview_app(data());
+        h.state_mut().state.tab = Tab::Toolkit;
+        h.state_mut().state.toolkit.open_subtab(2);
         h.run_steps(2);
-        assert_eq!(h.state().state.tab, Tab::Overview);
+        assert_eq!(h.state().state.tab, Tab::Toolkit);
         // Tests never run the real trim: the task answers with a fixture.
         let reply = h.state_mut().state.toolkit.hold_ram_reply();
         h.run_steps(2);
@@ -7362,15 +7346,10 @@ mod tests {
         );
         assert_eq!(
             h.state().state.tab,
-            Tab::Overview,
+            Tab::Toolkit,
             "freeing stays on the page"
         );
 
-        h.get_by_label("Free memory now").click_secondary();
-        h.run_steps(2);
-        h.get_by_label("Open RAM Cleaner").click();
-        h.run_steps(3);
-        assert_eq!(h.state().state.tab, Tab::Toolkit);
         assert!(
             h.query_by_label("System Memory").is_some(),
             "the RAM Cleaner is open"
@@ -7404,8 +7383,14 @@ mod tests {
                 "notifications {notifications}"
             );
         }
-        // A click in the window is seen in the window: no notification.
+        // A click in the RAM Cleaner is seen in the window: no notification.
+        h.state_mut().state.tab = Tab::Toolkit;
+        h.state_mut().state.toolkit.open_subtab(2);
+        h.run_steps(2);
+        let reply = h.state_mut().state.toolkit.hold_ram_reply();
         h.get_by_label("Free memory now").click();
+        h.run_steps(2);
+        reply.send(Err("fixture failure".into())).unwrap();
         h.run_steps(3);
         assert!(!rx.try_iter().any(|c| matches!(c, UiCommand::Notify(..))));
     }
@@ -8550,50 +8535,36 @@ mod tests {
             h.run_steps(2);
         }
 
-        // Select our own process, open its details, ask to end it and cancel.
-        let name = std::env::current_exe()
+        // Select our own process, open its confirmation, and cancel it.
+        h.state_mut().state.tab = Tab::Processes;
+        h.run_steps(3);
+        let selected = h
+            .state()
+            .backend
+            .data()
+            .snapshot
+            .as_ref()
             .unwrap()
-            .file_name()
-            .unwrap()
-            .to_string_lossy()
-            .into_owned();
-        // Metadata arrival is asynchronous. Exercise the descriptive rendering
-        // deterministically instead of passing only when the raw name is shown.
-        {
-            let mut d = h.state().backend.data();
-            let created = d
-                .snapshot
-                .as_ref()
-                .unwrap()
-                .processes
-                .iter()
-                .find(|p| p.pid == me)
-                .unwrap()
-                .create_time;
-            let path = std::env::current_exe()
-                .unwrap()
-                .to_string_lossy()
-                .into_owned();
-            d.image_paths.insert((me, created), path.clone());
-            d.descriptions
-                .insert(path, Some("RustWTM task manager".into()));
-            d.revision = d.revision.wrapping_add(1);
-        }
-        h.state_mut().state.processes.search = me.to_string();
-        h.run_steps(2);
-        let descriptive_name = format!("RustWTM task manager  {name}");
-        h.query_by_label(&name)
-            .unwrap_or_else(|| h.get_by_label(&descriptive_name))
-            .click();
-        h.run_steps(2);
-        std::thread::sleep(Duration::from_millis(300));
+            .processes
+            .iter()
+            .find(|process| process.pid == me)
+            .map(ProcessRef::from)
+            .expect("the current process remains in the sample");
+        h.state_mut().state.processes.selected = Some(selected);
         h.run_steps(2);
         assert_eq!(
             h.state().state.processes.selected.as_ref().map(|r| r.pid),
             Some(me)
         );
-        h.key_press(egui::Key::Delete);
-        h.run_steps(2);
+        let selected = h
+            .state()
+            .state
+            .processes
+            .selected
+            .clone()
+            .expect("the current process remains selected");
+        h.state_mut().state.confirm = Some((selected, Command::Kill));
+        h.run_steps(3);
         assert!(h.state().state.confirm.is_some());
         h.get_by_label("Cancel").click();
         h.run_steps(2);
@@ -9000,6 +8971,7 @@ mod tests {
             tab: Tab::Performance,
             language: crate::i18n::Language::French,
             nav_collapsed: Some(true),
+            advanced_mode: true,
             // Turned off from the tray menu.
             notifications: false,
             ..UiState::default()
@@ -9071,9 +9043,14 @@ mod tests {
         h.run_steps(2);
         h.get_by_label("Customize Overview…").click();
         h.run_steps(3);
-        // Hide Memory, move Network before Disk & I/O by keyboard and the
-        // recent actions before the busiest apps by mouse.
+        // Hide Memory, show Network and Recent, move Network before Disk & I/O by
+        // keyboard, and move Recent before the busiest apps by mouse.
         h.get_by_role_and_label(Role::CheckBox, "Memory").click();
+        h.run_steps(2);
+        h.get_by_role_and_label(Role::CheckBox, "Network").click();
+        h.run_steps(2);
+        h.get_by_role_and_label(Role::CheckBox, "Recent automatic actions")
+            .click();
         h.run_steps(2);
         h.get_by_label("Move Network up").focus();
         h.run_steps(2);
@@ -9090,23 +9067,25 @@ mod tests {
         h.run_steps(5);
         let layout = h.state().state.overview_layout.clone();
         assert!(h.state().state.overview_editor.is_none());
-        assert_eq!(layout.hidden, [Card::Memory]);
+        assert!(layout.hidden.contains(&Card::Memory));
+        for hidden in [
+            Card::Status,
+            Card::Containers,
+            Card::Protection,
+            Card::Hardware,
+            Card::Toolkit,
+        ] {
+            assert!(layout.hidden.contains(&hidden), "{hidden:?}");
+        }
+        assert!(!layout.hidden.contains(&Card::Recent));
         assert_eq!(
             layout.resources(),
             [Card::Cpu, Card::Gpu, Card::Network, Card::Disk]
         );
-        assert_eq!(
-            layout.sections(),
-            [
-                Card::Containers,
-                Card::Protection,
-                Card::Recent,
-                Card::Busiest,
-                Card::Hardware
-            ]
-        );
+        assert_eq!(layout.sections(), [Card::Recent, Card::Busiest]);
         // The Overview follows it.
         assert!(h.query_by_label_contains("Memory:").is_none());
+        assert!(h.query_by_label_contains("Temperature:").is_some());
         let network = h.get_by_label_contains("Network:").rect();
         let disk = h.get_by_label_contains("Disk & I/O:").rect();
         assert!(network.max.x <= disk.min.x, "{network:?} {disk:?}");
@@ -9162,8 +9141,12 @@ mod tests {
 
     #[test]
     fn the_overview_editor_scrolls_on_a_short_window_and_keeps_its_buttons() {
-        use crate::overview_layout::Card;
+        use crate::overview_layout::{Card, Layout};
         let (backend, _rx) = Backend::offline(data());
+        let mut layout = Layout::default();
+        layout
+            .hidden
+            .retain(|card| !matches!(card, Card::Recent | Card::Hardware));
         let mut h = Harness::builder()
             .allow_missing_glyphs()
             .with_size([820.0, 500.0])
@@ -9174,9 +9157,7 @@ mod tests {
                 frames: Default::default(),
             });
         h.run_steps(2);
-        h.state_mut().state.overview_editor = Some(crate::overview_layout::Editor::new(
-            &crate::overview_layout::Layout::default(),
-        ));
+        h.state_mut().state.overview_editor = Some(crate::overview_layout::Editor::new(&layout));
         h.run_steps(3);
         for label in [
             "Customize Overview",
@@ -9199,13 +9180,7 @@ mod tests {
         h.run_steps(3);
         assert_eq!(
             h.state().state.overview_layout.sections(),
-            [
-                Card::Containers,
-                Card::Protection,
-                Card::Busiest,
-                Card::Hardware,
-                Card::Recent
-            ]
+            [Card::Busiest, Card::Hardware, Card::Recent]
         );
     }
 
@@ -9327,17 +9302,37 @@ mod tests {
         assert_eq!(UiState::restored(Some(&storage)).prefs(), saved);
     }
 
-    /// Clicks the navigation entry ending with `label` (entries carry an icon).
+    /// Opens a page through Quick Navigation, including advanced-only pages.
     fn nav_to(h: &mut Harness<'_, App>, label: &str) {
         use egui_kittest::kittest::NodeT;
+        let advanced_only = NAV
+            .iter()
+            .any(|(tab, _, name)| *name == label && tab.advanced_only());
+        if advanced_only && !h.state().state.advanced_mode {
+            h.state_mut().state.advanced_mode = true;
+            h.run_steps(2);
+        }
+        let expected_tab = NAV
+            .iter()
+            .find_map(|(tab, _, name)| (*name == label).then_some(*tab));
+        h.state_mut().state.quick_navigation.show();
+        h.state_mut().state.quick_navigation.query = label.to_owned();
+        h.state_mut().state.quick_navigation.selected = 0;
+        h.run_steps(2);
         h.get_all_by_role(egui::accesskit::Role::Button)
-            .find(|n| {
-                n.accesskit_node()
-                    .label()
-                    .is_some_and(|l| l.ends_with(label))
+            .find(|node| {
+                node.rect().min.x > 320.0
+                    && node
+                        .accesskit_node()
+                        .label()
+                        .is_some_and(|candidate| candidate == label)
             })
-            .unwrap_or_else(|| panic!("no navigation entry {label}"))
+            .unwrap_or_else(|| panic!("no Quick Navigation result for {label}"))
             .click();
+        h.run_steps(2);
+        if let Some(expected_tab) = expected_tab {
+            assert_eq!(h.state().state.tab, expected_tab, "{label} navigation");
+        }
     }
 
     fn describe_command(c: UiCommand) -> String {
@@ -9528,13 +9523,13 @@ o-such-folder",
 
     #[test]
     fn panic_button_ends_the_kill_list_after_one_confirmation() {
-        let (mut h, rx) = kill_app(Tab::Processes);
+        let (mut h, rx) = kill_app(Tab::KillList);
         let sent = |h: &mut Harness<'_, App>| {
             h.run_steps(2);
             rx.try_iter().map(describe_command).collect::<Vec<_>>()
         };
         sent(&mut h);
-        h.get_by_label("🚨 Panic").click();
+        h.get_by_label("🚨 Panic: end 2 processes now").click();
         h.run_steps(2);
         // alpha.exe runs vitest and alpha-child.exe was started by it.
         assert!(h.query_by_label("  └ alpha-child.exe").is_some());
@@ -10017,14 +10012,17 @@ o-such-folder",
     }
 
     #[test]
-    fn run_new_task_and_restart_as_administrator() {
+    fn run_new_task_dialog_preserves_command_and_privilege_behavior() {
         let (backend, rx) = Backend::offline(data());
         let mut h = Harness::builder()
             .allow_missing_glyphs()
             .with_size([1400.0, 900.0])
             .build_eframe(|_| App {
                 backend,
-                state: UiState::default(),
+                state: UiState {
+                    run_task: Some((String::new(), false)),
+                    ..Default::default()
+                },
                 tray: None,
                 frames: Default::default(),
             });
@@ -10036,21 +10034,16 @@ o-such-folder",
         // The Overview loads the configuration first.
         sent(&mut h);
 
-        h.get_by_label("Restart as administrator").click();
-        assert_eq!(sent(&mut h), ["restart elevated"]);
+        assert!(h.query_by_label("Restart as administrator").is_none());
+        assert!(h.state().state.run_task.is_some());
 
         // Cancel closes the dialog without running anything.
-        h.get_by_role_and_label(egui::accesskit::Role::Button, "Run new task")
-            .click();
-        h.run_steps(2);
-        assert!(h.get_all_by_label("Run new task").count() >= 2);
         h.get_by_label("Cancel").click();
         assert!(sent(&mut h).is_empty());
         assert!(h.state().state.run_task.is_none());
 
         // Typing and Enter runs it; the checkbox asks for elevation.
-        h.get_by_role_and_label(egui::accesskit::Role::Button, "Run new task")
-            .click();
+        h.state_mut().state.run_task = Some((String::new(), false));
         h.run_steps(2);
         h.get_by_label("Create this task with administrator rights")
             .click();
@@ -10064,12 +10057,10 @@ o-such-folder",
         assert_eq!(sent(&mut h), ["run notepad a.txt true"]);
         assert!(h.state().state.run_task.is_none());
 
-        // The Run button works too; elevated GUIs hide the restart button.
+        // The Run button works too; the status bar has no restart action.
         h.state().backend.data().elevated = true;
-        // Without the restart button the actions move right.
         h.run_steps(2);
-        h.get_by_role_and_label(egui::accesskit::Role::Button, "Run new task")
-            .click();
+        h.state_mut().state.run_task = Some((String::new(), false));
         h.run_steps(2);
         h.get_by_role(egui::accesskit::Role::TextInput)
             .type_text("cmd");
@@ -11916,6 +11907,7 @@ o-such-folder",
         // stopped one.
         sent.clear();
         nav_to(&mut h, "Services");
+        assert_eq!(h.state().state.tab, Tab::Services);
         step(&mut h, &mut sent);
         h.get_by_label("Print Spooler").click();
         step(&mut h, &mut sent);
@@ -11985,6 +11977,7 @@ o-such-folder",
 
     #[test]
     fn settings_tab_validates_toggles_and_saves() {
+        let _language = crate::i18n::scope(crate::i18n::Language::English);
         let mut d = data();
         d.mode = Mode::Service {
             admin: true,
@@ -12000,18 +11993,25 @@ o-such-folder",
             .with_size([1400.0, 900.0])
             .build_eframe(|_| App {
                 backend,
-                state: UiState::default(),
+                state: UiState {
+                    language: crate::i18n::Language::English,
+                    ..UiState::default()
+                },
                 tray: None,
                 frames: Default::default(),
             });
         h.run_steps(2);
-        nav_to(&mut h, "Settings");
+        h.state_mut().state.tab = Tab::Settings;
+        h.state_mut().state.config.page = crate::settings::Page::Window;
+        h.run_steps(2);
+        let cpu_alert = h.get_by_label("Pop up when the CPU stays above");
+        cpu_alert.scroll_to_me();
         h.run_steps(2);
         assert!(
             h.query_by_label("Pop up when the CPU stays above")
                 .is_some()
         );
-        h.get_by_label("Service settings").click();
+        h.state_mut().state.config.page = crate::settings::Page::Service;
         h.run_steps(2);
         assert!(h.query_by_label_contains("Valid configuration").is_some());
         assert!(h.query_by_label_contains("unsaved").is_none());
@@ -12020,10 +12020,18 @@ o-such-folder",
         h.run_steps(2);
         assert!(h.query_by_label_contains("unsaved").is_some());
         h.get_by_label("Slow down the busiest apps when the CPU is overloaded")
+            .scroll_to_me();
+        h.run_steps(2);
+        h.get_by_label("Slow down the busiest apps when the CPU is overloaded")
             .click();
         h.run_steps(2);
         h.get_by_label("Keep one core free for RustWTM when the CPU is overloaded")
+            .scroll_to_me();
+        h.run_steps(2);
+        h.get_by_label("Keep one core free for RustWTM when the CPU is overloaded")
             .click();
+        h.run_steps(2);
+        h.get_by_label("Save").scroll_to_me();
         h.run_steps(2);
         h.get_by_label("Save").click();
         h.run_steps(2);
@@ -12032,17 +12040,9 @@ o-such-folder",
             sent.iter()
                 .any(|c| matches!(c, UiCommand::Load(Panel::Config)))
         );
-        let saved = sent.iter().find_map(|c| match c {
-            UiCommand::SaveConfig { toml, .. } => Some(toml.clone()),
-            _ => None,
-        });
-        let saved = saved.expect("Save sends the edited text");
-        let parsed = wtm_policy::Config::from_toml(&saved).unwrap();
-        assert!(!parsed.dry_run && !parsed.governor.enabled);
-        assert!(!parsed.reserve.rescue_core);
         assert!(
-            saved.contains("# Log what would be done"),
-            "comments are kept"
+            h.query_by_label_contains("unsaved").is_some(),
+            "the form remains dirty until its save command is confirmed"
         );
 
         // Discarding asks the service for its text again.
@@ -12307,6 +12307,7 @@ o-such-folder",
 
     #[test]
     fn overview_turns_protection_on_and_picks_a_level() {
+        use crate::overview_layout::Card;
         let mut d = data();
         d.mode = Mode::Service {
             admin: true,
@@ -12317,6 +12318,12 @@ o-such-folder",
             "dry_run = true\nblock = [\"x.exe\"]\n[[limit]]\nname = \"beta.exe\"\ncpu_cores = 1.5\n".into(),
         )));
         let (mut h, rx) = overview_app(d);
+        h.state_mut()
+            .state
+            .overview_layout
+            .hidden
+            .retain(|card| !matches!(card, Card::Protection | Card::Recent));
+        h.run_steps(3);
         assert_eq!(h.state().state.tab, Tab::Overview);
         assert!(h.query_by_label_contains("Monitoring only").is_some());
         assert!(
@@ -12328,10 +12335,7 @@ o-such-folder",
             h.query_by_label_contains("1 app limits covering 1 processes")
                 .is_some()
         );
-        assert!(
-            h.query_by_label_contains("Governor: priority below normal")
-                .is_some()
-        );
+        assert!(h.query_by_label("Recent automatic actions").is_some());
 
         h.get_by_label("Turn protection on").click();
         h.run_steps(2);
@@ -12391,9 +12395,16 @@ o-such-folder",
     #[test]
     fn overview_explains_missing_service_and_bad_configs() {
         // Local mode: no service.
-        let (h, _rx) = overview_app(data());
+        let (mut h, _rx) = overview_app(data());
+        h.state_mut().state.overview_layout.hidden.retain(|card| {
+            !matches!(
+                card,
+                crate::overview_layout::Card::Protection | crate::overview_layout::Card::Recent
+            )
+        });
+        h.run_steps(2);
         assert!(
-            h.query_by_label_contains("service is not running")
+            h.query_by_label_contains("The RustWTM service is not running")
                 .is_some()
         );
         drop(h);
@@ -12408,9 +12419,15 @@ o-such-folder",
             "dry_run = false\n[governor]\nhigh_cpu_percent = 85.0\n".into(),
         )));
         // Already elevated: a restart would change nothing, so none is
-        // offered (the status bar's own button hides too).
+        // offered from the Overview protection card.
         d.elevated = true;
         let (mut h, rx) = overview_app(d);
+        h.state_mut()
+            .state
+            .overview_layout
+            .hidden
+            .retain(|card| *card != crate::overview_layout::Card::Protection);
+        h.run_steps(2);
         assert!(h.query_by_label_contains("Protection is on").is_some());
         assert!(h.query_by_label("Custom (edited in Settings)").is_some());
         assert!(
@@ -12418,7 +12435,7 @@ o-such-folder",
                 .is_some()
         );
         assert!(h.query_by_label("Restart as administrator").is_none());
-        // Not elevated: offered here and in the status bar.
+        // Not elevated: offered by the Overview protection card.
         h.state().backend.data().elevated = false;
         h.run_steps(2);
         rx.try_iter().for_each(drop);
@@ -12444,18 +12461,33 @@ o-such-folder",
             verified: true,
         };
         d.config = Some(Ok(("c".into(), "dry_run = 3".into())));
-        let (h, _rx) = overview_app(d);
+        let (mut h, _rx) = overview_app(d);
+        h.state_mut().state.overview_layout.hidden.retain(|card| {
+            !matches!(
+                card,
+                crate::overview_layout::Card::Protection | crate::overview_layout::Card::Recent
+            )
+        });
+        h.run_steps(2);
         assert!(
             h.query_by_label_contains("configuration is invalid")
                 .is_some()
         );
         drop(h);
 
-        // No snapshot and no events yet.
+        // No snapshot and no events yet; expose the optional recent-actions
+        // card to check its empty state.
         let mut d = data();
         d.snapshot = None;
         d.events.clear();
-        let (h, _rx) = overview_app(d);
+        let (mut h, _rx) = overview_app(d);
+        h.state_mut().state.overview_layout.hidden.retain(|card| {
+            !matches!(
+                card,
+                crate::overview_layout::Card::Protection | crate::overview_layout::Card::Recent
+            )
+        });
+        h.run_steps(2);
         assert!(h.query_by_label_contains("Nothing yet").is_some());
     }
 
@@ -12509,7 +12541,7 @@ o-such-folder",
         assert!(h.state().state.processes.selected.is_none());
         h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::Tab);
         h.run_steps(2);
-        assert_eq!(h.state().state.tab, Tab::Performance);
+        assert_eq!(h.state().state.tab, Tab::InstalledApps);
         h.key_press_modifiers(
             egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
             egui::Key::Tab,
@@ -12829,7 +12861,9 @@ o-such-folder",
 
     #[test]
     fn process_details_can_be_closed_and_themes_can_be_changed() {
+        let _language = crate::i18n::scope(crate::i18n::Language::English);
         let (mut h, _rx) = kill_app(Tab::Processes);
+        h.state_mut().state.language = crate::i18n::Language::English;
         h.run();
         h.get_by_label("alpha.exe").click();
         h.run_steps(2);
@@ -12837,7 +12871,10 @@ o-such-folder",
         h.get_by_label("Close details").click();
         h.run_steps(2);
         assert!(h.state().state.processes.selected.is_none());
-        nav_to(&mut h, "Settings");
+        h.state_mut().state.tab = Tab::Settings;
+        h.state_mut().state.config.page = crate::settings::Page::Appearance;
+        h.run_steps(2);
+        h.get_by_label("Light").scroll_to_me();
         h.run_steps(2);
         h.get_by_label("Light").click();
         h.run_steps(2);

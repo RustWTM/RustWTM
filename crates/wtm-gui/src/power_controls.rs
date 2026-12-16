@@ -13,6 +13,7 @@ pub struct PowerView {
     source: PowerSupply,
     mhz: u32,
     confirm: Option<Confirmation>,
+    admin_notice: bool,
 }
 impl Default for PowerView {
     fn default() -> Self {
@@ -21,6 +22,7 @@ impl Default for PowerView {
             source: PowerSupply::Ac,
             mhz: 1800,
             confirm: None,
+            admin_notice: false,
         }
     }
 }
@@ -39,7 +41,7 @@ pub fn power_controls(ui: &mut Ui, data: &Data, view: &mut PowerView) -> Vec<UiC
     let mut commands = Vec::new();
     ui.add_space(0.0);
     crate::theme::card(ui, crate::i18n::tr("CPU frequency policy"), |ui| {
-        ui.label(crate::i18n::tr("A shared Windows power-plan limit affects every app using that policy class. For one app, use Efficiency mode or CPU core type in Processes."));
+        ui.weak(crate::i18n::tr("A shared Windows power-plan limit affects every app using that policy class. For one app, use Efficiency mode or CPU core type in Processes."));
         ui.weak(crate::i18n::tr(
             "Policy class 1 is not automatically E-cores. Firmware may ignore frequency requests.",
         ));
@@ -52,7 +54,7 @@ pub fn power_controls(ui: &mut Ui, data: &Data, view: &mut PowerView) -> Vec<UiC
         let report = match &data.frequency {
             Some(Ok(report)) => report,
             Some(Err(error)) => {
-                ui.label(error);
+                ui.colored_label(crate::theme::text_color(ui, crate::theme::BAD), error);
                 return;
             }
             None => {
@@ -63,11 +65,11 @@ pub fn power_controls(ui: &mut Ui, data: &Data, view: &mut PowerView) -> Vec<UiC
             }
         };
         // The plan's name when Windows ships it; its GUID in the hover text.
-        let plan = plan_name(&report.plan).unwrap_or(&report.plan);
+        let plan = plan_name(&report.plan).unwrap_or(crate::i18n::tr("Power plan"));
         ui.weak(crate::i18n::format("Active plan: {0}", &[plan.to_owned()]))
             .on_hover_text(&report.plan);
         egui::Grid::new("frequency_values")
-            .spacing([8.0, 4.0])
+            .spacing([12.0, 8.0])
             .show(ui, |ui| {
                 ui.strong(crate::i18n::tr("Windows policy"));
                 ui.strong(crate::i18n::tr("Plugged in"));
@@ -95,7 +97,7 @@ pub fn power_controls(ui: &mut Ui, data: &Data, view: &mut PowerView) -> Vec<UiC
                     crate::theme::end_row(ui);
                 }
             });
-        ui.add_space(0.0);
+        ui.add_space(4.0);
         egui::Grid::new("frequency_request")
             .num_columns(2)
             .spacing([8.0, 4.0])
@@ -165,11 +167,7 @@ pub fn power_controls(ui: &mut Ui, data: &Data, view: &mut PowerView) -> Vec<UiC
             && report.backup_error.is_none()
             && request.validate().is_ok();
         ui.horizontal_wrapped(|ui| {
-            if ui
-                .add_enabled(
-                    available,
-                    egui::Button::new(crate::i18n::tr("Set frequency limit…")),
-                )
+            if crate::theme::primary_action(ui, available, crate::i18n::tr("Set frequency limit…"))
                 .clicked()
             {
                 view.confirm = Some(Confirmation::Limit(request));
@@ -208,13 +206,38 @@ pub fn power_controls(ui: &mut Ui, data: &Data, view: &mut PowerView) -> Vec<UiC
                 "Administrator rights are required to change these shared settings.",
             ));
             if ui
-                .button(crate::i18n::tr("Elevate for power controls"))
+                .small_button(crate::i18n::tr("Restart as administrator"))
                 .clicked()
             {
-                commands.push(UiCommand::RestartElevated);
+                view.admin_notice = true;
             }
         }
     });
+    if view.admin_notice {
+        let modal = egui::Modal::new(egui::Id::unique("admin_notice_frequency"))
+            .frame(crate::theme::dialog_frame(ui.ctx()))
+            .show(ui.ctx(), |ui| {
+                ui.heading(crate::i18n::tr("Restart as administrator"));
+                ui.label(crate::i18n::tr(
+                    "Control every process, including those of other users and services",
+                ));
+                ui.horizontal_wrapped(|ui| {
+                    if ui
+                        .button(crate::i18n::tr("Restart as administrator"))
+                        .clicked()
+                    {
+                        commands.push(UiCommand::RestartElevated);
+                        view.admin_notice = false;
+                    }
+                    if ui.button(crate::i18n::tr("Cancel")).clicked() {
+                        view.admin_notice = false;
+                    }
+                });
+            });
+        if modal.should_close() {
+            view.admin_notice = false;
+        }
+    }
     if let Some(action) = view.confirm.clone() {
         // Checked again while the dialog is open: rights, a backup made
         // meanwhile, or a plan that changed.

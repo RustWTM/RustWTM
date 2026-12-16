@@ -115,57 +115,65 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
     view.observe(report);
     let mut commands = Vec::new();
     let fresh = report.fresh(unix_ms());
-    ui.horizontal_wrapped(|ui| {
-        ui.label(
-            RichText::new(if report.provider.is_empty() {
-                crate::i18n::tr("Discovering hardware…")
-            } else {
-                &report.provider
-            })
-            .strong(),
-        );
-        if report.sampled_at_ms != 0 {
-            let age = unix_ms().saturating_sub(report.sampled_at_ms) / 1000;
-            ui.colored_label(
-                crate::theme::text_color(
+    crate::theme::card(ui, crate::i18n::tr("Hardware discovery"), |ui| {
+        ui.horizontal_wrapped(|ui| {
+            ui.label(
+                RichText::new(if report.provider.is_empty() {
+                    crate::i18n::tr("Waiting for monitoring data…")
+                } else {
+                    &report.provider
+                })
+                .strong(),
+            );
+            if report.sampled_at_ms != 0 {
+                let age = unix_ms().saturating_sub(report.sampled_at_ms) / 1000;
+                let status = crate::i18n::format(
+                    "{0} · {1}s ago",
+                    &[
+                        if fresh {
+                            crate::i18n::tr("Live")
+                        } else {
+                            crate::i18n::tr("Stale")
+                        }
+                        .to_owned(),
+                        format!("{}", age),
+                    ],
+                );
+                crate::theme::pill(
                     ui,
                     if fresh {
                         crate::theme::GOOD
                     } else {
                         crate::theme::BAD
                     },
-                ),
-                {
-                    let __wtm_i18n_0 = &(if fresh {
-                        crate::i18n::tr("Live")
-                    } else {
-                        crate::i18n::tr("Stale")
-                    });
-                    crate::i18n::format(
-                        "{0} · {1}s ago",
-                        &[__wtm_i18n_0.to_string(), format!("{}", age)],
-                    )
-                },
+                    &status,
+                );
+            }
+            if crate::theme::primary_action(ui, true, crate::i18n::tr("Refresh sensors")).clicked()
+            {
+                commands.push(UiCommand::Load(Panel::Sensors));
+            }
+            if ui.button(crate::i18n::tr("Reset min/max")).clicked() {
+                view.reset_extremes(report);
+            }
+        });
+        if !report.notice.is_empty() {
+            ui.weak(crate::i18n::message(&report.notice).as_ref());
+        }
+        if !fresh && !report.sensors.is_empty() {
+            ui.colored_label(
+                crate::theme::text_color(ui, crate::theme::WARN),
+                crate::i18n::tr("Readings are stale. Software fan control cannot be applied."),
             );
         }
-        if ui.button(crate::i18n::tr("Refresh sensors")).clicked() {
-            commands.push(UiCommand::Load(Panel::Sensors));
-        }
-        if ui.button(crate::i18n::tr("Reset min/max")).clicked() {
-            view.reset_extremes(report);
+        if report.sensors.is_empty() {
+            ui.strong(crate::i18n::tr("No sensor readings yet"));
+            ui.weak(crate::i18n::tr("The optional hardware provider supplies CPU, GPU, motherboard and storage sensors. NVIDIA driver telemetry is used when it is available."));
         }
     });
-    if !report.notice.is_empty() {
-        ui.label(RichText::new(crate::i18n::message(&report.notice).as_ref()).weak());
-    }
-    if !fresh && !report.sensors.is_empty() {
-        ui.colored_label(
-            crate::theme::text_color(ui, crate::theme::WARN),
-            crate::i18n::tr("Readings are stale. Software fan control cannot be applied."),
-        );
-    }
-    ui.add_space(0.0);
+    ui.add_space(12.0);
     ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
         ui.add(
             egui::TextEdit::singleline(&mut view.search)
                 .hint_text(crate::i18n::tr("Find a device or sensor"))
@@ -181,7 +189,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
             crate::theme::choice(ui, &mut view.filter, Some(kind), label);
         }
     });
-    ui.add_space(0.0);
+    ui.add_space(12.0);
     let query = view.search.trim().to_lowercase();
     let mut devices: BTreeMap<&str, Vec<_>> = BTreeMap::new();
     for sensor in &report.sensors {
@@ -193,19 +201,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
             devices.entry(&sensor.device).or_default().push(sensor);
         }
     }
-    if report.sensors.is_empty() {
-        crate::theme::card(ui, crate::i18n::tr("Hardware discovery"), |ui| {
-            ui.label(crate::i18n::tr("No sensor readings yet"));
-            ui.weak(crate::i18n::tr("The optional hardware provider supplies CPU, GPU, motherboard and storage sensors. NVIDIA driver telemetry is used when it is available."));
-            if !data.elevated
-                && ui
-                    .button(crate::i18n::tr("Restart as administrator"))
-                    .clicked()
-            {
-                commands.push(UiCommand::RestartElevated);
-            }
-        });
-    } else if devices.is_empty() {
+    if !report.sensors.is_empty() && devices.is_empty() {
         ui.label(crate::i18n::tr("No matching sensors"));
     }
     for (device, mut readings) in devices {
@@ -215,10 +211,10 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                 .then(a.name.cmp(&b.name))
         });
         crate::theme::card(ui, device, |ui| {
-            let name_width = (ui.available_width() - 440.0).clamp(170.0, 380.0);
+            let name_width = (ui.available_width() - 452.0).clamp(170.0, 380.0);
             egui::Grid::new(("sensors", device))
                 .num_columns(4)
-                .spacing([8.0, 4.0])
+                .spacing([12.0, 8.0])
                 .striped(true)
                 .show(ui, |ui| {
                     for title in [
@@ -275,7 +271,10 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                                 colour(sensor.kind),
                                 reading(sensor.kind, v),
                             ),
-                            None => ui.weak(crate::i18n::tr("Unavailable")),
+                            None => ui.colored_label(
+                                crate::theme::text_color(ui, crate::theme::WARN),
+                                crate::i18n::tr("Unavailable"),
+                            ),
                         };
                         ui.weak(view.extremes.get(&sensor.id).map_or_else(
                             || "—".into(),
@@ -306,16 +305,17 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                     }
                 });
         });
-        ui.add_space(0.0);
+        ui.add_space(10.0);
     }
-    ui.add_space(0.0);
-    crate::theme::section(ui, crate::i18n::tr("Cooling"));
-    ui.weak(crate::i18n::tr("Profiles run in the service. Applying one needs a current temperature, an elevated window and enforcing mode. Startup keeps hardware automatic control."));
-    if report.channels.is_empty() {
-        ui.label(crate::i18n::tr(
-            "No controllable fan channels were reported.",
-        ));
-    }
+    ui.add_space(12.0);
+    crate::theme::card(ui, crate::i18n::tr("Cooling"), |ui| {
+        ui.weak(crate::i18n::tr("Profiles run in the service. Applying one needs a current temperature, an elevated window and enforcing mode. Startup keeps hardware automatic control."));
+        if report.channels.is_empty() {
+            ui.weak(crate::i18n::tr(
+                "No controllable fan channels were reported.",
+            ));
+        }
+    });
     let admin = matches!(data.mode, Mode::Service { admin: true, .. });
     let enforcing = data.status.as_ref().is_some_and(|s| !s.dry_run);
     for channel in &report.channels {
@@ -500,12 +500,12 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                 let enabled = admin
                     && (automatic
                         || (channel.writable && enforcing && temperature_ready && valid.is_ok()));
-                if ui
-                    .add_enabled(
-                        enabled,
-                        egui::Button::new(crate::i18n::tr("Apply cooling profile")),
-                    )
-                    .clicked()
+                if crate::theme::primary_action(
+                    ui,
+                    enabled,
+                    crate::i18n::tr("Apply cooling profile"),
+                )
+                .clicked()
                 {
                     if automatic {
                         commands.push(UiCommand::SetCooling {

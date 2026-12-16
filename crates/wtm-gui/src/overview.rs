@@ -446,12 +446,13 @@ fn stat_card(ui: &mut Ui, s: &Stat<'_>) -> egui::Response {
         egui::Sense::click(),
     );
     let value = s.current();
+    let label = if s.detail.is_empty() {
+        format!("{}: {value}", s.title)
+    } else {
+        format!("{}: {value} · {}", s.title, s.detail)
+    };
     response.widget_info(|| {
-        egui::WidgetInfo::labeled(
-            egui::Role::Button,
-            ui.is_enabled(),
-            format!("{}: {value} · {}", s.title, s.detail),
-        )
+        egui::WidgetInfo::labeled(egui::Role::Button, ui.is_enabled(), label.clone())
     });
     let color = if response.hovered() || response.has_focus() {
         ui.painter().rect_stroke(
@@ -493,7 +494,7 @@ fn stat_row(ui: &mut Ui, stats: &[Stat<'_>], intents: &mut Vec<Intent>) {
         1
     };
     ui.scope(|ui| {
-        ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
+        ui.spacing_mut().item_spacing = egui::vec2(12.0, 10.0);
         for chunk in stats.chunks(per_row.max(1)) {
             ui.columns(chunk.len(), |cols| {
                 for (col, s) in cols.iter_mut().zip(chunk) {
@@ -526,7 +527,6 @@ fn rate(bytes_per_sec: f64) -> String {
 /// The parts strips of the cards other than the CPU's.
 struct Bands {
     memory: Band<'static>,
-    gpu: Band<'static>,
     disk: Band<'static>,
     network: Band<'static>,
 }
@@ -583,19 +583,6 @@ impl Bands {
                 ),
             ]),
             None => Band::None,
-        };
-        let mut engines: Vec<(String, f32)> = s
-            .gpu_engines
-            .iter()
-            .filter(|(_, load)| load.is_finite())
-            .cloned()
-            .collect();
-        engines.sort_by(|a, b| b.1.total_cmp(&a.1));
-        engines.truncate(3);
-        let gpu = if engines.is_empty() {
-            Band::None
-        } else {
-            Band::Meters(engines)
         };
         // A disk is named by its drive letters, or by its number.
         let disks: Vec<(String, f32)> = s
@@ -655,7 +642,6 @@ impl Bands {
         };
         Self {
             memory,
-            gpu,
             disk,
             network,
         }
@@ -773,6 +759,7 @@ fn vital(ui: &mut Ui, v: &Vital) {
 /// beside it, or below it on a narrow window.
 fn hero(ui: &mut Ui, color: Color32, text: &str, vitals: &[Vital]) {
     tinted(ui, color, |ui| {
+        ui.spacing_mut().item_spacing.x = 12.0;
         let glyph = if color == GOOD { "✔" } else { "!" };
         let chips: f32 = vitals.iter().map(|v| vital_width(ui, v) + VITAL_GAP).sum();
         let disc_width = 40.0 + ui.spacing().item_spacing.x;
@@ -1202,10 +1189,30 @@ pub fn overview(
         use crate::theme::{CPU, DISK_READ, DISK_WRITE, GPU, MEMORY, NET_RX, NET_TX};
         let Bands {
             memory,
-            gpu,
             disk,
             network,
         } = Bands::of(data, s);
+        let temperature = data
+            .hardware
+            .sensors
+            .iter()
+            .filter(|sensor| sensor.kind == wtm_core::hardware::SensorKind::Temperature)
+            .find_map(|sensor| {
+                sensor
+                    .value
+                    .filter(|value| value.is_finite())
+                    .map(|value| (sensor, value))
+            });
+        let disk_detail = crate::i18n::format(
+            "read {0} · write {1}",
+            &[rate(s.io_read_rate), rate(s.io_write_rate)],
+        );
+        let network_detail = format!("↓ {} · ↑ {}", rate(s.net_rx_rate), rate(s.net_tx_rate));
+        if let Some((color, text)) = verdict_of(data, &apps, &swarm_list)
+            && (color != GOOD || layout.shows(Card::Status))
+        {
+            hero(ui, color, &text, &vitals(data, s));
+        }
         let mut stats = vec![
             Stat {
                 resource: Resource::Cpu,
@@ -1241,33 +1248,43 @@ pub fn overview(
             },
             Stat {
                 resource: Resource::Gpu,
-                title: "GPU",
+                title: crate::i18n::tr("Temperature"),
                 accent: GPU,
-                ring: Some(s.gpu_percent),
-                value: String::new(),
-                detail: crate::i18n::tr("busiest engine").into(),
-                band: gpu,
-                series: vec![(&h.gpu, GPU)],
-                max: Some(100.0),
+                ring: None,
+                value: temperature.map_or_else(
+                    || crate::i18n::tr("Unavailable").into(),
+                    |(sensor, value)| {
+                        format!(
+                            "{} {}",
+                            crate::i18n::decimal(format!("{value:.1}")),
+                            sensor.kind.unit()
+                        )
+                    },
+                ),
+                detail: temperature.map_or_else(String::new, |(sensor, _)| {
+                    format!("{} · {}", sensor.device, sensor.name)
+                }),
+                band: Band::None,
+                series: Vec::new(),
+                max: None,
             },
             Stat {
                 resource: Resource::Disk,
-                // Every process's reads and writes, network and pipes too,
-                // as the Performance page of the same name.
                 title: crate::i18n::tr("Disk & I/O"),
                 accent: DISK_READ,
                 ring: None,
                 value: rate(s.io_read_rate + s.io_write_rate),
-                detail: {
-                    let __wtm_i18n_0 = &(rate(s.io_read_rate));
-                    let __wtm_i18n_1 = &(rate(s.io_write_rate));
-                    crate::i18n::format(
-                        "read {0} · write {1}",
-                        &[__wtm_i18n_0.to_string(), __wtm_i18n_1.to_string()],
-                    )
-                },
+                detail: format!(
+                    "{disk_detail} · {} {network_detail}",
+                    crate::i18n::tr("Network")
+                ),
                 band: disk,
-                series: vec![(&h.io_read, DISK_READ), (&h.io_write, DISK_WRITE)],
+                series: vec![
+                    (&h.io_read, DISK_READ),
+                    (&h.io_write, DISK_WRITE),
+                    (&h.net_rx, NET_RX),
+                    (&h.net_tx, NET_TX),
+                ],
                 max: None,
             },
             Stat {
@@ -1276,7 +1293,7 @@ pub fn overview(
                 accent: NET_RX,
                 ring: None,
                 value: rate(s.net_rx_rate + s.net_tx_rate),
-                detail: format!("↓ {} · ↑ {}", rate(s.net_rx_rate), rate(s.net_tx_rate)),
+                detail: network_detail,
                 band: network,
                 series: vec![(&h.net_rx, NET_RX), (&h.net_tx, NET_TX)],
                 max: None,
@@ -1294,10 +1311,7 @@ pub fn overview(
             .collect();
         if !shown.is_empty() {
             stat_row(ui, &shown, &mut intents);
-        }
-        if let Some((color, text)) = verdict_of(data, &apps, &swarm_list) {
-            ui.add_space(0.0);
-            hero(ui, color, &text, &vitals(data, s));
+            ui.add_space(12.0);
         }
         if let Some(rescue) = data.status.as_ref().and_then(|s| s.rescue_core.as_ref()) {
             ui.add_space(0.0);
@@ -1315,6 +1329,7 @@ pub fn overview(
     ui.add_space(0.0);
     let mut section = |ui: &mut Ui, card: Card| {
         ui.push_id(card, |ui| match card {
+            Card::Status => {}
             Card::Containers => {
                 if crate::containers::overview(ui, &data.docker) {
                     intents.push(Intent::ShowContainers);
@@ -1337,6 +1352,37 @@ pub fn overview(
             }
             Card::Hardware => {
                 ui.collapsing(crate::i18n::tr("Hardware details"), crate::inventory::show);
+            }
+            Card::Toolkit => {
+                let avail_mem = data
+                    .snapshot
+                    .as_ref()
+                    .map(|s| format!("{} free", format_bytes(s.system.memory_available as f64)))
+                    .unwrap_or_default();
+                let tk_parts: Vec<(&str, Color32)> = if avail_mem.is_empty() {
+                    Vec::new()
+                } else {
+                    vec![(&avail_mem, crate::theme::MEMORY)]
+                };
+                crate::theme::card_with(ui, crate::i18n::tr("System Toolkit"), &tk_parts, |ui| {
+                    ui.horizontal_wrapped(|ui| {
+                        for (subtab, label) in [
+                            (0, crate::i18n::tr("Risk Scan")),
+                            (1, crate::i18n::tr("Disk Cleanup")),
+                            (2, crate::i18n::tr("RAM Cleaner")),
+                            (3, crate::i18n::tr("Scheduled Tasks")),
+                            (4, crate::i18n::tr("Windows Tweaks")),
+                            (5, crate::i18n::tr("Repair & Network")),
+                        ] {
+                            if ui
+                                .add(egui::Button::new(label).min_size(egui::vec2(126.0, 28.0)))
+                                .clicked()
+                            {
+                                intents.push(Intent::ShowToolkit(subtab));
+                            }
+                        }
+                    });
+                });
             }
             _ => {}
         });
@@ -1369,35 +1415,6 @@ pub fn overview(
     if layout.everything_hidden() {
         ui.weak(crate::i18n::tr("Every Overview card is hidden."));
     }
-    let avail_mem = data
-        .snapshot
-        .as_ref()
-        .map(|s| format!("{} free", format_bytes(s.system.memory_available as f64)))
-        .unwrap_or_default();
-    let tk_parts: Vec<(&str, Color32)> = if avail_mem.is_empty() {
-        Vec::new()
-    } else {
-        vec![(&avail_mem, crate::theme::MEMORY)]
-    };
-    crate::theme::card_with(ui, crate::i18n::tr("System Toolkit"), &tk_parts, |ui| {
-        ui.horizontal_wrapped(|ui| {
-            for (subtab, label) in [
-                (0, crate::i18n::tr("Risk Scan")),
-                (1, crate::i18n::tr("Disk Cleanup")),
-                (2, crate::i18n::tr("RAM Cleaner")),
-                (3, crate::i18n::tr("Scheduled Tasks")),
-                (4, crate::i18n::tr("Windows Tweaks")),
-                (5, crate::i18n::tr("Repair & Network")),
-            ] {
-                if ui
-                    .add(egui::Button::new(label).min_size(egui::vec2(126.0, 28.0)))
-                    .clicked()
-                {
-                    intents.push(Intent::ShowToolkit(subtab));
-                }
-            }
-        });
-    });
     if ui
         .small_button(crate::i18n::tr("Customize Overview…"))
         .on_hover_text(crate::i18n::tr("Choose the cards and their order"))
@@ -1584,8 +1601,8 @@ fn recent_actions(ui: &mut Ui, data: &Data) {
             };
             painter.circle_filled(c, 6.0, crate::theme::card_fill(ui));
             painter.circle_filled(c, 4.0, color);
-            ui.label(RichText::new(clock(e.unix_ms)).weak());
-            ui.add(egui::Label::new(crate::i18n::message(&e.message).into_owned()).truncate());
+            ui.label(RichText::new(clock(e.unix_ms)).weak().monospace());
+            ui.add(egui::Label::new(crate::i18n::message(&e.message).into_owned()).wrap());
         });
     }
 }
@@ -1898,7 +1915,10 @@ mod tests {
 
     #[test]
     fn protection_button_saves_quoted_or_defaulted_mode_keys() {
+        use crate::overview_layout::{Card, Layout};
         use egui_kittest::kittest::Queryable;
+        let mut layout = Layout::default();
+        layout.hidden.retain(|card| *card != Card::Protection);
         for text in ["\"dry_run\" = true\n", "[governor]\nenabled = false\n"] {
             let mut d = crate::ui_tests::data();
             d.mode = crate::backend::Mode::Service {
@@ -1910,9 +1930,7 @@ mod tests {
                 .allow_missing_glyphs()
                 .with_size([1200.0, 1400.0])
                 .build_ui_state(
-                    |ui, s: &mut (Data, Vec<UiCommand>)| {
-                        s.1.extend(overview(ui, &s.0, &Default::default()).0)
-                    },
+                    |ui, s: &mut (Data, Vec<UiCommand>)| s.1.extend(overview(ui, &s.0, &layout).0),
                     (d, Vec::new()),
                 );
             h.run();
@@ -1935,10 +1953,11 @@ mod tests {
     fn an_arranged_overview_fits_every_width() {
         use crate::overview_layout::{Card, Layout};
         use egui_kittest::kittest::Queryable;
-        let mut layout = Layout {
-            hidden: vec![Card::Memory, Card::Gpu],
-            ..Layout::default()
-        };
+        let mut layout = Layout::default();
+        layout.hidden.extend([Card::Memory, Card::Gpu]);
+        layout
+            .hidden
+            .retain(|card| !matches!(card, Card::Recent | Card::Hardware));
         // The recent actions after the hardware details: no longer next to
         // the busiest apps, so never beside them.
         layout.order.retain(|c| *c != Card::Recent);
@@ -1957,13 +1976,13 @@ mod tests {
             if width == 0.0 {
                 continue;
             }
-            for shown in ["CPU:", "Disk & I/O:", "Network:"] {
+            for shown in ["CPU:", "Disk & I/O:"] {
                 assert!(
                     h.query_by_label_contains(shown).is_some(),
                     "{shown} at {width}"
                 );
             }
-            for hidden in ["Memory:", "GPU:"] {
+            for hidden in ["Memory:", "Temperature:", "Network:"] {
                 assert!(
                     h.query_by_label_contains(hidden).is_none(),
                     "{hidden} at {width}"
@@ -1983,7 +2002,9 @@ mod tests {
             .with_size([1300.0, 1600.0])
             .build_ui_state(
                 |ui, d: &mut Data| {
-                    overview(ui, d, &Layout::default());
+                    let mut layout = Layout::default();
+                    layout.hidden.retain(|card| *card != Card::Recent);
+                    overview(ui, d, &layout);
                 },
                 crate::ui_tests::data(),
             );
@@ -1991,6 +2012,147 @@ mod tests {
         let busiest = h.get_by_label("Busiest apps right now").rect();
         let recent = h.get_by_label("Recent automatic actions").rect();
         assert!(busiest.max.x <= recent.min.x, "{busiest:?} {recent:?}");
+    }
+
+    #[test]
+    fn default_overview_hides_optional_cards_and_fits_without_more_below() {
+        use crate::overview_layout::{Card, Layout};
+        use egui_kittest::kittest::Queryable;
+
+        let mut h = egui_kittest::Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1280.0, 760.0])
+            .build_ui_state(
+                |ui, data: &mut Data| {
+                    let out = egui::ScrollArea::vertical()
+                        .id_salt("overview-default")
+                        .auto_shrink([false, false])
+                        .show(ui, |ui| {
+                            overview(ui, data, &Layout::default());
+                        });
+                    crate::theme::more_below(ui, "overview-default", &out, ui.visuals().panel_fill);
+                },
+                crate::ui_tests::data(),
+            );
+        h.run();
+
+        assert!(h.query_by_label("Busiest apps right now").is_some());
+        for label in ["CPU:", "Memory:", "Temperature:", "Disk & I/O:"] {
+            assert!(h.query_by_label_contains(label).is_some(), "{label}");
+        }
+        assert!(h.query_by_label_contains("Network:").is_none());
+        for label in [
+            "Everything runs smoothly.",
+            "Automatic protection",
+            "Recent automatic actions",
+            "Hardware details",
+            "System Toolkit",
+        ] {
+            assert!(
+                h.query_by_label(label).is_none(),
+                "{label} should be hidden"
+            );
+        }
+        assert!(h.query_by_label("More below").is_none());
+        let layout = Layout::default();
+        assert!(!layout.shows(Card::Status));
+        assert!(!layout.shows(Card::Toolkit));
+    }
+
+    #[test]
+    fn temperature_card_shows_a_sensor_reading_or_says_there_is_none() {
+        use egui_kittest::kittest::Queryable;
+
+        let _language = crate::i18n::scope(crate::i18n::Language::English);
+        let mut h = egui_kittest::Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1280.0, 900.0])
+            .build_ui_state(
+                |ui, data: &mut Data| {
+                    overview(ui, data, &crate::overview_layout::Layout::default());
+                },
+                crate::ui_tests::data(),
+            );
+        h.state_mut().hardware.sensors = vec![
+            wtm_core::hardware::Sensor {
+                id: "fan".into(),
+                device: "board".into(),
+                name: "Fan".into(),
+                kind: wtm_core::hardware::SensorKind::Fan,
+                value: Some(9000.0),
+            },
+            wtm_core::hardware::Sensor {
+                id: "cpu-temp".into(),
+                device: "CPU".into(),
+                name: "Package".into(),
+                kind: wtm_core::hardware::SensorKind::Temperature,
+                value: None,
+            },
+        ];
+        h.run();
+        assert!(
+            h.query_by_label_contains("Temperature: Unavailable")
+                .is_some()
+        );
+
+        h.state_mut().hardware.sensors[1].value = Some(42.5);
+        h.run();
+        assert!(h.query_by_label_contains("Temperature: 42.5 °C").is_some());
+    }
+
+    #[test]
+    fn the_general_verdict_is_above_the_resource_cards() {
+        use egui_kittest::kittest::Queryable;
+
+        let mut layout = crate::overview_layout::Layout::default();
+        layout
+            .hidden
+            .retain(|card| *card != crate::overview_layout::Card::Status);
+        let mut h = egui_kittest::Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1280.0, 900.0])
+            .build_ui_state(
+                |ui, (data, layout): &mut (Data, crate::overview_layout::Layout)| {
+                    overview(ui, data, layout);
+                },
+                (crate::ui_tests::data(), layout),
+            );
+        h.run();
+
+        let verdict = h.get_by_label("Everything runs smoothly.").rect();
+        let cpu = h.query_by_label_contains("CPU:").unwrap().rect();
+        assert!(verdict.max.y < cpu.min.y, "{verdict:?} {cpu:?}");
+    }
+
+    #[test]
+    fn disk_and_network_card_keeps_the_existing_rates_in_its_detail() {
+        use egui_kittest::kittest::Queryable;
+
+        let _language = crate::i18n::scope(crate::i18n::Language::English);
+        let mut data = crate::ui_tests::data();
+        let system = &mut std::sync::Arc::make_mut(data.snapshot.as_mut().unwrap()).system;
+        system.io_read_rate = 1024.0;
+        system.io_write_rate = 2048.0;
+        system.net_rx_rate = 4096.0;
+        system.net_tx_rate = 5120.0;
+
+        let mut h = egui_kittest::Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1280.0, 900.0])
+            .build_ui_state(
+                |ui, data: &mut Data| {
+                    overview(ui, data, &crate::overview_layout::Layout::default());
+                },
+                data,
+            );
+        h.run();
+
+        assert!(
+            h.query_by_label_contains(
+                "Disk & I/O: 3.0 KiB/s · read 1.0 KiB/s · write 2.0 KiB/s · Network ↓ 4.0 KiB/s · ↑ 5.0 KiB/s"
+            )
+            .is_some()
+        );
     }
 
     #[test]
@@ -2126,17 +2288,6 @@ mod tests {
         s.net_rx_rate = 0.0;
         s.net_tx_rate = 0.0;
         assert!(matches!(Bands::of(&d, &s).network, Band::None));
-
-        // The busiest engines first, three at most.
-        s.gpu_engines = [
-            ("Copy", 1.0),
-            ("3D", 40.0),
-            ("Compute", 5.0),
-            ("Video", 2.0),
-        ]
-        .map(|(n, l)| (n.to_owned(), l))
-        .into();
-        assert_eq!(tooltips(&Bands::of(&d, &s).gpu), ["3D", "Compute", "Video"]);
     }
 
     #[test]
