@@ -76,6 +76,12 @@ All notable changes to this project are documented here. The format follows
   words such as All, Delete and Reason that other pages share. Their counters
   ("3 suspicious", "12 apps", "Applied 2 tweaks") and the "Select all" button
   were written in English too; percentages now follow the language.
+- **System Toolkit content translated**: The texts the toolkit takes from
+  the core stayed in English: the 21 Windows tweaks and their groups, the
+  cleanup categories, risk levels and reasons, Defender results, what a
+  remediation did, repair results and task errors. All 112 now have an
+  entry in the 26 languages, and a test fails when a new tweak or cleanup
+  category has none.
 - **Translation checks**: The test that every looked-up text has a catalog
   entry now reads every source file instead of a hand-kept list, which had
   left 23 files unchecked. A new test fails when an entry keeps the English

@@ -433,7 +433,7 @@ fn is_plain_decimal(value: &str) -> bool {
 
 /// Templates whose value at the given index is itself English text from the
 /// service, such as a reason or a limit's description, never a name or path.
-const NESTED: [(&str, usize); 12] = [
+const NESTED: [(&str, usize); 19] = [
     ("Cooling {0}: {1} applied", 1),
     ("Cooling {0}: {1} rejected: {2}", 1),
     ("{0}: CPUs {1} handed back to {2} apps", 0),
@@ -446,6 +446,14 @@ const NESTED: [(&str, usize); 12] = [
     ("{0} GB ({1})", 1),
     ("{0} cores, {1} GB ({2})", 2),
     ("lifted the {0} limit ({1})", 1),
+    // System Toolkit risk reasons.
+    ("Startup entry: {0}", 0),
+    ("Service ({0}): {1}", 1),
+    ("Scheduled task ({0}): {1}", 1),
+    ("Double-extension executable {0}", 0),
+    ("Script file {0}", 0),
+    ("Unsigned executable {0}", 0),
+    ("DNS updated to {0}.", 0),
 ];
 
 fn message_at_depth(english: &str, depth: usize) -> std::borrow::Cow<'_, str> {
@@ -1349,6 +1357,68 @@ mod tests {
         ] {
             assert_eq!(message(english), french, "{english}");
         }
+    }
+
+    #[test]
+    fn toolkit_texts_from_the_core_have_catalog_entries() {
+        let mut texts: Vec<&str> = Vec::new();
+        for tweak in wtm_core::tweaks::catalog() {
+            texts.extend([tweak.name, tweak.description]);
+        }
+        let categories = wtm_core::cleanup::default_categories();
+        for cat in &categories {
+            texts.extend([cat.name, cat.description]);
+        }
+        texts.extend(wtm_core::tweaks::TweakGroup::ALL.map(|g| g.label()));
+        // "Microsoft Edge" is a product name.
+        texts.retain(|t| *t != "Microsoft Edge");
+        use wtm_core::risk::RiskLevel;
+        for level in [
+            RiskLevel::Unknown,
+            RiskLevel::Safe,
+            RiskLevel::Unsigned,
+            RiskLevel::Suspicious,
+        ] {
+            texts.push(level.label());
+        }
+        assert!(texts.len() > 60);
+        let missing: Vec<_> = texts
+            .iter()
+            .filter(|t| !catalog().contains_key(**t))
+            .collect();
+        assert!(missing.is_empty(), "no catalog entry: {missing:?}");
+    }
+
+    #[test]
+    fn toolkit_reasons_translate_whole() {
+        let _scope = scope(Language::French);
+        for (english, french) in [
+            (
+                "Startup entry: Unsigned executable",
+                "Entrée de démarrage : Exécutable non signé",
+            ),
+            (
+                "Service (Foo): Unsigned executable running from a high-risk location",
+                "Service (Foo) : Exécutable non signé lancé depuis un emplacement à risque",
+            ),
+            (
+                "Script file in Downloads folder",
+                "Fichier de script dans le dossier Téléchargements",
+            ),
+            (
+                "DNS updated to Automatic (DHCP).",
+                "DNS changé pour Automatique (DHCP).",
+            ),
+            (
+                "task '\\Foo\\Bar' disabled",
+                "tâche « \\Foo\\Bar » désactivée",
+            ),
+            ("Defender: clean", "Defender : sain"),
+        ] {
+            assert_eq!(message(english), french, "{english}");
+        }
+        assert_eq!(tr("Recycle Bin"), "Corbeille");
+        assert_eq!(tr("Scheduled task"), "Tâche planifiée");
     }
 
     #[test]

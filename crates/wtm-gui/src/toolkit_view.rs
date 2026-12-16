@@ -326,9 +326,19 @@ impl View {
             let path = wtm_core::control::image_path(&target).map_err(|e| e.to_string())?;
             let (threat, msg) = risk::defender_scan_file(&path);
             if threat == Some(true) {
-                Err(format!("{} ({}): {msg}", target.name, path))
+                Err(format!(
+                    "{} ({}): {}",
+                    target.name,
+                    path,
+                    crate::i18n::message(&msg)
+                ))
             } else {
-                Ok(format!("{} ({}): {msg}", target.name, path))
+                Ok(format!(
+                    "{} ({}): {}",
+                    target.name,
+                    path,
+                    crate::i18n::message(&msg)
+                ))
             }
         });
     }
@@ -533,9 +543,13 @@ impl View {
             match res {
                 Ok((cats, (bytes, files, skipped))) => {
                     self.categories = cats;
-                    self.cleanup_status = Some(format!(
-                        "Freed {} · {files} files ({skipped} skipped)",
-                        format_bytes(bytes as f64)
+                    self.cleanup_status = Some(crate::i18n::format(
+                        "Freed {0} · {1} files ({2} skipped)",
+                        &[
+                            format_bytes(bytes as f64),
+                            files.to_string(),
+                            skipped.to_string(),
+                        ],
                     ));
                 }
                 Err(e) => self.cleanup_status = Some(e),
@@ -695,8 +709,8 @@ impl View {
             if let Some(status) = &self.risk_status {
                 ui.add_space(4.0);
                 match status {
-                    Ok(msg) => crate::theme::colored(ui, GOOD, msg),
-                    Err(err) => crate::theme::colored(ui, BAD, err),
+                    Ok(msg) => crate::theme::colored(ui, GOOD, crate::i18n::message(msg)),
+                    Err(err) => crate::theme::colored(ui, BAD, crate::i18n::message(err)),
                 };
             }
         });
@@ -802,15 +816,25 @@ impl View {
                         });
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
-                                ui.strong(&f.name).on_hover_text(f.kinds_summary());
+                                ui.strong(crate::i18n::tr(&f.name)).on_hover_text(
+                                    f.kinds_summary()
+                                        .split(" · ")
+                                        .map(crate::i18n::tr)
+                                        .collect::<Vec<_>>()
+                                        .join(" · "),
+                                );
                             });
                         });
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
                                 let info = if let Some((_, msg)) = &f.defender_verdict {
-                                    format!("{} · {msg}", f.reason)
+                                    format!(
+                                        "{} · {}",
+                                        crate::i18n::message(&f.reason),
+                                        crate::i18n::message(msg)
+                                    )
                                 } else {
-                                    f.reason.clone()
+                                    crate::i18n::message(&f.reason).into_owned()
                                 };
                                 ui.add(egui::Label::new(info).truncate())
                                     .on_hover_text(&f.path);
@@ -860,7 +884,9 @@ impl View {
                             if !f.path.is_empty() {
                                 copy(ui, crate::i18n::tr("Path"), || f.path.clone());
                             }
-                            copy(ui, crate::i18n::tr("Reason"), || f.reason.clone());
+                            copy(ui, crate::i18n::tr("Reason"), || {
+                                crate::i18n::message(&f.reason).into_owned()
+                            });
                         });
                     });
                 });
@@ -877,6 +903,12 @@ impl View {
             let key = finding.key.clone();
             self.remediate.start(ui.ctx(), move || {
                 let msg = risk::remediate_finding(&finding, permanent)?;
+                // One action per part, each with its own template.
+                let msg = msg
+                    .split(", ")
+                    .map(|part| crate::i18n::message(part).into_owned())
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 Ok((key, msg))
             });
         }
@@ -1372,8 +1404,8 @@ impl View {
             if let Some(status) = &self.task_status {
                 ui.add_space(4.0);
                 match status {
-                    Ok(msg) => crate::theme::colored(ui, GOOD, msg),
-                    Err(err) => crate::theme::colored(ui, BAD, err),
+                    Ok(msg) => crate::theme::colored(ui, GOOD, crate::i18n::message(msg)),
+                    Err(err) => crate::theme::colored(ui, BAD, crate::i18n::message(err)),
                 };
             }
         });
@@ -1557,8 +1589,8 @@ impl View {
                     if let Some(status) = &self.tweak_status {
                         ui.add_space(4.0);
                         match status {
-                            Ok(msg) => pill(ui, GOOD, msg),
-                            Err(err) => pill(ui, BAD, err),
+                            Ok(msg) => pill(ui, GOOD, &crate::i18n::message(msg)),
+                            Err(err) => pill(ui, BAD, &crate::i18n::message(err)),
                         }
                     }
                 });
@@ -1799,7 +1831,7 @@ impl View {
                                             p.label().split(" (").next().unwrap_or(p.label()),
                                             format!("{a} · {b}"),
                                         ),
-                                        None => ("Automatic", "DHCP".to_owned()),
+                                        None => (crate::i18n::tr("Automatic"), "DHCP".to_owned()),
                                     };
                                     let r =
                                         ui.selectable_label(selected, RichText::new(name).strong());
@@ -1988,10 +2020,10 @@ impl View {
             crate::theme::card(ui, crate::i18n::tr("Command Output"), |ui| {
                 match res {
                     Ok(out) => {
-                        ui.monospace(out);
+                        ui.monospace(crate::i18n::message(out));
                     }
                     Err(err) => {
-                        crate::theme::colored(ui, BAD, err);
+                        crate::theme::colored(ui, BAD, crate::i18n::message(err));
                     }
                 };
             });
