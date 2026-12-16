@@ -316,7 +316,12 @@ fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) 
                 Response::Error("administrator rights required".into())
             }
             Request::SetCooling { channel, profile } => {
-                let description = format!("Cooling {channel}: {:?}", profile.mode);
+                let mode = match &profile.mode {
+                    wtm_policy::CoolingMode::Automatic => "hardware automatic".to_owned(),
+                    wtm_policy::CoolingMode::Manual(duty) => format!("fixed {duty:.0}%"),
+                    wtm_policy::CoolingMode::Curve(_) => "fan curve".to_owned(),
+                };
+                let description = format!("Cooling {channel}: {mode}");
                 match shared.hardware.set(channel, profile) {
                     Ok(()) => {
                         shared.events.info(None, format!("{description} applied"));
@@ -459,10 +464,11 @@ fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) 
                     Ok(()) => {
                         shared.events.info(
                             None,
-                            format!(
-                                "network {} for {path}",
-                                if block { "blocked" } else { "unblocked" }
-                            ),
+                            if block {
+                                format!("network blocked for {path}")
+                            } else {
+                                format!("network unblocked for {path}")
+                            },
                         );
                         Response::Done
                     }

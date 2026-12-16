@@ -39,11 +39,6 @@ All notable changes to this project are documented here. The format follows
   and the output repeats the scanned path, so a file called `Failed with hr.exe`
   turned a detection into "could not scan". Only MpCmdRun's own lines, at the
   start of a line, count now.
-- **The "CPU overloaded" notification is translated**: the rescue core's
-  alert is now one of two fixed sentences with only the CPU list as a
-  value, so the GUI finds them in every language catalog. It used to
-  stay in English everywhere (#21). The event-log lines that say the
-  rescue core's CPU was handed back are translated as well.
 - **Toolkit text follows the language setting**: Table headers, counters,
   status pills, cleanup categories and tweak names and descriptions are taken
   from the locale catalog instead of being built as English sentences in code.
@@ -64,6 +59,27 @@ All notable changes to this project are documented here. The format follows
   when the driver is present. Without
   administrator rights it asks for those instead of always pointing to the
   service (#19).
+- **The rescue core speaks your language**: The "CPU overloaded"
+  notification stayed in English in every language. The service now sends
+  two whole sentences, one for dry run, with only the processor numbers as
+  a value, and the catalog translates both (#21). The event-log lines that
+  say the rescue core's CPU was handed back are translated as well, reason
+  included.
+- **Service messages translated**: Nineteen more messages from the service
+  had no translation, so they showed in English: lifting app limits, game
+  mode, program blocking, reloading the configuration, blocking a program's
+  network, cooling, restoring after an automatic action and three Telegram
+  messages. Each now has its template in all 26 languages. The cooling
+  message names the mode in words instead of its internal name.
+- **System Toolkit translated**: The toolkit page, the Store and desktop app
+  lists showed 78 texts in English in every language, including common
+  words such as All, Delete and Reason that other pages share. Their counters
+  ("3 suspicious", "12 apps", "Applied 2 tweaks") and the "Select all" button
+  were written in English too; percentages now follow the language.
+- **Translation checks**: The test that every looked-up text has a catalog
+  entry now reads every source file instead of a hand-kept list, which had
+  left 23 files unchecked. A new test fails when an entry keeps the English
+  text in every language.
 
 ## [0.41.6] - 2026-12-09
 

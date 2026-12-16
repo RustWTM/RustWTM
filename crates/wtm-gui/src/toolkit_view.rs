@@ -395,14 +395,20 @@ impl View {
                 .filter(|f| f.level == RiskLevel::Suspicious)
                 .count();
             if susp > 0 {
-                (crate::i18n::format("{0} alerts", &[susp.to_string()]), BAD)
-            } else if !self.findings.is_empty() {
                 (
-                    crate::i18n::format("{0} notes", &[self.findings.len().to_string()]),
-                    WARN,
+                    crate::i18n::format_count("{0} alert", "{0} alerts", susp, &[susp.to_string()]),
+                    BAD,
                 )
+            } else if !self.findings.is_empty() {
+                {
+                    let n = self.findings.len();
+                    (
+                        crate::i18n::format_count("{0} note", "{0} notes", n, &[n.to_string()]),
+                        WARN,
+                    )
+                }
             } else {
-                (crate::i18n::tr("Clean").into(), GOOD)
+                (crate::i18n::tr("Clean").to_owned(), GOOD)
             }
         };
 
@@ -617,7 +623,7 @@ impl View {
             GOOD
         };
         let center = if self.risk_scanned {
-            format!("{health_pct:.0}%")
+            crate::i18n::percent(format!("{health_pct:.0}"))
         } else {
             "—".into()
         };
@@ -1092,7 +1098,13 @@ impl View {
                     let total = m.total_phys.max(1) as f32;
                     let used = m.total_phys.saturating_sub(m.avail_phys);
                     let pct = (used as f32 / total * 100.0).clamp(0.0, 100.0);
-                    crate::theme::ring_gauge(ui, 82.0, pct, MEMORY, &format!("{pct:.0}%"));
+                    crate::theme::ring_gauge(
+                        ui,
+                        82.0,
+                        pct,
+                        MEMORY,
+                        &crate::i18n::percent(format!("{pct:.0}")),
+                    );
                     ui.add_space(10.0);
                     ui.vertical(|ui| {
                         ui.label(
@@ -1167,7 +1179,7 @@ impl View {
                             68.0,
                             before_pct,
                             WARN,
-                            &format!("{before_pct:.0}%"),
+                            &crate::i18n::percent(format!("{before_pct:.0}")),
                         );
                         ui.vertical(|ui| {
                             ui.label(
@@ -1186,7 +1198,7 @@ impl View {
                             68.0,
                             after_pct,
                             GOOD,
-                            &format!("{after_pct:.0}%"),
+                            &crate::i18n::percent(format!("{after_pct:.0}")),
                         );
                         ui.vertical(|ui| {
                             ui.label(
@@ -1205,7 +1217,7 @@ impl View {
                             68.0,
                             freed_pct,
                             ACCENT,
-                            &format!("-{freed_pct:.0}%"),
+                            &format!("-{}", crate::i18n::percent(format!("{freed_pct:.0}"))),
                         );
                         ui.vertical(|ui| {
                             ui.label(

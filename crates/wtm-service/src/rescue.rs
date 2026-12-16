@@ -468,7 +468,7 @@ impl Rescue {
             self.events.info(
                 None,
                 format!(
-                    "load recovered: CPU {} handed back to {handed_back} apps",
+                    "load recovered: CPUs {} handed back to {handed_back} apps",
                     cpu_list(split)
                 ),
             );
@@ -555,7 +555,7 @@ impl Rescue {
             Some(split) if rescued == count => self.events.info(
                 None,
                 format!(
-                    "{reason}: CPU {} handed back to {count} apps",
+                    "{reason}: CPUs {} handed back to {count} apps",
                     cpu_list(split)
                 ),
             ),
@@ -600,6 +600,8 @@ fn written(p: &ProcessInfo, placement: &Placement, how: How) -> Written {
     }
 }
 
+/// The reserved processors by number, "14, 15": the message around it names
+/// them, so every language can translate the sentence whole.
 fn cpu_list(split: &RescueSplit) -> String {
     let list: Vec<_> = split.reserved_indices.iter().map(u8::to_string).collect();
     list.join(", ")
@@ -607,12 +609,12 @@ fn cpu_list(split: &RescueSplit) -> String {
 
 /// The alert when the CPU is overloaded. These are fixed sentences with only
 /// the CPU list as a value, so the GUI finds them in the language catalogs
-/// (`CPU overloaded: CPU {0} kept free for RustWTM and Windows`).
+/// (`CPU overloaded: CPUs {0} kept free for RustWTM and Windows`).
 fn overload_alert(cpus: &str, dry_run: bool) -> String {
     if dry_run {
-        format!("CPU overloaded (dry run): CPU {cpus} would be kept free for RustWTM and Windows")
+        format!("CPU overloaded (dry run): CPUs {cpus} would be kept free for RustWTM and Windows")
     } else {
-        format!("CPU overloaded: CPU {cpus} kept free for RustWTM and Windows")
+        format!("CPU overloaded: CPUs {cpus} kept free for RustWTM and Windows")
     }
 }
 
@@ -643,11 +645,11 @@ mod tests {
     fn the_overload_alert_is_one_of_two_fixed_sentences() {
         assert_eq!(
             overload_alert("14, 15", false),
-            "CPU overloaded: CPU 14, 15 kept free for RustWTM and Windows"
+            "CPU overloaded: CPUs 14, 15 kept free for RustWTM and Windows"
         );
         assert_eq!(
             overload_alert("7", true),
-            "CPU overloaded (dry run): CPU 7 would be kept free for RustWTM and Windows"
+            "CPU overloaded (dry run): CPUs 7 would be kept free for RustWTM and Windows"
         );
     }
 
