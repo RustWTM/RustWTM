@@ -1199,6 +1199,7 @@ mod tests {
             include_str!("telegram_settings.rs"),
             include_str!("theme.rs"),
             include_str!("tray.rs"),
+            include_str!("toolkit_view.rs"),
             include_str!("views.rs"),
         ];
         for source in sources {

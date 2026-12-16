@@ -648,8 +648,14 @@ pub fn defender_scan_file(path: &str) -> (Option<bool>, String) {
         return (None, "Could not launch Microsoft Defender".into());
     };
     let text = String::from_utf8_lossy(&out.stdout);
+    let stderr = String::from_utf8_lossy(&out.stderr);
     match out.status.code() {
         Some(0) => (Some(false), "Defender: clean".into()),
+        Some(2) if mpcmdrun_reported_failure(&text) || mpcmdrun_reported_failure(&stderr) => (
+            None,
+            "Defender could not scan this file (it may be disabled or managed by another AV)"
+                .into(),
+        ),
         Some(2) => {
             let threat = text
                 .lines()
@@ -671,21 +677,57 @@ pub fn defender_scan_file(path: &str) -> (Option<bool>, String) {
     }
 }
 
+/// `true` when Windows Defender's own engine is running and can scan.
+/// Another product can take the PC over and leave `WinDefend` stopped.
+pub fn defender_running() -> bool {
+    crate::list_services().is_ok_and(|services| {
+        services.iter().any(|s| {
+            s.name.eq_ignore_ascii_case("WinDefend") && s.state == crate::ServiceState::Running
+        })
+    })
+}
+
+/// `MpCmdRun.exe` also exits with code 2 when it fails outright — for example
+/// `hr = 0x80004005` after `WARN: Product/Feature disabled` — so its own log
+/// line has to decide between "threat found" and "could not scan".
+fn mpcmdrun_reported_failure(text: &str) -> bool {
+    text.contains("Failed with hr") || text.contains("Product/Feature disabled")
+}
+
+/// What [`defender_quick_scan`] observed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DefenderQuickScan {
+    /// The scan completed and reported no threats.
+    Clean,
+    /// The scan completed and reported at least one threat.
+    Threats,
+    /// Defender's engine is not running, so nothing was scanned.
+    NotRunning,
+    /// Defender is running but the scan itself failed, so nothing was scanned.
+    ScanFailed,
+}
+
 /// Runs a Microsoft Defender quick scan (`-ScanType 1`).
-pub fn defender_quick_scan() -> Result<String, String> {
+pub fn defender_quick_scan() -> Result<DefenderQuickScan, String> {
+    if !defender_running() {
+        return Ok(DefenderQuickScan::NotRunning);
+    }
     let mp = mpcmdrun_path().ok_or_else(|| "Microsoft Defender not found".to_owned())?;
     let out = Command::new(mp)
         .args(["-Scan", "-ScanType", "1"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .map_err(|e| format!("Could not launch Defender: {e}"))?;
+    let mut text = String::from_utf8_lossy(&out.stdout).into_owned();
+    text.push_str(&String::from_utf8_lossy(&out.stderr));
     match out.status.code() {
-        Some(0) => Ok("Defender quick scan finished: no threats found.".into()),
-        Some(2) => Err(
-            "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history."
-                .into(),
-        ),
-        _ => Err("Defender quick scan could not complete.".into()),
+        Some(0) if !mpcmdrun_reported_failure(&text) => Ok(DefenderQuickScan::Clean),
+        Some(2) if !mpcmdrun_reported_failure(&text) => Ok(DefenderQuickScan::Threats),
+        Some(0 | 2) => Ok(DefenderQuickScan::ScanFailed),
+        Some(code) => Err(format!(
+            "Defender quick scan could not complete (exit code {code})"
+        )),
+        None => Err("Defender quick scan could not complete".to_owned()),
     }
 }
 
@@ -782,6 +824,22 @@ fn move_to_quarantine(path: &str) -> Result<PathBuf, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn mpcmdrun_failure_output_is_not_read_as_a_threat() {
+        // Exit code 2 also means "could not run", e.g. when another product
+        // disabled Defender: the tool's own log line has to decide.
+        assert!(mpcmdrun_reported_failure(
+            "CmdTool: Failed with hr = 0x80004005. Check MpCmdRun.log"
+        ));
+        assert!(mpcmdrun_reported_failure(
+            "WARN: Product/Feature disabled\nMpCmdRun.exe: hr = 0x80004005."
+        ));
+        assert!(!mpcmdrun_reported_failure(
+            "Threat                  : Trojan:Win32/Example"
+        ));
+        assert!(!mpcmdrun_reported_failure("Scan finished."));
+    }
 
     #[test]
     fn flags_system_process_masquerading_outside_windir() {
