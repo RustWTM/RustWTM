@@ -294,7 +294,7 @@ pub fn row(
         ui.painter().rect_stroke(
             surface,
             0.0,
-            Stroke::new(1.5, crate::theme::text_color(ui, crate::theme::ACCENT)),
+            Stroke::new(1.5, crate::theme::accent_text(ui)),
             egui::StrokeKind::Inside,
         );
     }
@@ -305,11 +305,11 @@ pub fn row(
                 egui::vec2(2.0, 18.0),
             ),
             0.0,
-            crate::theme::ACCENT,
+            crate::theme::accent(ui.ctx()),
         );
     }
     let color = if selected {
-        crate::theme::text_color(ui, crate::theme::ACCENT)
+        crate::theme::accent_text(ui)
     } else {
         v.text_color()
     };

@@ -2277,5 +2277,15 @@
   "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.": "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.",
   "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.": "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.",
   "Defender quick scan failed: {0}": "Defender quick scan failed: {0}",
-  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product."
+  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.",
+  "Rust orange": "러스트 오렌지",
+  "Blue": "파랑",
+  "Teal": "청록",
+  "Green": "초록",
+  "Purple": "보라",
+  "Rose": "로즈",
+  "Amber": "호박색",
+  "Custom color": "사용자 지정 색",
+  "Accent color": "강조 색",
+  "Choose a highlight color for controls and selections": "컨트롤과 선택 항목의 강조 색을 선택합니다"
 }

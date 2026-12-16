@@ -266,7 +266,7 @@ fn hero(ui: &mut Ui, spec: &Spec) {
                 RichText::new(crate::i18n::tr("This PC"))
                     .small()
                     .strong()
-                    .color(theme::text_color(ui, theme::ACCENT)),
+                    .color(theme::accent_text(ui)),
             );
             let title = spec.title();
             let title = if title.is_empty() {
@@ -357,7 +357,7 @@ fn hero(ui: &mut Ui, spec: &Spec) {
     shapes.push(egui::Shape::rect_filled(
         Rect::from_min_size(rect.min + vec2(14.0, 0.0), vec2(rect.width() - 28.0, 3.0)),
         1.5,
-        theme::ACCENT,
+        theme::accent(ui.ctx()),
     ));
     shapes.push(egui::Shape::rect_stroke(
         rect,

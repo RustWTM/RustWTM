@@ -13672,5 +13672,65 @@
     "de": "Windows Defender konnte den Scan nicht ausführen, es wurde nichts gescannt. Er ist möglicherweise deaktiviert oder wird von einem anderen Sicherheitsprodukt verwaltet.",
     "fr": "Windows Defender n'a pas pu lancer l'analyse : rien n'a été analysé. Il est peut-être désactivé ou géré par un autre produit de sécurité.",
     "es": "Windows Defender no pudo ejecutar el análisis, así que no se analizó nada. Puede estar desactivado o gestionado por otro producto de seguridad."
+  },
+  "Rust orange": {
+    "tr": "Pas turuncusu",
+    "de": "Rostorange",
+    "fr": "Orange rouille",
+    "es": "Naranja óxido"
+  },
+  "Blue": {
+    "tr": "Mavi",
+    "de": "Blau",
+    "fr": "Bleu",
+    "es": "Azul"
+  },
+  "Teal": {
+    "tr": "Deniz mavisi",
+    "de": "Petrol",
+    "fr": "Sarcelle",
+    "es": "Verde azulado"
+  },
+  "Green": {
+    "tr": "Yeşil",
+    "de": "Grün",
+    "fr": "Vert",
+    "es": "Verde"
+  },
+  "Purple": {
+    "tr": "Mor",
+    "de": "Lila",
+    "fr": "Violet",
+    "es": "Morado"
+  },
+  "Rose": {
+    "tr": "Gül",
+    "de": "Rosa",
+    "fr": "Rose",
+    "es": "Rosa"
+  },
+  "Amber": {
+    "tr": "Kehribar",
+    "de": "Bernstein",
+    "fr": "Ambre",
+    "es": "Ámbar"
+  },
+  "Custom color": {
+    "tr": "Özel renk",
+    "de": "Benutzerdefinierte Farbe",
+    "fr": "Couleur personnalisée",
+    "es": "Color personalizado"
+  },
+  "Accent color": {
+    "tr": "Vurgu rengi",
+    "de": "Akzentfarbe",
+    "fr": "Couleur d'accentuation",
+    "es": "Color de énfasis"
+  },
+  "Choose a highlight color for controls and selections": {
+    "tr": "Denetimler ve seçimler için bir vurgu rengi seçin",
+    "de": "Wählen Sie eine Akzentfarbe für Steuerelemente und Auswahlen",
+    "fr": "Choisissez une couleur d'accentuation pour les contrôles et sélections",
+    "es": "Elige un color de énfasis para controles y selecciones"
   }
 }

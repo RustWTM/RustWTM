@@ -786,6 +786,7 @@ impl State {
             Unit::Bytes(_) => plot.include_y(0.0),
         }
         .label_formatter(move |hover| value(hover).or_else(|| Some(hint.to_owned())));
+        let cursor_accent = crate::theme::accent(ui.ctx());
         let result = plot.show(ui, |plot| {
             plot.set_plot_bounds_x(start..=end);
             plot.set_plot_bounds_y(0.0..=ceiling);
@@ -814,7 +815,7 @@ impl State {
             if let Some(at) = self.cursor {
                 plot.vline(
                     VLine::new("", at as f64 / 1000.0)
-                        .color(crate::theme::ACCENT)
+                        .color(cursor_accent)
                         .allow_hover(false),
                 );
             }

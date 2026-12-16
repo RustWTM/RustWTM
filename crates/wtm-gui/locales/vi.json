@@ -2277,5 +2277,15 @@
   "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.": "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.",
   "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.": "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.",
   "Defender quick scan failed: {0}": "Defender quick scan failed: {0}",
-  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product."
+  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.",
+  "Rust orange": "Cam gỉ",
+  "Blue": "Xanh dương",
+  "Teal": "Xanh mòng két",
+  "Green": "Xanh lá",
+  "Purple": "Tím",
+  "Rose": "Hồng đỏ",
+  "Amber": "Hổ phách",
+  "Custom color": "Màu tùy chỉnh",
+  "Accent color": "Màu nhấn",
+  "Choose a highlight color for controls and selections": "Chọn màu nổi bật cho điều khiển và vùng chọn"
 }

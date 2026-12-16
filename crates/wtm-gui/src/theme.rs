@@ -72,6 +72,254 @@ pub fn is_oled(ctx: &egui::Context) -> bool {
     AppTheme::load(ctx) == AppTheme::Oled
 }
 
+/// Accent color choice shown in Settings: RustWTM's signature orange, curated
+/// presets, or a custom RGB color.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
+pub enum AccentChoice {
+    #[default]
+    Default,
+    Blue,
+    Teal,
+    Green,
+    Purple,
+    Rose,
+    Amber,
+    Custom([u8; 3]),
+}
+
+const ACCENT_CHOICE_KEY: &str = "app-accent-choice";
+const ACCENT_COLOR_KEY: &str = "app-accent-resolved";
+
+impl AccentChoice {
+    pub const PRESETS: [Self; 7] = [
+        Self::Default,
+        Self::Blue,
+        Self::Teal,
+        Self::Green,
+        Self::Purple,
+        Self::Rose,
+        Self::Amber,
+    ];
+
+    pub fn load(ctx: &egui::Context) -> Self {
+        ctx.data_mut(|d| d.get_persisted(egui::Id::unique(ACCENT_CHOICE_KEY)))
+            .unwrap_or_default()
+    }
+
+    pub fn apply(self, ctx: &egui::Context) {
+        ctx.data_mut(|d| d.insert_persisted(egui::Id::unique(ACCENT_CHOICE_KEY), self));
+        apply(ctx);
+    }
+
+    pub fn resolve(self) -> Color32 {
+        match self {
+            Self::Default => ACCENT,
+            Self::Blue => Color32::from_rgb(56, 139, 230),
+            Self::Teal => Color32::from_rgb(20, 170, 170),
+            Self::Green => Color32::from_rgb(63, 185, 80),
+            Self::Purple => Color32::from_rgb(154, 108, 224),
+            Self::Rose => Color32::from_rgb(224, 82, 99),
+            Self::Amber => Color32::from_rgb(229, 160, 13),
+            Self::Custom([r, g, b]) => Color32::from_rgb(r, g, b),
+        }
+    }
+
+    pub fn label_key(self) -> &'static str {
+        match self {
+            Self::Default => "Rust orange",
+            Self::Blue => "Blue",
+            Self::Teal => "Teal",
+            Self::Green => "Green",
+            Self::Purple => "Purple",
+            Self::Rose => "Rose",
+            Self::Amber => "Amber",
+            Self::Custom(_) => "Custom color",
+        }
+    }
+}
+
+/// The active UI accent color for this `egui::Context`.
+pub fn accent(ctx: &egui::Context) -> Color32 {
+    if let Some(color) = ctx.data(|d| d.get_temp::<Color32>(egui::Id::unique(ACCENT_COLOR_KEY))) {
+        return color;
+    }
+    AccentChoice::load(ctx).resolve()
+}
+
+fn blend_color(base: Color32, tint: Color32, amount: f32) -> Color32 {
+    let t = amount.clamp(0.0, 1.0);
+    let inv = 1.0 - t;
+    Color32::from_rgb(
+        (f32::from(base.r()) * inv + f32::from(tint.r()) * t).round() as u8,
+        (f32::from(base.g()) * inv + f32::from(tint.g()) * t).round() as u8,
+        (f32::from(base.b()) * inv + f32::from(tint.b()) * t).round() as u8,
+    )
+}
+
+fn relative_luminance(c: Color32) -> f32 {
+    let channel = |v: u8| {
+        let v = f32::from(v) / 255.0;
+        if v <= 0.04045 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
+    };
+    channel(c.r()) * 0.2126 + channel(c.g()) * 0.7152 + channel(c.b()) * 0.0722
+}
+
+fn contrast_ratio(a: Color32, b: Color32) -> f32 {
+    let (a, b) = (relative_luminance(a), relative_luminance(b));
+    (a.max(b) + 0.05) / (a.min(b) + 0.05)
+}
+
+/// Crisp foreground ink (black or white) over a solid accent fill, always
+/// meeting WCAG AA 4.5:1 contrast for any RGB background.
+pub fn on_accent(bg: Color32) -> Color32 {
+    if contrast_ratio(Color32::BLACK, bg) > contrast_ratio(Color32::WHITE, bg) {
+        Color32::BLACK
+    } else {
+        Color32::WHITE
+    }
+}
+
+/// Adjusts `color` toward `target` only as far as needed to achieve at least
+/// `min_ratio` contrast against every background in `backgrounds`.
+fn ensure_contrast(
+    color: Color32,
+    backgrounds: &[Color32],
+    target: Color32,
+    min_ratio: f32,
+) -> Color32 {
+    if backgrounds
+        .iter()
+        .all(|&bg| contrast_ratio(color, bg) >= min_ratio)
+    {
+        return color;
+    }
+    let mut lo = 0.0_f32;
+    let mut hi = 1.0_f32;
+    let mut best = target;
+    for _ in 0..16 {
+        let mid = (lo + hi) * 0.5;
+        let candidate = blend_color(color, target, mid);
+        if backgrounds
+            .iter()
+            .all(|&bg| contrast_ratio(candidate, bg) >= min_ratio)
+        {
+            best = candidate;
+            hi = mid;
+        } else {
+            lo = mid;
+        }
+    }
+    best
+}
+
+fn selection_bg(accent: Color32, dark: bool, oled: bool) -> Color32 {
+    if oled {
+        if accent == ACCENT {
+            Color32::from_rgb(64, 32, 16)
+        } else {
+            blend_color(Color32::BLACK, accent, 0.22)
+        }
+    } else if dark {
+        if accent == ACCENT {
+            Color32::from_rgb(47, 40, 35)
+        } else {
+            blend_color(Color32::from_rgb(32, 32, 32), accent, 0.16)
+        }
+    } else if accent == ACCENT {
+        Color32::from_rgb(255, 241, 228)
+    } else {
+        blend_color(Color32::WHITE, accent, 0.12)
+    }
+}
+
+fn hyperlink_color(accent: Color32, dark: bool, oled: bool) -> Color32 {
+    if dark {
+        let surfaces = if oled {
+            [Color32::BLACK, Color32::from_rgb(8, 8, 8)]
+        } else {
+            [Color32::from_rgb(32, 32, 32), Color32::from_rgb(43, 43, 43)]
+        };
+        ensure_contrast(accent, &surfaces, Color32::WHITE, 4.5)
+    } else {
+        let base = if accent == ACCENT {
+            Color32::from_rgb(157, 67, 20)
+        } else {
+            blend_color(Color32::BLACK, accent, 0.65)
+        };
+        ensure_contrast(
+            base,
+            &[
+                Color32::from_rgb(243, 243, 243),
+                Color32::from_rgb(251, 251, 251),
+                Color32::WHITE,
+            ],
+            Color32::BLACK,
+            4.5,
+        )
+    }
+}
+
+fn primary_action_fills(accent: Color32) -> (Color32, Color32, Color32, Color32) {
+    if accent == ACCENT {
+        return (
+            Color32::from_rgb(153, 71, 31),
+            Color32::from_rgb(175, 83, 35),
+            Color32::from_rgb(132, 58, 25),
+            Color32::WHITE,
+        );
+    }
+    let resting = blend_color(Color32::BLACK, accent, 0.72);
+    let hover = blend_color(Color32::BLACK, accent, 0.82);
+    let active = blend_color(Color32::BLACK, accent, 0.62);
+    let fg = on_accent(resting);
+    let target = if fg == Color32::WHITE {
+        Color32::BLACK
+    } else {
+        Color32::WHITE
+    };
+    (
+        ensure_contrast(resting, &[fg], target, 4.5),
+        ensure_contrast(hover, &[fg], target, 4.5),
+        ensure_contrast(active, &[fg], target, 4.5),
+        fg,
+    )
+}
+
+/// Readable text or icon color derived from the active accent color, meeting
+/// WCAG AA 4.5:1 contrast against panels, cards and selection surfaces.
+pub fn accent_text(ui: &Ui) -> Color32 {
+    let color = accent(ui.ctx());
+    let base = text_color(ui, color);
+    if ui.visuals().dark_mode {
+        ensure_contrast(
+            base,
+            &[
+                ui.visuals().panel_fill,
+                card_fill(ui),
+                ui.visuals().selection.bg_fill,
+            ],
+            Color32::WHITE,
+            4.5,
+        )
+    } else {
+        ensure_contrast(
+            base,
+            &[
+                ui.visuals().panel_fill,
+                card_fill(ui),
+                Color32::WHITE,
+                ui.visuals().selection.bg_fill,
+            ],
+            Color32::BLACK,
+            4.5,
+        )
+    }
+}
+
 /// The chart palette is bright for dark backgrounds. Use a darker tone for
 /// small coloured text on light surfaces, while retaining the resource hue.
 pub fn text_color(ui: &Ui, color: Color32) -> Color32 {
@@ -254,6 +502,8 @@ pub fn icon_glyph(ui: &mut Ui, glyph: char, size: f32) {
 /// Quiet layered surfaces with rounded controls, for both themes: content
 /// sits on soft cards instead of being fenced in by lines.
 pub fn apply(ctx: &egui::Context) {
+    let active_accent = AccentChoice::load(ctx).resolve();
+    ctx.data_mut(|d| d.insert_temp(egui::Id::unique(ACCENT_COLOR_KEY), active_accent));
     for theme in [Theme::Light, Theme::Dark] {
         ctx.style_mut_of(theme, |style| {
             let dark = theme == Theme::Dark;
@@ -291,11 +541,7 @@ pub fn apply(ctx: &egui::Context) {
             }
             v.window_corner_radius = SURFACE_RADIUS;
             v.menu_corner_radius = SURFACE_RADIUS;
-            v.selection.bg_fill = if dark {
-                Color32::from_rgb(47, 40, 35)
-            } else {
-                Color32::from_rgb(255, 241, 228)
-            };
+            v.selection.bg_fill = selection_bg(active_accent, dark, false);
             // Text on selected items and inside progress bars.
             v.selection.stroke = Stroke::new(
                 1.0,
@@ -305,11 +551,7 @@ pub fn apply(ctx: &egui::Context) {
                     Color32::from_rgb(35, 38, 45)
                 },
             );
-            v.hyperlink_color = if dark {
-                ACCENT
-            } else {
-                Color32::from_rgb(157, 67, 20)
-            };
+            v.hyperlink_color = hyperlink_color(active_accent, dark, false);
             if dark {
                 v.panel_fill = Color32::from_rgb(32, 32, 32);
                 v.window_fill = Color32::from_rgb(44, 44, 44);
@@ -369,7 +611,7 @@ pub fn apply(ctx: &egui::Context) {
             } else {
                 Color32::from_rgb(224, 224, 224)
             };
-            v.widgets.active.bg_stroke = Stroke::new(1.0, ACCENT);
+            v.widgets.active.bg_stroke = Stroke::new(1.0, active_accent);
             v.widgets.noninteractive.bg_fill = v.window_fill;
             v.widgets.noninteractive.weak_bg_fill = v.window_fill;
             v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, border);
@@ -381,15 +623,15 @@ pub fn apply(ctx: &egui::Context) {
         });
     }
     if is_oled(ctx) {
-        apply_oled(ctx);
+        apply_oled(ctx, active_accent);
     }
     geometry(ctx);
 }
 
 /// True black on every large surface; controls stay a step above it so
-/// borders and focus rings remain visible. Resource hues and brand orange
-/// are unchanged: they already read well against black.
-fn apply_oled(ctx: &egui::Context) {
+/// borders and focus rings remain visible. Resource hues and the active accent
+/// already read well against black.
+fn apply_oled(ctx: &egui::Context, active_accent: Color32) {
     const BLACK: Color32 = Color32::BLACK;
     const CONTROL: Color32 = Color32::from_rgb(16, 16, 16);
     const BORDER: Color32 = Color32::from_rgb(38, 38, 38);
@@ -412,9 +654,9 @@ fn apply_oled(ctx: &egui::Context) {
         v.widgets.noninteractive.fg_stroke.color = INK;
         v.widgets.noninteractive.bg_stroke.color = BORDER;
         v.weak_text_color = Some(Color32::from_rgb(158, 158, 158));
-        v.selection.bg_fill = Color32::from_rgb(64, 32, 16);
-        v.selection.stroke = Stroke::new(1.0, ACCENT);
-        v.hyperlink_color = ACCENT;
+        v.selection.bg_fill = selection_bg(active_accent, true, true);
+        v.selection.stroke = Stroke::new(1.0, active_accent);
+        v.hyperlink_color = hyperlink_color(active_accent, true, true);
         for widget in [
             &mut v.widgets.inactive,
             &mut v.widgets.hovered,
@@ -427,7 +669,7 @@ fn apply_oled(ctx: &egui::Context) {
             widget.fg_stroke = Stroke::new(1.0, INK);
         }
         v.widgets.inactive.bg_fill = Color32::from_rgb(28, 28, 28);
-        v.widgets.active.bg_stroke = Stroke::new(1.0, ACCENT);
+        v.widgets.active.bg_stroke = Stroke::new(1.0, active_accent);
         v.widgets.noninteractive.bg_fill = BLACK;
         v.widgets.noninteractive.weak_bg_fill = BLACK;
         v.text_edit_bg_color = Some(Color32::from_rgb(8, 8, 8));
@@ -710,7 +952,7 @@ pub fn choice<T: PartialEq>(
             egui::vec2((rect.width() * 0.35).clamp(10.0, 24.0), 3.0),
         );
         ui.painter()
-            .rect_filled(mark, CornerRadius::same(2), ACCENT);
+            .rect_filled(mark, CornerRadius::same(2), accent(ui.ctx()));
     }
     if response.clicked() && !selected {
         *current = value;
@@ -742,19 +984,17 @@ pub fn primary_action(ui: &mut Ui, enabled: bool, label: &str) -> egui::Response
                 egui::Button::new(RichText::new(label).strong()).min_size(egui::vec2(104.0, 28.0)),
             );
         }
+        let (resting, hover, active, fg) = primary_action_fills(accent(ui.ctx()));
         let visuals = ui.visuals_mut();
         for (widget, fill) in [
-            (
-                &mut visuals.widgets.inactive,
-                Color32::from_rgb(153, 71, 31),
-            ),
-            (&mut visuals.widgets.hovered, Color32::from_rgb(175, 83, 35)),
-            (&mut visuals.widgets.active, Color32::from_rgb(132, 58, 25)),
+            (&mut visuals.widgets.inactive, resting),
+            (&mut visuals.widgets.hovered, hover),
+            (&mut visuals.widgets.active, active),
         ] {
             widget.weak_bg_fill = fill;
             widget.bg_fill = fill;
             widget.bg_stroke = Stroke::new(1.0, fill);
-            widget.fg_stroke = Stroke::new(1.0, Color32::WHITE);
+            widget.fg_stroke = Stroke::new(1.0, fg);
         }
         ui.add_enabled(
             enabled,
@@ -1337,12 +1577,10 @@ pub fn more_below<R>(
         return;
     }
 
+    let active_accent = accent(ui.ctx());
+    let fg = on_accent(active_accent);
     let label = crate::i18n::tr("More below");
-    let galley = painter.layout_no_wrap(
-        label.to_owned(),
-        egui::FontId::proportional(13.0),
-        Color32::WHITE,
-    );
+    let galley = painter.layout_no_wrap(label.to_owned(), egui::FontId::proportional(13.0), fg);
     // A rounded pill a little above the edge, with room on both sides of
     // the chevron and the text.
     const PAD: f32 = 10.0;
@@ -1361,9 +1599,9 @@ pub fn more_below<R>(
         .on_hover_cursor(egui::CursorIcon::PointingHand);
     response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
     let color = if response.hovered() {
-        ACCENT.gamma_multiply(0.85)
+        active_accent.gamma_multiply(0.85)
     } else {
-        ACCENT
+        active_accent
     };
     painter.rect_filled(rect, size.y / 2.0, color);
     // A chevron pointing down, then the text.
@@ -1374,7 +1612,7 @@ pub fn more_below<R>(
             c + egui::vec2(0.0, 2.0),
             c + egui::vec2(4.0, -2.0),
         ],
-        Stroke::new(1.6, Color32::WHITE),
+        Stroke::new(1.6, fg),
     ));
     painter.galley(
         egui::pos2(
@@ -1382,7 +1620,7 @@ pub fn more_below<R>(
             rect.center().y - galley.size().y / 2.0,
         ),
         galley,
-        Color32::WHITE,
+        fg,
     );
     if response.clicked() {
         let target = (offset + view.height() * 0.85).min(max_offset);
@@ -1496,11 +1734,9 @@ fn more_right_in<R>(
         _ => crate::i18n::format("{0} more columns", &[hidden.len().to_string()]),
     };
     let painter = ui.painter().with_clip_rect(view);
-    let galley = painter.layout_no_wrap(
-        label.clone(),
-        egui::FontId::proportional(13.0),
-        Color32::WHITE,
-    );
+    let active_accent = accent(ui.ctx());
+    let fg = on_accent(active_accent);
+    let galley = painter.layout_no_wrap(label.clone(), egui::FontId::proportional(13.0), fg);
     const PAD: f32 = 10.0;
     const CHEVRON: f32 = 6.0;
     const GAP: f32 = 6.0;
@@ -1547,9 +1783,9 @@ fn more_right_in<R>(
     tip.push_str(hint);
     let response = response.on_hover_text(tip);
     let color = if response.hovered() {
-        ACCENT.gamma_multiply(0.85)
+        active_accent.gamma_multiply(0.85)
     } else {
-        ACCENT
+        active_accent
     };
     painter.rect_filled(rect, rect.height() / 2.0, color);
     let c = if compact {
@@ -1558,7 +1794,7 @@ fn more_right_in<R>(
         painter.galley(
             egui::pos2(rect.left() + PAD, rect.center().y - galley.size().y / 2.0),
             galley,
-            Color32::WHITE,
+            fg,
         );
         // After the text.
         egui::pos2(rect.right() - PAD - CHEVRON / 2.0, rect.center().y)
@@ -1570,7 +1806,7 @@ fn more_right_in<R>(
             c + egui::vec2(2.0, 0.0),
             c + egui::vec2(-2.0, 4.0),
         ],
-        Stroke::new(1.6, Color32::WHITE),
+        Stroke::new(1.6, fg),
     ));
     if response.clicked() {
         let target = (offset + view.width() * 0.85).min(max_offset);
@@ -1611,11 +1847,12 @@ pub fn switch(ui: &mut Ui, value: &mut bool, label: &str) -> egui::Response {
     } else {
         Color32::from_rgb(110, 110, 110)
     };
+    let active_accent = accent(ui.ctx());
     if *value {
         let fill = if enabled {
-            ACCENT
+            active_accent
         } else {
-            ACCENT.gamma_multiply(0.45)
+            active_accent.gamma_multiply(0.45)
         };
         ui.painter().rect_filled(track, radius, fill);
     } else {
@@ -1641,7 +1878,11 @@ pub fn switch(ui: &mut Ui, value: &mut bool, label: &str) -> egui::Response {
     ui.painter().circle_filled(
         egui::pos2(x, track.center().y),
         thumb,
-        if *value { Color32::WHITE } else { off },
+        if *value {
+            on_accent(active_accent)
+        } else {
+            off
+        },
     );
     if response.has_focus() {
         ui.painter().rect_stroke(
@@ -1819,6 +2060,76 @@ pub fn option_switch(
         ui.label(crate::i18n::tr(if *value { "On" } else { "Off" }));
         switch(ui, value, title)
     })
+}
+
+/// Circular swatch button for an [`AccentChoice`] preset.
+fn accent_swatch(ui: &mut Ui, preset: AccentChoice, selected: bool) -> egui::Response {
+    let label = crate::i18n::tr(preset.label_key());
+    let color = preset.resolve();
+    let (rect, response) = ui.allocate_exact_size(egui::vec2(24.0, 24.0), egui::Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::Role::Button, ui.is_enabled(), selected, label)
+    });
+    let center = rect.center();
+    let outer_radius = 10.0;
+    if selected || response.has_focus() {
+        ui.painter().circle_stroke(
+            center,
+            outer_radius + 1.5,
+            Stroke::new(2.0, ui.visuals().strong_text_color()),
+        );
+    } else if response.hovered() {
+        ui.painter().circle_stroke(
+            center,
+            outer_radius + 1.0,
+            Stroke::new(1.5, ui.visuals().weak_text_color()),
+        );
+    }
+    ui.painter()
+        .circle_filled(center, outer_radius - 1.5, color);
+    if selected {
+        ui.painter().circle_filled(center, 2.5, on_accent(color));
+    }
+    response
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
+        .on_hover_text(label)
+}
+
+/// Accent color selector option row: curated presets and a custom RGB picker.
+pub fn accent_settings(ui: &mut Ui) {
+    option(
+        ui,
+        icon::COLOR,
+        crate::i18n::tr("Accent color"),
+        crate::i18n::tr("Choose a highlight color for controls and selections"),
+        |ui| {
+            let mut current = AccentChoice::load(ui.ctx());
+            ui.horizontal_wrapped(|ui| {
+                ui.spacing_mut().item_spacing.x = 6.0;
+                for preset in AccentChoice::PRESETS {
+                    if accent_swatch(ui, preset, current == preset).clicked() {
+                        preset.apply(ui.ctx());
+                        current = preset;
+                    }
+                }
+                let active = accent(ui.ctx());
+                let mut rgb = [active.r(), active.g(), active.b()];
+                let picker = ui
+                    .color_edit_button_srgb(&mut rgb)
+                    .on_hover_text(crate::i18n::tr("Custom color"));
+                picker.widget_info(|| {
+                    egui::WidgetInfo::labeled(
+                        egui::Role::Button,
+                        ui.is_enabled(),
+                        crate::i18n::tr("Custom color"),
+                    )
+                });
+                if picker.changed() {
+                    AccentChoice::Custom(rgb).apply(ui.ctx());
+                }
+            });
+        },
+    );
 }
 
 /// A readable settings row: aligned controls on wide screens, stacked on narrow ones.
@@ -2324,5 +2635,131 @@ mod tests {
         assert_eq!(rate_ceiling(500.0), 1024.0);
         assert_eq!(rate_ceiling(1500.0), 2048.0);
         assert_eq!(rate_ceiling(1024.0 * 1024.0 * 3.0), 1024.0 * 1024.0 * 5.0);
+    }
+
+    #[test]
+    fn accent_choice_persists_and_updates_visuals_in_all_themes() {
+        let ctx = egui::Context::default();
+        apply(&ctx);
+        assert_eq!(AccentChoice::load(&ctx), AccentChoice::Default);
+        assert_eq!(accent(&ctx), ACCENT);
+
+        AccentChoice::Blue.apply(&ctx);
+        assert_eq!(AccentChoice::load(&ctx), AccentChoice::Blue);
+        assert_eq!(accent(&ctx), AccentChoice::Blue.resolve());
+        assert_eq!(
+            ctx.style_of(Theme::Dark)
+                .visuals
+                .widgets
+                .active
+                .bg_stroke
+                .color,
+            AccentChoice::Blue.resolve()
+        );
+        assert_eq!(
+            ctx.style_of(Theme::Light)
+                .visuals
+                .widgets
+                .active
+                .bg_stroke
+                .color,
+            AccentChoice::Blue.resolve()
+        );
+
+        let custom = [16, 180, 120];
+        AccentChoice::Custom(custom).apply(&ctx);
+        assert_eq!(AccentChoice::load(&ctx), AccentChoice::Custom(custom));
+        assert_eq!(accent(&ctx), Color32::from_rgb(16, 180, 120));
+
+        AppTheme::Oled.apply(&ctx);
+        assert_eq!(
+            ctx.style_of(Theme::Dark).visuals.selection.stroke.color,
+            Color32::from_rgb(16, 180, 120)
+        );
+        assert_eq!(ctx.style_of(Theme::Dark).visuals.panel_fill, Color32::BLACK);
+    }
+
+    #[test]
+    fn accent_settings_ui_switches_presets() {
+        let _language = crate::i18n::scope(crate::i18n::Language::English);
+        let mut h = egui_kittest::Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([900.0, 300.0])
+            .build_ui(|ui| {
+                accent_settings(ui);
+            });
+        h.run_steps(2);
+        h.get_by_label("Blue").click();
+        h.run_steps(2);
+        assert_eq!(AccentChoice::load(&h.ctx), AccentChoice::Blue);
+
+        h.get_by_label("Rust orange").click();
+        h.run_steps(2);
+        assert_eq!(AccentChoice::load(&h.ctx), AccentChoice::Default);
+    }
+
+    #[test]
+    fn accent_colours_meet_contrast_requirements_in_all_themes() {
+        let extremes = [
+            AccentChoice::Custom([0, 0, 0]),
+            AccentChoice::Custom([10, 15, 40]),
+            AccentChoice::Custom([255, 255, 255]),
+            AccentChoice::Custom([245, 245, 220]),
+            AccentChoice::Custom([255, 255, 0]),
+            AccentChoice::Custom([0, 255, 255]),
+            AccentChoice::Custom([0, 0, 255]),
+            AccentChoice::Custom([255, 0, 0]),
+            AccentChoice::Custom([0, 255, 0]),
+            AccentChoice::Custom([255, 0, 255]),
+            AccentChoice::Custom([128, 128, 128]),
+        ];
+        for choice in AccentChoice::PRESETS.into_iter().chain(extremes) {
+            let color = choice.resolve();
+            assert!(
+                contrast_ratio(on_accent(color), color) >= 4.5,
+                "on_accent contrast failed for {choice:?}"
+            );
+            let (resting, hover, active, fg) = primary_action_fills(color);
+            for (state, fill) in [("resting", resting), ("hover", hover), ("active", active)] {
+                assert!(
+                    contrast_ratio(fg, fill) >= 4.5,
+                    "primary_action {state} contrast failed for {choice:?}"
+                );
+            }
+            for app_theme in [AppTheme::Light, AppTheme::Dark, AppTheme::Oled] {
+                let egui_theme = if app_theme == AppTheme::Light {
+                    Theme::Light
+                } else {
+                    Theme::Dark
+                };
+                let mut h = egui_kittest::Harness::builder()
+                    .with_theme(egui_theme)
+                    .with_context_setup(move |ctx| {
+                        app_theme.apply(ctx);
+                        choice.apply(ctx);
+                    })
+                    .build_ui(move |ui| {
+                        let text = accent_text(ui);
+                        let link = ui.visuals().hyperlink_color;
+                        let surfaces = [ui.visuals().panel_fill, card_fill(ui)];
+                        for surface in surfaces {
+                            assert!(
+                                contrast_ratio(text, surface) >= 4.5,
+                                "accent_text contrast failed for {choice:?} in {app_theme:?}"
+                            );
+                            assert!(
+                                contrast_ratio(link, surface) >= 4.5,
+                                "hyperlink_color contrast failed for {choice:?} in {app_theme:?}"
+                            );
+                        }
+                        assert!(
+                            contrast_ratio(text, ui.visuals().selection.bg_fill) >= 4.5,
+                            "accent_text on selection failed for {choice:?} in {app_theme:?}"
+                        );
+                        ui.label("Contrast checked");
+                    });
+                h.run();
+            }
+        }
     }
 }

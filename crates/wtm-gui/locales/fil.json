@@ -2277,5 +2277,15 @@
   "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.": "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.",
   "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.": "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.",
   "Defender quick scan failed: {0}": "Defender quick scan failed: {0}",
-  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product."
+  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.",
+  "Rust orange": "Kahel na kalawang",
+  "Blue": "Asul",
+  "Teal": "Teal",
+  "Green": "Berde",
+  "Purple": "Lila",
+  "Rose": "Rosas",
+  "Amber": "Amber",
+  "Custom color": "Pasadyang kulay",
+  "Accent color": "Kulay ng accent",
+  "Choose a highlight color for controls and selections": "Pumili ng kulay ng highlight para sa mga kontrol at pinili"
 }

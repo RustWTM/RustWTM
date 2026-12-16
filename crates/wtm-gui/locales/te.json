@@ -2277,5 +2277,15 @@
   "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.": "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.",
   "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.": "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.",
   "Defender quick scan failed: {0}": "Defender quick scan failed: {0}",
-  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product."
+  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.",
+  "Rust orange": "రస్ట్ ఆరెంజ్",
+  "Blue": "నీలం",
+  "Teal": "టీల్",
+  "Green": "ఆకుపచ్చ",
+  "Purple": "ఊదా",
+  "Rose": "గులాబీ",
+  "Amber": "అంబర్",
+  "Custom color": "అనుకూల రంగు",
+  "Accent color": "యాక్సెంట్ రంగు",
+  "Choose a highlight color for controls and selections": "నియంత్రణలు మరియు ఎంపికల కోసం హైలైట్ రంగును ఎంచుకోండి"
 }

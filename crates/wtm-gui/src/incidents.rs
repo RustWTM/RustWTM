@@ -147,6 +147,7 @@ impl View {
                     if !points.is_empty() {
                         segments.push(points);
                     }
+                    let marker_accent = crate::theme::accent(ui.ctx());
                     let plot = egui_plot::Plot::new("recorded-incident-history")
                         .height(220.0)
                         .show_background(false)
@@ -182,7 +183,7 @@ impl View {
                                         "Selected moment",
                                         f.at.saturating_sub(start) as f64 / 1000.0,
                                     )
-                                    .color(crate::theme::ACCENT),
+                                    .color(marker_accent),
                                 );
                             }
                             plot.pointer_coordinate()

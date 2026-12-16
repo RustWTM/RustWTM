@@ -2277,5 +2277,15 @@
   "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.": "Defender 快速掃描完成：發現威脅。請查看 Windows 安全性 > 保護歷程記錄。",
   "Windows Defender is not running, so nothing was scanned. Another security product may be protecting this PC.": "Windows Defender 未在執行，本次沒有掃描任何內容。可能有其他安全軟體正在接管本機防護。",
   "Defender quick scan failed: {0}": "Defender 快速掃描失敗：{0}",
-  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender 無法執行掃描，因此沒有掃描任何內容。它可能已關閉，或由其他安全軟體接管。"
+  "Windows Defender could not run the scan, so nothing was scanned. It may be turned off or managed by another security product.": "Windows Defender 無法執行掃描，因此沒有掃描任何內容。它可能已關閉，或由其他安全軟體接管。",
+  "Rust orange": "鏽橙色",
+  "Blue": "藍色",
+  "Teal": "藍綠色",
+  "Green": "綠色",
+  "Purple": "紫色",
+  "Rose": "玫瑰紅",
+  "Amber": "琥珀色",
+  "Custom color": "自訂色彩",
+  "Accent color": "輔色",
+  "Choose a highlight color for controls and selections": "為控制項與選取項目選擇強調色彩"
 }
