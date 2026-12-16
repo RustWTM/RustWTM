@@ -299,9 +299,19 @@ impl View {
             let path = wtm_core::control::image_path(&target).map_err(|e| e.to_string())?;
             let (threat, msg) = risk::defender_scan_file(&path);
             if threat == Some(true) {
-                Err(format!("{} ({}): {msg}", target.name, path))
+                Err(format!(
+                    "{} ({}): {}",
+                    target.name,
+                    path,
+                    crate::i18n::message(&msg)
+                ))
             } else {
-                Ok(format!("{} ({}): {msg}", target.name, path))
+                Ok(format!(
+                    "{} ({}): {}",
+                    target.name,
+                    path,
+                    crate::i18n::message(&msg)
+                ))
             }
         });
     }
@@ -489,9 +499,13 @@ impl View {
             match res {
                 Ok((cats, (bytes, files, skipped))) => {
                     self.categories = cats;
-                    self.cleanup_status = Some(format!(
-                        "Freed {} · {files} files ({skipped} skipped)",
-                        format_bytes(bytes as f64)
+                    self.cleanup_status = Some(crate::i18n::format(
+                        "Freed {0} · {1} files ({2} skipped)",
+                        &[
+                            format_bytes(bytes as f64),
+                            files.to_string(),
+                            skipped.to_string(),
+                        ],
                     ));
                 }
                 Err(e) => self.cleanup_status = Some(e),
@@ -651,8 +665,8 @@ impl View {
             if let Some(status) = &self.risk_status {
                 ui.add_space(4.0);
                 match status {
-                    Ok(msg) => crate::theme::colored(ui, GOOD, msg),
-                    Err(err) => crate::theme::colored(ui, BAD, err),
+                    Ok(msg) => crate::theme::colored(ui, GOOD, crate::i18n::message(msg)),
+                    Err(err) => crate::theme::colored(ui, BAD, crate::i18n::message(err)),
                 };
             }
         });
@@ -753,20 +767,30 @@ impl View {
                                     RiskLevel::Unsigned => WARN,
                                     _ => GOOD,
                                 };
-                                pill(ui, c, f.level.label());
+                                pill(ui, c, crate::i18n::tr(f.level.label()));
                             });
                         });
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
-                                ui.strong(&f.name).on_hover_text(f.kinds_summary());
+                                ui.strong(crate::i18n::tr(&f.name)).on_hover_text(
+                                    f.kinds_summary()
+                                        .split(" · ")
+                                        .map(crate::i18n::tr)
+                                        .collect::<Vec<_>>()
+                                        .join(" · "),
+                                );
                             });
                         });
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
                                 let info = if let Some((_, msg)) = &f.defender_verdict {
-                                    format!("{} · {msg}", f.reason)
+                                    format!(
+                                        "{} · {}",
+                                        crate::i18n::message(&f.reason),
+                                        crate::i18n::message(msg)
+                                    )
                                 } else {
-                                    f.reason.clone()
+                                    crate::i18n::message(&f.reason).into_owned()
                                 };
                                 ui.add(egui::Label::new(info).truncate())
                                     .on_hover_text(&f.path);
@@ -816,7 +840,9 @@ impl View {
                             if !f.path.is_empty() {
                                 copy(ui, crate::i18n::tr("Path"), || f.path.clone());
                             }
-                            copy(ui, crate::i18n::tr("Reason"), || f.reason.clone());
+                            copy(ui, crate::i18n::tr("Reason"), || {
+                                crate::i18n::message(&f.reason).into_owned()
+                            });
                         });
                     });
                 });
@@ -833,6 +859,12 @@ impl View {
             let key = finding.key.clone();
             self.remediate.start(ui.ctx(), move || {
                 let msg = risk::remediate_finding(&finding, permanent)?;
+                // One action per part, each with its own template.
+                let msg = msg
+                    .split(", ")
+                    .map(|part| crate::i18n::message(part).into_owned())
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 Ok((key, msg))
             });
         }
@@ -928,7 +960,7 @@ impl View {
                     .categories
                     .iter()
                     .filter(|c| self.selected_cleanup.contains(c.id))
-                    .map(|c| (c.bytes, category_color(c.id), c.name))
+                    .map(|c| (c.bytes, category_color(c.id), crate::i18n::tr(c.name)))
                     .collect();
                 paint_stack_bar(ui, 10.0, &stack_parts);
             }
@@ -985,7 +1017,9 @@ impl View {
                         let mut enabled = self.selected_cleanup.contains(cat.id);
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
-                                if crate::theme::switch(ui, &mut enabled, cat.name).changed() {
+                                if crate::theme::switch(ui, &mut enabled, crate::i18n::tr(cat.name))
+                                    .changed()
+                                {
                                     if enabled {
                                         self.selected_cleanup.insert(cat.id.to_owned());
                                     } else {
@@ -997,7 +1031,8 @@ impl View {
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
                                 color_dot(ui, cat_color);
-                                ui.label(cat.name).on_hover_text(cat.description);
+                                ui.label(crate::i18n::tr(cat.name))
+                                    .on_hover_text(crate::i18n::tr(cat.description));
                             });
                         });
                         row.col(|ui| {
@@ -1325,8 +1360,8 @@ impl View {
             if let Some(status) = &self.task_status {
                 ui.add_space(4.0);
                 match status {
-                    Ok(msg) => crate::theme::colored(ui, GOOD, msg),
-                    Err(err) => crate::theme::colored(ui, BAD, err),
+                    Ok(msg) => crate::theme::colored(ui, GOOD, crate::i18n::message(msg)),
+                    Err(err) => crate::theme::colored(ui, BAD, crate::i18n::message(err)),
                 };
             }
         });
@@ -1510,8 +1545,8 @@ impl View {
                     if let Some(status) = &self.tweak_status {
                         ui.add_space(4.0);
                         match status {
-                            Ok(msg) => pill(ui, GOOD, msg),
-                            Err(err) => pill(ui, BAD, err),
+                            Ok(msg) => pill(ui, GOOD, &crate::i18n::message(msg)),
+                            Err(err) => pill(ui, BAD, &crate::i18n::message(err)),
                         }
                     }
                 });
@@ -1541,45 +1576,57 @@ impl View {
                     }
                     let applied_count = items.iter().filter(|t| t.applied).count();
                     let count_str = format!("{applied_count}/{}", items.len());
-                    crate::theme::card_with(ui, group.label(), &[(&count_str, ACCENT)], |ui| {
-                        let half = items.len().div_ceil(2);
-                        let (left, right) = items.split_at(half);
-                        ui.columns(2, |cols| {
-                            for (col_idx, chunk) in [left, right].into_iter().enumerate() {
-                                for t in chunk {
-                                    let bg = if t.applied {
-                                        ACCENT.gamma_multiply(0.10)
-                                    } else {
-                                        Color32::TRANSPARENT
-                                    };
-                                    egui::Frame::new()
-                                        .fill(bg)
-                                        .corner_radius(CornerRadius::same(6))
-                                        .inner_margin(Margin::symmetric(8, 4))
-                                        .show(&mut cols[col_idx], |ui| {
-                                            ui.horizontal(|ui| {
-                                                let mut on = t.applied;
-                                                let can_toggle = !t.applied || t.has_backup;
-                                                if ui
-                                                    .add_enabled_ui(!busy && can_toggle, |ui| {
-                                                        crate::theme::switch(ui, &mut on, &t.name)
-                                                    })
-                                                    .inner
-                                                    .changed()
-                                                {
-                                                    action = Some((t.id.clone(), on));
-                                                }
-                                                ui.add(egui::Label::new(&t.name).truncate())
-                                                    .on_hover_text(&t.description);
-                                                if t.recommended {
-                                                    crate::theme::colored(ui, GOOD, "★");
-                                                }
+                    crate::theme::card_with(
+                        ui,
+                        crate::i18n::tr(group.label()),
+                        &[(&count_str, ACCENT)],
+                        |ui| {
+                            let half = items.len().div_ceil(2);
+                            let (left, right) = items.split_at(half);
+                            ui.columns(2, |cols| {
+                                for (col_idx, chunk) in [left, right].into_iter().enumerate() {
+                                    for t in chunk {
+                                        let bg = if t.applied {
+                                            ACCENT.gamma_multiply(0.10)
+                                        } else {
+                                            Color32::TRANSPARENT
+                                        };
+                                        egui::Frame::new()
+                                            .fill(bg)
+                                            .corner_radius(CornerRadius::same(6))
+                                            .inner_margin(Margin::symmetric(8, 4))
+                                            .show(&mut cols[col_idx], |ui| {
+                                                ui.horizontal(|ui| {
+                                                    let mut on = t.applied;
+                                                    let can_toggle = !t.applied || t.has_backup;
+                                                    if ui
+                                                        .add_enabled_ui(!busy && can_toggle, |ui| {
+                                                            crate::theme::switch(
+                                                                ui,
+                                                                &mut on,
+                                                                crate::i18n::tr(&t.name),
+                                                            )
+                                                        })
+                                                        .inner
+                                                        .changed()
+                                                    {
+                                                        action = Some((t.id.clone(), on));
+                                                    }
+                                                    ui.add(
+                                                        egui::Label::new(crate::i18n::tr(&t.name))
+                                                            .truncate(),
+                                                    )
+                                                    .on_hover_text(crate::i18n::tr(&t.description));
+                                                    if t.recommended {
+                                                        crate::theme::colored(ui, GOOD, "★");
+                                                    }
+                                                });
                                             });
-                                        });
+                                    }
                                 }
-                            }
-                        });
-                    });
+                            });
+                        },
+                    );
                     ui.add_space(6.0);
                 }
             });
@@ -1736,7 +1783,7 @@ impl View {
                                             p.label().split(" (").next().unwrap_or(p.label()),
                                             format!("{a} · {b}"),
                                         ),
-                                        None => ("Automatic", "DHCP".to_owned()),
+                                        None => (crate::i18n::tr("Automatic"), "DHCP".to_owned()),
                                     };
                                     let r =
                                         ui.selectable_label(selected, RichText::new(name).strong());
@@ -1925,10 +1972,10 @@ impl View {
             crate::theme::card(ui, crate::i18n::tr("Command Output"), |ui| {
                 match res {
                     Ok(out) => {
-                        ui.monospace(out);
+                        ui.monospace(crate::i18n::message(out));
                     }
                     Err(err) => {
-                        crate::theme::colored(ui, BAD, err);
+                        crate::theme::colored(ui, BAD, crate::i18n::message(err));
                     }
                 };
             });

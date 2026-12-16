@@ -13600,5 +13600,677 @@
     "de": "Docker-Überwachung konnte nicht starten: {0}",
     "fr": "Le suivi Docker n'a pas pu démarrer : {0}",
     "es": "No se pudo iniciar la supervisión de Docker: {0}"
+  },
+  "Privacy & Telemetry": {
+    "tr": "Gizlilik ve Telemetri",
+    "de": "Datenschutz & Telemetrie",
+    "fr": "Confidentialité et télémétrie",
+    "es": "Privacidad y telemetría"
+  },
+  "Ads, Suggestions & AI": {
+    "tr": "Reklamlar, Öneriler ve Yapay Zekâ",
+    "de": "Werbung, Vorschläge & KI",
+    "fr": "Publicités, suggestions et IA",
+    "es": "Anuncios, sugerencias e IA"
+  },
+  "Appearance & Usability": {
+    "tr": "Görünüm ve Kullanılabilirlik",
+    "de": "Darstellung & Bedienung",
+    "fr": "Apparence et ergonomie",
+    "es": "Apariencia y usabilidad"
+  },
+  "Signed": {
+    "tr": "İmzalı",
+    "de": "Signiert",
+    "fr": "Signé",
+    "es": "Firmado"
+  },
+  "Scheduled task": {
+    "tr": "Zamanlanmış görev",
+    "de": "Geplante Aufgabe",
+    "fr": "Tâche planifiée",
+    "es": "Tarea programada"
+  },
+  "System setting": {
+    "tr": "Sistem ayarı",
+    "de": "Systemeinstellung",
+    "fr": "Réglage système",
+    "es": "Ajuste del sistema"
+  },
+  "Imitates a Windows system process name outside the Windows directory": {
+    "tr": "Windows klasörü dışında bir Windows sistem işleminin adını taklit ediyor",
+    "de": "Ahmt den Namen eines Windows-Systemprozesses außerhalb des Windows-Ordners nach",
+    "fr": "Imite le nom d'un processus système Windows hors du dossier Windows",
+    "es": "Imita el nombre de un proceso del sistema de Windows fuera de la carpeta de Windows"
+  },
+  "Checking signature…": {
+    "tr": "İmza denetleniyor…",
+    "de": "Signatur wird geprüft…",
+    "fr": "Vérification de la signature…",
+    "es": "Comprobando la firma…"
+  },
+  "Invalid or untrusted signature ({0})": {
+    "tr": "Geçersiz veya güvenilmeyen imza ({0})",
+    "de": "Ungültige oder nicht vertrauenswürdige Signatur ({0})",
+    "fr": "Signature invalide ou non fiable ({0})",
+    "es": "Firma no válida o no fiable ({0})"
+  },
+  "Unsigned executable running from a high-risk location": {
+    "tr": "Yüksek riskli bir konumdan çalışan imzasız program",
+    "de": "Unsigniertes Programm läuft aus einem riskanten Ordner",
+    "fr": "Exécutable non signé lancé depuis un emplacement à risque",
+    "es": "Ejecutable sin firmar que se ejecuta desde una ubicación de alto riesgo"
+  },
+  "Unsigned executable": {
+    "tr": "İmzasız program",
+    "de": "Unsigniertes Programm",
+    "fr": "Exécutable non signé",
+    "es": "Ejecutable sin firmar"
+  },
+  "Startup entry: {0}": {
+    "tr": "Başlangıç girdisi: {0}",
+    "de": "Autostart-Eintrag: {0}",
+    "fr": "Entrée de démarrage : {0}",
+    "es": "Entrada de inicio: {0}"
+  },
+  "Service ({0}): {1}": {
+    "tr": "Hizmet ({0}): {1}",
+    "de": "Dienst ({0}): {1}",
+    "fr": "Service ({0}) : {1}",
+    "es": "Servicio ({0}): {1}"
+  },
+  "Scheduled task ({0}): {1}": {
+    "tr": "Zamanlanmış görev ({0}): {1}",
+    "de": "Geplante Aufgabe ({0}): {1}",
+    "fr": "Tâche planifiée ({0}) : {1}",
+    "es": "Tarea programada ({0}): {1}"
+  },
+  "in Temp folder": {
+    "tr": "Temp klasöründe",
+    "de": "im Temp-Ordner",
+    "fr": "dans le dossier Temp",
+    "es": "en la carpeta Temp"
+  },
+  "in Downloads folder": {
+    "tr": "İndirilenler klasöründe",
+    "de": "im Download-Ordner",
+    "fr": "dans le dossier Téléchargements",
+    "es": "en la carpeta Descargas"
+  },
+  "in Public folder": {
+    "tr": "Ortak klasörde",
+    "de": "im öffentlichen Ordner",
+    "fr": "dans le dossier Public",
+    "es": "en la carpeta Acceso público"
+  },
+  "Double-extension executable {0}": {
+    "tr": "Çift uzantılı program, {0}",
+    "de": "Programm mit doppelter Endung {0}",
+    "fr": "Exécutable à double extension {0}",
+    "es": "Ejecutable con doble extensión {0}"
+  },
+  "Script file {0}": {
+    "tr": "Betik dosyası, {0}",
+    "de": "Skriptdatei {0}",
+    "fr": "Fichier de script {0}",
+    "es": "Archivo de script {0}"
+  },
+  "Unsigned executable {0}": {
+    "tr": "İmzasız program, {0}",
+    "de": "Unsigniertes Programm {0}",
+    "fr": "Exécutable non signé {0}",
+    "es": "Ejecutable sin firmar {0}"
+  },
+  "Microsoft Defender disabled via policy": {
+    "tr": "Microsoft Defender ilke ile devre dışı bırakılmış",
+    "de": "Microsoft Defender per Richtlinie deaktiviert",
+    "fr": "Microsoft Defender désactivé par une stratégie",
+    "es": "Microsoft Defender desactivado por directiva"
+  },
+  "DisableAntiSpyware policy is set to 1": {
+    "tr": "DisableAntiSpyware ilkesi 1 olarak ayarlı",
+    "de": "Richtlinie DisableAntiSpyware ist auf 1 gesetzt",
+    "fr": "La stratégie DisableAntiSpyware vaut 1",
+    "es": "La directiva DisableAntiSpyware está en 1"
+  },
+  "User Account Control (UAC) is disabled": {
+    "tr": "Kullanıcı Hesabı Denetimi (UAC) kapalı",
+    "de": "Benutzerkontensteuerung (UAC) ist deaktiviert",
+    "fr": "Le contrôle de compte d'utilisateur (UAC) est désactivé",
+    "es": "El Control de cuentas de usuario (UAC) está desactivado"
+  },
+  "EnableLUA is set to 0": {
+    "tr": "EnableLUA 0 olarak ayarlı",
+    "de": "EnableLUA ist auf 0 gesetzt",
+    "fr": "EnableLUA vaut 0",
+    "es": "EnableLUA está en 0"
+  },
+  "Defender: clean": {
+    "tr": "Defender: temiz",
+    "de": "Defender: sauber",
+    "fr": "Defender : sain",
+    "es": "Defender: limpio"
+  },
+  "Defender: {0}": {
+    "tr": "Defender: {0}",
+    "de": "Defender: {0}",
+    "fr": "Defender : {0}",
+    "es": "Defender: {0}"
+  },
+  "Threat detected": {
+    "tr": "Tehdit algılandı",
+    "de": "Bedrohung erkannt",
+    "fr": "Menace détectée",
+    "es": "Amenaza detectada"
+  },
+  "Defender could not scan this file (it may be disabled or managed by another AV)": {
+    "tr": "Defender bu dosyayı tarayamadı (kapalı olabilir veya başka bir antivirüs tarafından yönetiliyor olabilir)",
+    "de": "Defender konnte diese Datei nicht prüfen (er ist evtl. deaktiviert oder wird von einem anderen Virenschutz verwaltet)",
+    "fr": "Defender n'a pas pu analyser ce fichier (il est peut-être désactivé ou géré par un autre antivirus)",
+    "es": "Defender no pudo analizar este archivo (puede estar desactivado o gestionado por otro antivirus)"
+  },
+  "Microsoft Defender (MpCmdRun.exe) not found": {
+    "tr": "Microsoft Defender (MpCmdRun.exe) bulunamadı",
+    "de": "Microsoft Defender (MpCmdRun.exe) nicht gefunden",
+    "fr": "Microsoft Defender (MpCmdRun.exe) introuvable",
+    "es": "No se encontró Microsoft Defender (MpCmdRun.exe)"
+  },
+  "Could not launch Microsoft Defender": {
+    "tr": "Microsoft Defender başlatılamadı",
+    "de": "Microsoft Defender konnte nicht gestartet werden",
+    "fr": "Impossible de lancer Microsoft Defender",
+    "es": "No se pudo iniciar Microsoft Defender"
+  },
+  "Microsoft Defender not found": {
+    "tr": "Microsoft Defender bulunamadı",
+    "de": "Microsoft Defender nicht gefunden",
+    "fr": "Microsoft Defender introuvable",
+    "es": "No se encontró Microsoft Defender"
+  },
+  "Could not launch Defender: {0}": {
+    "tr": "Defender başlatılamadı: {0}",
+    "de": "Defender konnte nicht gestartet werden: {0}",
+    "fr": "Impossible de lancer Defender : {0}",
+    "es": "No se pudo iniciar Defender: {0}"
+  },
+  "Defender quick scan finished: no threats found.": {
+    "tr": "Defender hızlı taraması bitti: tehdit bulunamadı.",
+    "de": "Defender-Schnellprüfung beendet: keine Bedrohungen gefunden.",
+    "fr": "Analyse rapide Defender terminée : aucune menace trouvée.",
+    "es": "Análisis rápido de Defender terminado: no se encontraron amenazas."
+  },
+  "Defender quick scan finished: THREAT FOUND. Check Windows Security > Protection history.": {
+    "tr": "Defender hızlı taraması bitti: TEHDİT BULUNDU. Windows Güvenliği > Koruma geçmişi'ne bakın.",
+    "de": "Defender-Schnellprüfung beendet: BEDROHUNG GEFUNDEN. Siehe Windows-Sicherheit > Schutzverlauf.",
+    "fr": "Analyse rapide Defender terminée : MENACE TROUVÉE. Voir Sécurité Windows > Historique de protection.",
+    "es": "Análisis rápido de Defender terminado: AMENAZA ENCONTRADA. Revisa Seguridad de Windows > Historial de protección."
+  },
+  "Defender quick scan could not complete.": {
+    "tr": "Defender hızlı taraması tamamlanamadı.",
+    "de": "Defender-Schnellprüfung konnte nicht abgeschlossen werden.",
+    "fr": "L'analyse rapide Defender n'a pas pu aboutir.",
+    "es": "El análisis rápido de Defender no pudo completarse."
+  },
+  "startup entry disabled": {
+    "tr": "başlangıç girdisi devre dışı bırakıldı",
+    "de": "Autostart-Eintrag deaktiviert",
+    "fr": "entrée de démarrage désactivée",
+    "es": "entrada de inicio desactivada"
+  },
+  "service '{0}' disabled": {
+    "tr": "'{0}' hizmeti devre dışı bırakıldı",
+    "de": "Dienst '{0}' deaktiviert",
+    "fr": "service « {0} » désactivé",
+    "es": "servicio '{0}' desactivado"
+  },
+  "task '{0}' disabled": {
+    "tr": "'{0}' görevi devre dışı bırakıldı",
+    "de": "Aufgabe '{0}' deaktiviert",
+    "fr": "tâche « {0} » désactivée",
+    "es": "tarea '{0}' desactivada"
+  },
+  "terminated {0} process(es)": {
+    "tr": "{0} işlem sonlandırıldı",
+    "de": "{0} Prozess(e) beendet",
+    "fr": "{0} processus arrêté(s)",
+    "es": "{0} proceso(s) finalizado(s)"
+  },
+  "Could not delete file: {0}": {
+    "tr": "Dosya silinemedi: {0}",
+    "de": "Datei konnte nicht gelöscht werden: {0}",
+    "fr": "Impossible de supprimer le fichier : {0}",
+    "es": "No se pudo eliminar el archivo: {0}"
+  },
+  "file permanently deleted": {
+    "tr": "dosya kalıcı olarak silindi",
+    "de": "Datei endgültig gelöscht",
+    "fr": "fichier supprimé définitivement",
+    "es": "archivo eliminado definitivamente"
+  },
+  "quarantined to {0}": {
+    "tr": "{0} konumunda karantinaya alındı",
+    "de": "in Quarantäne verschoben nach {0}",
+    "fr": "mis en quarantaine dans {0}",
+    "es": "puesto en cuarentena en {0}"
+  },
+  "No automated remediation could be performed (elevation may be required)": {
+    "tr": "Otomatik düzeltme yapılamadı (yönetici yetkisi gerekebilir)",
+    "de": "Keine automatische Behebung möglich (evtl. sind Administratorrechte nötig)",
+    "fr": "Aucune correction automatique possible (les droits administrateur sont peut-être nécessaires)",
+    "es": "No se pudo aplicar ninguna corrección automática (puede requerir permisos de administrador)"
+  },
+  "Quarantine copy failed: {0}": {
+    "tr": "Karantina kopyası başarısız: {0}",
+    "de": "Kopie in die Quarantäne fehlgeschlagen: {0}",
+    "fr": "Échec de la copie en quarantaine : {0}",
+    "es": "Falló la copia a cuarentena: {0}"
+  },
+  "Quarantine remove failed: {0}": {
+    "tr": "Karantina sonrası silme başarısız: {0}",
+    "de": "Entfernen nach der Quarantäne fehlgeschlagen: {0}",
+    "fr": "Échec de la suppression après quarantaine : {0}",
+    "es": "Falló la eliminación tras la cuarentena: {0}"
+  },
+  "{0} completed successfully.": {
+    "tr": "{0} başarıyla tamamlandı.",
+    "de": "{0} erfolgreich abgeschlossen.",
+    "fr": "{0} s'est terminé avec succès.",
+    "es": "{0} se completó correctamente."
+  },
+  "{0} exited with code {1} (administrator rights may be required).": {
+    "tr": "{0}, {1} koduyla çıktı (yönetici yetkisi gerekebilir).",
+    "de": "{0} wurde mit Code {1} beendet (evtl. sind Administratorrechte nötig).",
+    "fr": "{0} s'est arrêté avec le code {1} (les droits administrateur sont peut-être nécessaires).",
+    "es": "{0} terminó con el código {1} (puede requerir permisos de administrador)."
+  },
+  "DNS updated to {0}.": {
+    "tr": "DNS {0} olarak güncellendi.",
+    "de": "DNS auf {0} umgestellt.",
+    "fr": "DNS changé pour {0}.",
+    "es": "DNS cambiado a {0}."
+  },
+  "System restore point 'RustWTM Restore Point' created.": {
+    "tr": "'RustWTM Restore Point' sistem geri yükleme noktası oluşturuldu.",
+    "de": "Systemwiederherstellungspunkt 'RustWTM Restore Point' erstellt.",
+    "fr": "Point de restauration système « RustWTM Restore Point » créé.",
+    "es": "Punto de restauración del sistema 'RustWTM Restore Point' creado."
+  },
+  "Automatic (DHCP)": {
+    "tr": "Otomatik (DHCP)",
+    "de": "Automatisch (DHCP)",
+    "fr": "Automatique (DHCP)",
+    "es": "Automático (DHCP)"
+  },
+  "Could not query scheduled tasks": {
+    "tr": "Zamanlanmış görevler sorgulanamadı",
+    "de": "Geplante Aufgaben konnten nicht abgefragt werden",
+    "fr": "Impossible de lire les tâches planifiées",
+    "es": "No se pudieron consultar las tareas programadas"
+  },
+  "Invalid scheduled task path": {
+    "tr": "Geçersiz zamanlanmış görev yolu",
+    "de": "Ungültiger Pfad der geplanten Aufgabe",
+    "fr": "Chemin de tâche planifiée invalide",
+    "es": "Ruta de tarea programada no válida"
+  },
+  "Failed to update task '{0}' (administrator rights may be required)": {
+    "tr": "'{0}' görevi güncellenemedi (yönetici yetkisi gerekebilir)",
+    "de": "Aufgabe '{0}' konnte nicht geändert werden (evtl. sind Administratorrechte nötig)",
+    "fr": "Impossible de modifier la tâche « {0} » (les droits administrateur sont peut-être nécessaires)",
+    "es": "No se pudo actualizar la tarea '{0}' (puede requerir permisos de administrador)"
+  },
+  "Unknown tweak: {0}": {
+    "tr": "Bilinmeyen ayar: {0}",
+    "de": "Unbekannte Optimierung: {0}",
+    "fr": "Réglage inconnu : {0}",
+    "es": "Ajuste desconocido: {0}"
+  },
+  "No saved backup exists for this tweak": {
+    "tr": "Bu ayar için kayıtlı yedek yok",
+    "de": "Für diese Optimierung gibt es keine Sicherung",
+    "fr": "Aucune sauvegarde n'existe pour ce réglage",
+    "es": "No hay copia de seguridad guardada para este ajuste"
+  },
+  "Freed {0} · {1} files ({2} skipped)": {
+    "tr": "{0} boşaltıldı · {1} dosya ({2} atlandı)",
+    "de": "{0} freigegeben · {1} Dateien ({2} übersprungen)",
+    "fr": "{0} libérés · {1} fichiers ({2} ignorés)",
+    "es": "{0} liberados · {1} archivos ({2} omitidos)"
+  },
+  "Minimize Windows diagnostic telemetry": {
+    "tr": "Windows tanılama telemetrisini en aza indir",
+    "de": "Windows-Diagnosetelemetrie minimieren",
+    "fr": "Réduire la télémétrie de diagnostic de Windows",
+    "es": "Minimizar la telemetría de diagnóstico de Windows"
+  },
+  "Sets Windows diagnostic data collection to the lowest level supported by your edition.": {
+    "tr": "Windows tanılama verisi toplamayı sürümünüzün desteklediği en düşük düzeye ayarlar.",
+    "de": "Stellt die Erfassung von Diagnosedaten auf die niedrigste Stufe, die Ihre Windows-Edition erlaubt.",
+    "fr": "Règle la collecte des données de diagnostic au niveau le plus bas permis par votre édition de Windows.",
+    "es": "Ajusta la recopilación de datos de diagnóstico al nivel más bajo que admite tu edición de Windows."
+  },
+  "Disable Windows advertising ID": {
+    "tr": "Windows reklam kimliğini kapat",
+    "de": "Windows-Werbe-ID deaktivieren",
+    "fr": "Désactiver l'identifiant publicitaire de Windows",
+    "es": "Desactivar el identificador de publicidad de Windows"
+  },
+  "Prevents apps from using your advertising ID for cross-app tracking.": {
+    "tr": "Uygulamaların sizi uygulamalar arasında izlemek için reklam kimliğinizi kullanmasını engeller.",
+    "de": "Verhindert, dass Apps Ihre Werbe-ID zur App-übergreifenden Verfolgung nutzen.",
+    "fr": "Empêche les applications d'utiliser votre identifiant publicitaire pour vous suivre d'une application à l'autre.",
+    "es": "Impide que las aplicaciones usen tu identificador de publicidad para rastrearte entre aplicaciones."
+  },
+  "Disable tailored diagnostic experiences": {
+    "tr": "Kişiselleştirilmiş tanılama deneyimlerini kapat",
+    "de": "Maßgeschneiderte Diagnoseerlebnisse deaktivieren",
+    "fr": "Désactiver les expériences personnalisées basées sur le diagnostic",
+    "es": "Desactivar las experiencias personalizadas con datos de diagnóstico"
+  },
+  "Stops Windows from using diagnostic data for personalized tips and ads.": {
+    "tr": "Windows'un tanılama verilerini kişiselleştirilmiş ipuçları ve reklamlar için kullanmasını durdurur.",
+    "de": "Verhindert, dass Windows Diagnosedaten für persönliche Tipps und Werbung nutzt.",
+    "fr": "Empêche Windows d'utiliser les données de diagnostic pour des conseils et publicités personnalisés.",
+    "es": "Evita que Windows use los datos de diagnóstico para consejos y anuncios personalizados."
+  },
+  "Disable Activity History & Timeline upload": {
+    "tr": "Etkinlik Geçmişi ve Zaman Çizelgesi yüklemesini kapat",
+    "de": "Aktivitätsverlauf & Zeitachsen-Upload deaktivieren",
+    "fr": "Désactiver l'historique d'activité et l'envoi de la chronologie",
+    "es": "Desactivar el historial de actividad y la subida de la escala de tiempo"
+  },
+  "Stops Windows from collecting and syncing local activity history.": {
+    "tr": "Windows'un yerel etkinlik geçmişini toplamasını ve eşitlemesini durdurur.",
+    "de": "Verhindert, dass Windows den lokalen Aktivitätsverlauf sammelt und synchronisiert.",
+    "fr": "Empêche Windows de collecter et de synchroniser l'historique d'activité local.",
+    "es": "Evita que Windows recopile y sincronice el historial de actividad local."
+  },
+  "Disable Customer Experience Improvement tasks": {
+    "tr": "Müşteri Deneyimini Geliştirme görevlerini kapat",
+    "de": "Aufgaben des Programms zur Verbesserung der Benutzerfreundlichkeit deaktivieren",
+    "fr": "Désactiver les tâches du programme d'amélioration de l'expérience utilisateur",
+    "es": "Desactivar las tareas del Programa de mejora de la experiencia del cliente"
+  },
+  "Disables Microsoft Compatibility Appraiser and CEIP background scheduled tasks.": {
+    "tr": "Microsoft Compatibility Appraiser ve CEIP arka plan zamanlanmış görevlerini kapatır.",
+    "de": "Deaktiviert den Microsoft Compatibility Appraiser und die geplanten CEIP-Hintergrundaufgaben.",
+    "fr": "Désactive Microsoft Compatibility Appraiser et les tâches planifiées CEIP en arrière-plan.",
+    "es": "Desactiva Microsoft Compatibility Appraiser y las tareas programadas en segundo plano de CEIP."
+  },
+  "Disable Start menu & Settings suggestions": {
+    "tr": "Başlat menüsü ve Ayarlar önerilerini kapat",
+    "de": "Vorschläge in Startmenü & Einstellungen deaktivieren",
+    "fr": "Désactiver les suggestions du menu Démarrer et des Paramètres",
+    "es": "Desactivar las sugerencias del menú Inicio y de Configuración"
+  },
+  "Turns off suggested apps, silent Store installs, and tips in Start and Settings.": {
+    "tr": "Başlat ve Ayarlar'daki önerilen uygulamaları, sessiz Store kurulumlarını ve ipuçlarını kapatır.",
+    "de": "Schaltet vorgeschlagene Apps, stille Store-Installationen und Tipps in Start und Einstellungen ab.",
+    "fr": "Désactive les applications suggérées, les installations silencieuses du Store et les conseils dans Démarrer et Paramètres.",
+    "es": "Desactiva las aplicaciones sugeridas, las instalaciones silenciosas de Store y los consejos en Inicio y Configuración."
+  },
+  "Disable lock screen tips & Spotlight overlays": {
+    "tr": "Kilit ekranı ipuçlarını ve Spotlight katmanlarını kapat",
+    "de": "Tipps & Spotlight-Einblendungen auf dem Sperrbildschirm deaktivieren",
+    "fr": "Désactiver les astuces et incrustations Spotlight de l'écran de verrouillage",
+    "es": "Desactivar consejos y superposiciones de Spotlight en la pantalla de bloqueo"
+  },
+  "Removes fun facts, tips, and promotional overlays on the lock screen.": {
+    "tr": "Kilit ekranındaki ilginç bilgileri, ipuçlarını ve tanıtım katmanlarını kaldırır.",
+    "de": "Entfernt Fakten, Tipps und Werbeeinblendungen auf dem Sperrbildschirm.",
+    "fr": "Retire les anecdotes, astuces et incrustations promotionnelles de l'écran de verrouillage.",
+    "es": "Quita datos curiosos, consejos y superposiciones promocionales de la pantalla de bloqueo."
+  },
+  "Disable Bing web results in Start Search": {
+    "tr": "Başlat aramasında Bing web sonuçlarını kapat",
+    "de": "Bing-Webergebnisse in der Startsuche deaktivieren",
+    "fr": "Désactiver les résultats web Bing dans la recherche du menu Démarrer",
+    "es": "Desactivar los resultados web de Bing en la búsqueda de Inicio"
+  },
+  "Keeps Start menu search local without sending queries to Bing.": {
+    "tr": "Başlat menüsü aramasını yerel tutar, sorguları Bing'e göndermez.",
+    "de": "Hält die Suche im Startmenü lokal, ohne Anfragen an Bing zu senden.",
+    "fr": "Garde la recherche du menu Démarrer en local, sans envoyer les requêtes à Bing.",
+    "es": "Mantiene la búsqueda del menú Inicio en local sin enviar consultas a Bing."
+  },
+  "Disable Windows Copilot": {
+    "tr": "Windows Copilot'u kapat",
+    "de": "Windows Copilot deaktivieren",
+    "fr": "Désactiver Windows Copilot",
+    "es": "Desactivar Windows Copilot"
+  },
+  "Turns off the Windows Copilot policy and hides the Copilot button.": {
+    "tr": "Windows Copilot ilkesini kapatır ve Copilot düğmesini gizler.",
+    "de": "Schaltet die Windows-Copilot-Richtlinie ab und blendet die Copilot-Schaltfläche aus.",
+    "fr": "Désactive la stratégie Windows Copilot et masque le bouton Copilot.",
+    "es": "Desactiva la directiva de Windows Copilot y oculta el botón de Copilot."
+  },
+  "Disable Windows Recall snapshots": {
+    "tr": "Windows Recall anlık görüntülerini kapat",
+    "de": "Windows-Recall-Schnappschüsse deaktivieren",
+    "fr": "Désactiver les captures de Windows Recall",
+    "es": "Desactivar las instantáneas de Windows Recall"
+  },
+  "Prevents Windows 11 Recall from capturing screen snapshots.": {
+    "tr": "Windows 11 Recall'un ekran görüntüsü almasını engeller.",
+    "de": "Verhindert, dass Windows 11 Recall Bildschirmschnappschüsse aufnimmt.",
+    "fr": "Empêche Windows 11 Recall de capturer des images de l'écran.",
+    "es": "Impide que Windows 11 Recall capture instantáneas de la pantalla."
+  },
+  "Hide Taskbar Widgets & News": {
+    "tr": "Görev çubuğu Pencere Öğelerini ve Haberleri gizle",
+    "de": "Widgets & Neuigkeiten in der Taskleiste ausblenden",
+    "fr": "Masquer les widgets et actualités de la barre des tâches",
+    "es": "Ocultar los widgets y noticias de la barra de tareas"
+  },
+  "Hides the Windows 11 Widgets button and disables News and Interests feed.": {
+    "tr": "Windows 11 Pencere Öğeleri düğmesini gizler ve Haberler ve İlgi Alanları akışını kapatır.",
+    "de": "Blendet die Widgets-Schaltfläche von Windows 11 aus und deaktiviert den Feed Neuigkeiten und interessante Themen.",
+    "fr": "Masque le bouton Widgets de Windows 11 et désactive le flux Actualités et centres d'intérêt.",
+    "es": "Oculta el botón Widgets de Windows 11 y desactiva el feed Noticias e intereses."
+  },
+  "Remove startup app launch delay": {
+    "tr": "Başlangıç uygulamalarının açılış gecikmesini kaldır",
+    "de": "Startverzögerung für Autostart-Apps entfernen",
+    "fr": "Supprimer le délai de lancement des applications au démarrage",
+    "es": "Quitar el retraso de inicio de las aplicaciones de arranque"
+  },
+  "Sets StartupDelayInMSec to 0 so desktop startup items launch immediately.": {
+    "tr": "Masaüstü başlangıç öğeleri hemen açılsın diye StartupDelayInMSec değerini 0 yapar.",
+    "de": "Setzt StartupDelayInMSec auf 0, damit Autostart-Elemente sofort starten.",
+    "fr": "Met StartupDelayInMSec à 0 pour que les éléments de démarrage se lancent tout de suite.",
+    "es": "Pone StartupDelayInMSec en 0 para que los elementos de inicio se abran al momento."
+  },
+  "Speed up menu open animation": {
+    "tr": "Menü açılış animasyonunu hızlandır",
+    "de": "Menüanimation beschleunigen",
+    "fr": "Accélérer l'ouverture des menus",
+    "es": "Acelerar la animación de apertura de menús"
+  },
+  "Reduces MenuShowDelay from 400 ms to 20 ms for snappier classic menus.": {
+    "tr": "Klasik menüler daha hızlı açılsın diye MenuShowDelay'i 400 ms'den 20 ms'ye düşürür.",
+    "de": "Senkt MenuShowDelay von 400 ms auf 20 ms für flinkere klassische Menüs.",
+    "fr": "Réduit MenuShowDelay de 400 ms à 20 ms pour des menus classiques plus vifs.",
+    "es": "Reduce MenuShowDelay de 400 ms a 20 ms para que los menús clásicos respondan antes."
+  },
+  "Disable UWP background app execution": {
+    "tr": "UWP uygulamalarının arka planda çalışmasını kapat",
+    "de": "Hintergrundausführung von UWP-Apps deaktivieren",
+    "fr": "Désactiver l'exécution en arrière-plan des applications UWP",
+    "es": "Desactivar la ejecución en segundo plano de las aplicaciones UWP"
+  },
+  "Stops Microsoft Store apps from running background tasks when closed.": {
+    "tr": "Microsoft Store uygulamalarının kapalıyken arka plan görevleri çalıştırmasını durdurur.",
+    "de": "Verhindert, dass Microsoft-Store-Apps nach dem Schließen Hintergrundaufgaben ausführen.",
+    "fr": "Empêche les applications du Microsoft Store d'exécuter des tâches en arrière-plan une fois fermées.",
+    "es": "Evita que las aplicaciones de Microsoft Store ejecuten tareas en segundo plano cuando están cerradas."
+  },
+  "Disable background Game DVR recording": {
+    "tr": "Arka planda Game DVR kaydını kapat",
+    "de": "Game-DVR-Aufnahme im Hintergrund deaktivieren",
+    "fr": "Désactiver l'enregistrement Game DVR en arrière-plan",
+    "es": "Desactivar la grabación de Game DVR en segundo plano"
+  },
+  "Turns off background screen recording by Xbox Game Bar.": {
+    "tr": "Xbox Game Bar'ın arka planda ekran kaydını kapatır.",
+    "de": "Schaltet die Bildschirmaufnahme der Xbox Game Bar im Hintergrund ab.",
+    "fr": "Coupe l'enregistrement de l'écran en arrière-plan par la Xbox Game Bar.",
+    "es": "Desactiva la grabación de pantalla en segundo plano de Xbox Game Bar."
+  },
+  "Use classic Windows 10 right-click menu": {
+    "tr": "Klasik Windows 10 sağ tık menüsünü kullan",
+    "de": "Klassisches Windows-10-Kontextmenü verwenden",
+    "fr": "Utiliser le menu clic droit classique de Windows 10",
+    "es": "Usar el menú contextual clásico de Windows 10"
+  },
+  "Restores the full Explorer context menu without needing 'Show more options'.": {
+    "tr": "'Daha fazla seçenek göster'e gerek kalmadan tam Gezgin bağlam menüsünü geri getirir.",
+    "de": "Stellt das vollständige Explorer-Kontextmenü wieder her, ohne 'Weitere Optionen anzeigen'.",
+    "fr": "Rétablit le menu contextuel complet de l'Explorateur, sans passer par « Afficher plus d'options ».",
+    "es": "Recupera el menú contextual completo del Explorador sin pasar por 'Mostrar más opciones'."
+  },
+  "Show file name extensions in Explorer": {
+    "tr": "Gezgin'de dosya uzantılarını göster",
+    "de": "Dateiendungen im Explorer anzeigen",
+    "fr": "Afficher les extensions de fichiers dans l'Explorateur",
+    "es": "Mostrar las extensiones de archivo en el Explorador"
+  },
+  "Displays full file extensions (helps spot double-extension executables).": {
+    "tr": "Dosya uzantılarını tam gösterir (çift uzantılı programları fark etmeye yardım eder).",
+    "de": "Zeigt vollständige Dateiendungen (hilft, Programme mit doppelter Endung zu erkennen).",
+    "fr": "Affiche les extensions complètes (aide à repérer les exécutables à double extension).",
+    "es": "Muestra las extensiones completas (ayuda a detectar ejecutables con doble extensión)."
+  },
+  "Align Windows 11 taskbar to the left": {
+    "tr": "Windows 11 görev çubuğunu sola hizala",
+    "de": "Windows-11-Taskleiste links ausrichten",
+    "fr": "Aligner la barre des tâches de Windows 11 à gauche",
+    "es": "Alinear la barra de tareas de Windows 11 a la izquierda"
+  },
+  "Moves the Start button and taskbar icons to the left side.": {
+    "tr": "Başlat düğmesini ve görev çubuğu simgelerini sola taşır.",
+    "de": "Verschiebt die Start-Schaltfläche und die Taskleistensymbole nach links.",
+    "fr": "Place le bouton Démarrer et les icônes de la barre des tâches à gauche.",
+    "es": "Mueve el botón Inicio y los iconos de la barra de tareas a la izquierda."
+  },
+  "Enable 'End task' on taskbar right-click": {
+    "tr": "Görev çubuğu sağ tıkında 'Görevi sonlandır'ı etkinleştir",
+    "de": "'Task beenden' im Taskleisten-Kontextmenü aktivieren",
+    "fr": "Activer « Fin de tâche » dans le clic droit de la barre des tâches",
+    "es": "Activar 'Finalizar tarea' al hacer clic derecho en la barra de tareas"
+  },
+  "Adds an End task option directly to the taskbar app context menu.": {
+    "tr": "Görev çubuğundaki uygulama menüsüne doğrudan Görevi sonlandır seçeneği ekler.",
+    "de": "Fügt dem Kontextmenü der Taskleisten-Apps direkt die Option Task beenden hinzu.",
+    "fr": "Ajoute l'option Fin de tâche directement au menu des applications de la barre des tâches.",
+    "es": "Añade la opción Finalizar tarea directamente al menú de las aplicaciones de la barra de tareas."
+  },
+  "Stop Edge from running in the background": {
+    "tr": "Edge'in arka planda çalışmasını durdur",
+    "de": "Edge nicht im Hintergrund laufen lassen",
+    "fr": "Empêcher Edge de tourner en arrière-plan",
+    "es": "Impedir que Edge se ejecute en segundo plano"
+  },
+  "Disables Edge Startup Boost and background mode when all windows are closed.": {
+    "tr": "Tüm pencereler kapalıyken Edge Başlangıç Hızlandırma'yı ve arka plan modunu kapatır.",
+    "de": "Deaktiviert Edge-Startbeschleunigung und Hintergrundmodus, wenn alle Fenster geschlossen sind.",
+    "fr": "Désactive le boost de démarrage d'Edge et son mode arrière-plan quand toutes les fenêtres sont fermées.",
+    "es": "Desactiva el aumento de inicio de Edge y el modo en segundo plano cuando se cierran todas las ventanas."
+  },
+  "Disable Edge shopping, sidebar & telemetry": {
+    "tr": "Edge alışveriş, kenar çubuğu ve telemetrisini kapat",
+    "de": "Edge-Shopping, Seitenleiste & Telemetrie deaktivieren",
+    "fr": "Désactiver les achats, la barre latérale et la télémétrie d'Edge",
+    "es": "Desactivar las compras, la barra lateral y la telemetría de Edge"
+  },
+  "Turns off Edge shopping assistant, sidebar hubs, and diagnostic reporting.": {
+    "tr": "Edge alışveriş yardımcısını, kenar çubuğu merkezlerini ve tanılama raporlamasını kapatır.",
+    "de": "Schaltet den Edge-Shopping-Assistenten, die Seitenleisten-Hubs und die Diagnoseberichte ab.",
+    "fr": "Coupe l'assistant d'achat d'Edge, les volets de la barre latérale et l'envoi de diagnostics.",
+    "es": "Desactiva el asistente de compras de Edge, los paneles de la barra lateral y el envío de diagnósticos."
+  },
+  "Temporary files & crash dumps": {
+    "tr": "Geçici dosyalar ve çökme dökümleri",
+    "de": "Temporäre Dateien & Absturzabbilder",
+    "fr": "Fichiers temporaires et rapports de plantage",
+    "es": "Archivos temporales y volcados de errores"
+  },
+  "User and Windows Temp folders plus local crash dumps older than 24 hours.": {
+    "tr": "Kullanıcı ve Windows Temp klasörleri ile 24 saatten eski yerel çökme dökümleri.",
+    "de": "Temp-Ordner von Benutzer und Windows sowie lokale Absturzabbilder, die älter als 24 Stunden sind.",
+    "fr": "Dossiers Temp de l'utilisateur et de Windows, et rapports de plantage locaux de plus de 24 heures.",
+    "es": "Carpetas Temp del usuario y de Windows, y volcados de errores locales de más de 24 horas."
+  },
+  "Windows maintenance logs": {
+    "tr": "Windows bakım günlükleri",
+    "de": "Windows-Wartungsprotokolle",
+    "fr": "Journaux de maintenance de Windows",
+    "es": "Registros de mantenimiento de Windows"
+  },
+  "CBS, DISM and Windows Update servicing logs older than 24 hours.": {
+    "tr": "24 saatten eski CBS, DISM ve Windows Update bakım günlükleri.",
+    "de": "Wartungsprotokolle von CBS, DISM und Windows Update, die älter als 24 Stunden sind.",
+    "fr": "Journaux de maintenance CBS, DISM et Windows Update de plus de 24 heures.",
+    "es": "Registros de mantenimiento de CBS, DISM y Windows Update de más de 24 horas."
+  },
+  "Graphics shader caches": {
+    "tr": "Grafik gölgelendirici önbellekleri",
+    "de": "Grafik-Shader-Caches",
+    "fr": "Caches de shaders graphiques",
+    "es": "Cachés de sombreadores gráficos"
+  },
+  "DirectX and NVIDIA compiled shader caches (rebuilt automatically when needed).": {
+    "tr": "DirectX ve NVIDIA derlenmiş gölgelendirici önbellekleri (gerektiğinde kendiliğinden yeniden oluşur).",
+    "de": "Kompilierte Shader-Caches von DirectX und NVIDIA (werden bei Bedarf automatisch neu erstellt).",
+    "fr": "Caches de shaders compilés DirectX et NVIDIA (reconstruits automatiquement au besoin).",
+    "es": "Cachés de sombreadores compilados de DirectX y NVIDIA (se regeneran solos cuando hace falta)."
+  },
+  "Thumbnail & icon cache": {
+    "tr": "Küçük resim ve simge önbelleği",
+    "de": "Miniatur- & Symbolcache",
+    "fr": "Cache des miniatures et des icônes",
+    "es": "Caché de miniaturas e iconos"
+  },
+  "Explorer thumbnail and icon database files. Files currently in use are skipped.": {
+    "tr": "Gezgin küçük resim ve simge veritabanı dosyaları. Kullanımdaki dosyalar atlanır.",
+    "de": "Miniatur- und Symboldatenbanken des Explorers. Gerade verwendete Dateien werden übersprungen.",
+    "fr": "Bases de miniatures et d'icônes de l'Explorateur. Les fichiers en cours d'utilisation sont ignorés.",
+    "es": "Bases de datos de miniaturas e iconos del Explorador. Se omiten los archivos en uso."
+  },
+  "Browser caches": {
+    "tr": "Tarayıcı önbellekleri",
+    "de": "Browser-Caches",
+    "fr": "Caches des navigateurs",
+    "es": "Cachés del navegador"
+  },
+  "Chrome, Edge, Brave, Vivaldi and Firefox caches. History, passwords and sessions are kept.": {
+    "tr": "Chrome, Edge, Brave, Vivaldi ve Firefox önbellekleri. Geçmiş, parolalar ve oturumlar korunur.",
+    "de": "Caches von Chrome, Edge, Brave, Vivaldi und Firefox. Verlauf, Passwörter und Sitzungen bleiben erhalten.",
+    "fr": "Caches de Chrome, Edge, Brave, Vivaldi et Firefox. L'historique, les mots de passe et les sessions sont conservés.",
+    "es": "Cachés de Chrome, Edge, Brave, Vivaldi y Firefox. Se conservan el historial, las contraseñas y las sesiones."
+  },
+  "Developer package caches": {
+    "tr": "Geliştirici paket önbellekleri",
+    "de": "Entwickler-Paketcaches",
+    "fr": "Caches de paquets de développement",
+    "es": "Cachés de paquetes de desarrollo"
+  },
+  "npm, pip, NuGet, Yarn and Go build caches. Next build will re-download needed packages.": {
+    "tr": "npm, pip, NuGet, Yarn ve Go derleme önbellekleri. Sonraki derleme gereken paketleri yeniden indirir.",
+    "de": "Caches von npm, pip, NuGet, Yarn und Go. Der nächste Build lädt benötigte Pakete erneut herunter.",
+    "fr": "Caches de npm, pip, NuGet, Yarn et Go. La prochaine compilation retéléchargera les paquets nécessaires.",
+    "es": "Cachés de npm, pip, NuGet, Yarn y Go. La próxima compilación volverá a descargar los paquetes necesarios."
+  },
+  "Recycle Bin": {
+    "tr": "Geri Dönüşüm Kutusu",
+    "de": "Papierkorb",
+    "fr": "Corbeille",
+    "es": "Papelera de reciclaje"
+  },
+  "Permanently removes items currently in the Windows Recycle Bin.": {
+    "tr": "Windows Geri Dönüşüm Kutusu'ndaki öğeleri kalıcı olarak siler.",
+    "de": "Löscht die Elemente im Windows-Papierkorb endgültig.",
+    "fr": "Supprime définitivement les éléments de la Corbeille de Windows.",
+    "es": "Elimina definitivamente los elementos de la Papelera de reciclaje de Windows."
   }
 }
