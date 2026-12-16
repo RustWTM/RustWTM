@@ -132,8 +132,6 @@ pub const SUBTABS: [&str; 6] = [
     "Windows Tweaks",
     "Repair & Network",
 ];
-/// The RAM Cleaner's index in [`SUBTABS`].
-pub const RAM_CLEANER: usize = 2;
 
 pub struct View {
     subtab: usize,

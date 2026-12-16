@@ -1,6 +1,6 @@
 //! Which Overview cards show and in what order, and the editor that arranges
-//! them. Warnings (the verdict, programs not responding, swarms, the rescue
-//! core and game mode) are not cards: they always show.
+//! them. Warnings (programs not responding, swarms, the rescue core and game
+//! mode) always show; the healthy status banner can be hidden.
 
 use crate::overview::Resource;
 use eframe::egui;
@@ -15,16 +15,18 @@ pub enum Card {
     Gpu,
     Disk,
     Network,
+    Status,
     Containers,
     Protection,
     Busiest,
     Recent,
     Hardware,
+    Toolkit,
     #[serde(other)]
     Unknown,
 }
 
-/// The cards in the top row, in their default order.
+/// All resource cards in their saved order, including Network for old layouts.
 pub const RESOURCES: [Card; 5] = [
     Card::Cpu,
     Card::Memory,
@@ -32,8 +34,37 @@ pub const RESOURCES: [Card; 5] = [
     Card::Disk,
     Card::Network,
 ];
+/// The cards shown by default in the top row.
+const DEFAULT_RESOURCES: [Card; 4] = [Card::Cpu, Card::Memory, Card::Gpu, Card::Disk];
 /// The cards below the warnings, in their default order.
-pub const SECTIONS: [Card; 5] = [
+pub const SECTIONS: [Card; 7] = [
+    Card::Status,
+    Card::Containers,
+    Card::Protection,
+    Card::Busiest,
+    Card::Recent,
+    Card::Hardware,
+    Card::Toolkit,
+];
+const DEFAULT_HIDDEN: [Card; 7] = [
+    Card::Network,
+    Card::Status,
+    Card::Containers,
+    Card::Protection,
+    Card::Recent,
+    Card::Hardware,
+    Card::Toolkit,
+];
+const LEGACY_RESOURCES: [Card; 5] = RESOURCES;
+const LEGACY_DEFAULT_HIDDEN: [Card; 6] = [
+    Card::Status,
+    Card::Containers,
+    Card::Protection,
+    Card::Recent,
+    Card::Hardware,
+    Card::Toolkit,
+];
+const LEGACY_SECTIONS: [Card; 5] = [
     Card::Containers,
     Card::Protection,
     Card::Busiest,
@@ -46,14 +77,16 @@ impl Card {
         match self {
             Self::Cpu => "CPU",
             Self::Memory => crate::i18n::tr("Memory"),
-            Self::Gpu => "GPU",
+            Self::Gpu => crate::i18n::tr("Temperature"),
             Self::Disk => crate::i18n::tr("Disk & I/O"),
             Self::Network => crate::i18n::tr("Network"),
+            Self::Status => crate::i18n::tr("Status"),
             Self::Containers => "Docker",
             Self::Protection => crate::i18n::tr("Automatic protection"),
             Self::Busiest => crate::i18n::tr("Busiest apps right now"),
             Self::Recent => crate::i18n::tr("Recent automatic actions"),
             Self::Hardware => crate::i18n::tr("Hardware details"),
+            Self::Toolkit => crate::i18n::tr("System Toolkit"),
             Self::Unknown => "",
         }
     }
@@ -90,8 +123,12 @@ pub struct Layout {
 impl Default for Layout {
     fn default() -> Self {
         Self {
-            order: RESOURCES.iter().chain(&SECTIONS).copied().collect(),
-            hidden: Vec::new(),
+            order: DEFAULT_RESOURCES
+                .into_iter()
+                .chain([Card::Network])
+                .chain(SECTIONS)
+                .collect(),
+            hidden: DEFAULT_HIDDEN.to_vec(),
         }
     }
 }
@@ -100,6 +137,18 @@ impl Layout {
     /// Keeps each known card once and adds the ones missing (new in this
     /// version) at the end of their group.
     pub fn normalize(&mut self) {
+        let previous_default: Vec<Card> = RESOURCES.iter().chain(&SECTIONS).copied().collect();
+        if self.order == previous_default && self.hidden == LEGACY_DEFAULT_HIDDEN {
+            self.hidden = DEFAULT_HIDDEN.to_vec();
+        }
+        let legacy_default: Vec<Card> = LEGACY_RESOURCES
+            .iter()
+            .chain(&LEGACY_SECTIONS)
+            .copied()
+            .collect();
+        if self.hidden.is_empty() && self.order == legacy_default {
+            self.hidden = DEFAULT_HIDDEN.to_vec();
+        }
         let mut seen = std::collections::HashSet::new();
         self.order
             .retain(|c| *c != Card::Unknown && seen.insert(*c));
@@ -285,11 +334,54 @@ mod tests {
     use super::*;
 
     #[test]
-    fn the_default_shows_every_card_in_the_old_order() {
+    fn the_default_shows_only_resources_and_busiest_apps() {
         let layout = Layout::default();
-        assert_eq!(layout.resources(), RESOURCES);
-        assert_eq!(layout.sections(), SECTIONS);
+        assert_eq!(layout.resources(), DEFAULT_RESOURCES);
+        assert_eq!(layout.sections(), [Card::Busiest]);
+        assert!(DEFAULT_HIDDEN.iter().all(|card| !layout.shows(*card)));
+        assert!(!layout.shows(Card::Network));
+        assert!(layout.order.contains(&Card::Network));
+        assert!(layout.shows(Card::Busiest));
         assert!(!layout.everything_hidden());
+    }
+
+    #[test]
+    fn the_previous_unmodified_default_migrates_to_the_clean_layout() {
+        let mut layout = Layout {
+            order: LEGACY_RESOURCES
+                .iter()
+                .chain(&LEGACY_SECTIONS)
+                .copied()
+                .collect(),
+            hidden: Vec::new(),
+        };
+        layout.normalize();
+        assert_eq!(layout.resources(), DEFAULT_RESOURCES);
+        assert_eq!(layout.sections(), [Card::Busiest]);
+        assert!(DEFAULT_HIDDEN.iter().all(|card| !layout.shows(*card)));
+    }
+
+    #[test]
+    fn the_previous_default_hides_network_without_changing_customized_layouts() {
+        let order: Vec<Card> = RESOURCES.iter().chain(&SECTIONS).copied().collect();
+        let mut layout = Layout {
+            order: order.clone(),
+            hidden: LEGACY_DEFAULT_HIDDEN.to_vec(),
+        };
+        layout.normalize();
+        assert_eq!(layout.resources(), DEFAULT_RESOURCES);
+        assert!(!layout.shows(Card::Network));
+
+        let mut customized = Layout {
+            order,
+            hidden: vec![Card::Memory],
+        };
+        customized.normalize();
+        assert!(customized.shows(Card::Network));
+        assert_eq!(
+            customized.resources(),
+            [Card::Cpu, Card::Gpu, Card::Disk, Card::Network]
+        );
     }
 
     #[test]
@@ -313,10 +405,12 @@ mod tests {
             layout.sections(),
             [
                 Card::Recent,
+                Card::Status,
                 Card::Containers,
                 Card::Protection,
                 Card::Busiest,
-                Card::Hardware
+                Card::Hardware,
+                Card::Toolkit
             ]
         );
         assert_eq!(layout.hidden, [Card::Gpu]);
@@ -326,11 +420,12 @@ mod tests {
     fn cards_move_within_their_own_group_only() {
         let mut layout = Layout::default();
         // The first section does not move up into the top row.
-        layout.move_card(Card::Containers, true);
+        layout.move_card(Card::Status, true);
         assert_eq!(layout, Layout::default());
         // The last top-row card does not move down into the sections.
         layout.move_card(Card::Network, false);
         assert_eq!(layout, Layout::default());
+        layout.set_shown(Card::Network, true);
         layout.move_card(Card::Network, true);
         assert_eq!(
             layout.resources(),
@@ -346,14 +441,22 @@ mod tests {
         layout.set_shown(Card::Busiest, false);
         layout.move_card(Card::Recent, true);
         layout.set_shown(Card::Busiest, true);
+        assert_eq!(layout.sections(), [Card::Busiest]);
         assert_eq!(
-            layout.sections(),
+            layout
+                .order
+                .iter()
+                .filter(|c| !c.is_resource())
+                .copied()
+                .collect::<Vec<_>>(),
             [
+                Card::Status,
                 Card::Containers,
                 Card::Protection,
                 Card::Recent,
                 Card::Busiest,
-                Card::Hardware
+                Card::Hardware,
+                Card::Toolkit
             ]
         );
     }

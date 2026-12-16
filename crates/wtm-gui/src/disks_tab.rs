@@ -235,7 +235,7 @@ pub fn disks_tab(ui: &mut Ui, data: &Data, view: &mut DisksView) -> Option<Proce
             }
             ui.heading(crate::i18n::tr("Disk space analysis"));
         });
-        ui.add_space(0.0);
+        ui.add_space(8.0);
         ui.push_id(("analysis_workspace", view.scan_generation), |ui| {
             card(ui, crate::i18n::tr("What takes up the space"), |ui| {
                 analysis(ui, view)
@@ -248,19 +248,21 @@ pub fn disks_tab(ui: &mut Ui, data: &Data, view: &mut DisksView) -> Option<Proce
         if ui.button(crate::i18n::tr("Open disk analysis")).clicked() {
             view.analysis_open = true;
         }
-        ui.add_space(0.0);
+        ui.add_space(12.0);
     }
     drives(ui, view);
-    ui.add_space(0.0);
+    ui.add_space(12.0);
     let mut selected = None;
     activity(ui, data, &mut selected);
-    ui.add_space(0.0);
-    file_activity(ui, data, &mut selected);
-    ui.add_space(0.0);
+    ui.add_space(12.0);
+    egui::CollapsingHeader::new(crate::i18n::tr("Files being read and written"))
+        .default_open(false)
+        .show(ui, |ui| file_activity(ui, data, &mut selected));
+    ui.add_space(12.0);
     if view.scan.is_none() {
-        card(ui, crate::i18n::tr("What takes up the space"), |ui| {
-            analysis(ui, view);
-        });
+        egui::CollapsingHeader::new(crate::i18n::tr("What takes up the space"))
+            .default_open(false)
+            .show(ui, |ui| analysis(ui, view));
     }
     selected
 }
@@ -318,9 +320,9 @@ fn drives(ui: &mut Ui, view: &mut DisksView) {
                     .fill(crate::theme::tile_fill(ui))
                     .stroke(ui.visuals().widgets.noninteractive.bg_stroke)
                     .corner_radius(0.0)
-                    .inner_margin(egui::Margin::symmetric(8, 6))
+                    .inner_margin(egui::Margin::symmetric(10, 8))
                     .show(ui, |ui| {
-                        ui.set_width(270.0);
+                        ui.set_width(300.0);
                         ui.vertical(|ui| {
                             ui.horizontal(|ui| {
                                 let name = if v.label.is_empty() {
@@ -350,7 +352,7 @@ fn drives(ui: &mut Ui, view: &mut DisksView) {
                             });
                             let percent = v.used_percent();
                             ui.horizontal(|ui| {
-                                bar(ui, percent / 100.0, 226.0, used_color(percent));
+                                bar(ui, percent / 100.0, 220.0, used_color(percent));
                                 ui.label(
                                     RichText::new(crate::i18n::percent(format!("{percent:.0}")))
                                         .color(crate::theme::text_color(ui, used_color(percent))),
@@ -399,7 +401,7 @@ fn activity(ui: &mut Ui, data: &Data, selected: &mut Option<ProcessRef>) {
                 }
                 egui::Grid::new("disk_activity")
                     .num_columns(3)
-                    .spacing([8.0, 4.0])
+                    .spacing([12.0, 8.0])
                     .show(ui, |ui| {
                         for d in &snap.system.disks {
                             let title = ui
@@ -474,7 +476,7 @@ fn activity(ui: &mut Ui, data: &Data, selected: &mut Option<ProcessRef>) {
                 }
                 egui::Grid::new("disk_processes")
                     .num_columns(3)
-                    .spacing([8.0, 4.0])
+                    .spacing([12.0, 8.0])
                     .show(ui, |ui| {
                         for p in busy.into_iter().take(TOP_PROCESSES) {
                             let name = ui.label(&p.name).interact(egui::Sense::click());
@@ -507,104 +509,105 @@ fn activity(ui: &mut Ui, data: &Data, selected: &mut Option<ProcessRef>) {
 /// Side by side when there is room, otherwise one below the other.
 fn two_up(ui: &mut Ui, left: impl FnOnce(&mut Ui), right: impl FnOnce(&mut Ui)) {
     if ui.available_width() >= 900.0 {
-        ui.columns(2, |cols| {
-            left(&mut cols[0]);
-            right(&mut cols[1]);
+        ui.scope(|ui| {
+            ui.spacing_mut().item_spacing.x = 20.0;
+            ui.columns(2, |cols| {
+                left(&mut cols[0]);
+                right(&mut cols[1]);
+            });
         });
     } else {
         left(ui);
-        ui.add_space(0.0);
+        ui.add_space(12.0);
         right(ui);
     }
 }
 
 /// Files read and written right now, by program.
 fn file_activity(ui: &mut Ui, data: &Data, selected: &mut Option<ProcessRef>) {
-    card(ui, crate::i18n::tr("Files being read and written"), |ui| {
-        // A still label, not a spinner: nothing repaints while waiting.
-        let Some(activity) = &data.disk_activity else {
-            crate::theme::loading_still(
-                ui,
-                crate::i18n::tr("Collecting the files read and written…"),
-            );
-            return;
-        };
-        let (files, seconds) = match activity {
-            Ok(a) => a,
-            Err(e) => {
-                ui.weak(e);
-                return;
-            }
-        };
-        if files.is_empty() {
-            ui.weak(crate::i18n::tr(
-                "No disk reads or writes in the last seconds.",
-            ));
+    // A still label, not a spinner: nothing repaints while waiting.
+    let Some(activity) = &data.disk_activity else {
+        crate::theme::loading_still(
+            ui,
+            crate::i18n::tr("Collecting the files read and written…"),
+        );
+        return;
+    };
+    let (files, seconds) = match activity {
+        Ok(a) => a,
+        Err(e) => {
+            ui.weak(e);
             return;
         }
-        let owners: std::collections::HashMap<u32, &wtm_core::ProcessInfo> = data
-            .snapshot
-            .iter()
-            .flat_map(|s| &s.processes)
-            .map(|p| (p.pid, p))
-            .collect();
-        let per_second = |b: u64| format_bytes(b as f64 / seconds.max(0.5));
-        egui::Grid::new("file_activity")
-            .num_columns(4)
-            .striped(true)
-            .spacing([8.0, 4.0])
-            .show(ui, |ui| {
-                for label in [
-                    crate::i18n::tr("Program"),
-                    crate::i18n::tr("Read"),
-                    crate::i18n::tr("Write"),
-                    crate::i18n::tr("File"),
-                ] {
-                    ui.strong(label);
+    };
+    if files.is_empty() {
+        ui.weak(crate::i18n::tr(
+            "No disk reads or writes in the last seconds.",
+        ));
+        return;
+    }
+    let owners: std::collections::HashMap<u32, &wtm_core::ProcessInfo> = data
+        .snapshot
+        .iter()
+        .flat_map(|s| &s.processes)
+        .map(|p| (p.pid, p))
+        .collect();
+    let per_second = |b: u64| format_bytes(b as f64 / seconds.max(0.5));
+    egui::Grid::new("file_activity")
+        .num_columns(4)
+        .striped(true)
+        .spacing([12.0, 8.0])
+        .show(ui, |ui| {
+            for label in [
+                crate::i18n::tr("Program"),
+                crate::i18n::tr("Read"),
+                crate::i18n::tr("Write"),
+                crate::i18n::tr("File"),
+            ] {
+                ui.strong(label);
+            }
+            crate::theme::end_row(ui);
+            for f in files.iter().take(20) {
+                let owner = owners.get(&f.pid).copied();
+                let name = ui
+                    .label(owner.map_or("?", |p| p.name.as_str()))
+                    .on_hover_text(format!("PID {}", f.pid))
+                    .interact(egui::Sense::click());
+                crate::context_actions::menu(
+                    &name,
+                    (
+                        "file-activity-process",
+                        f.pid,
+                        owner.map(|p| p.create_time),
+                        &f.path,
+                    ),
+                    |ui| {
+                        if let Some(owner) = owner {
+                            process_actions(ui, owner, selected);
+                        } else {
+                            crate::context_actions::copy(ui, "PID", || f.pid.to_string());
+                        }
+                    },
+                );
+                ui.label(format!("{}/s", per_second(f.read)));
+                ui.label(format!("{}/s", per_second(f.write)));
+                match &f.path {
+                    Some(path) => {
+                        let response = ui.add(egui::Label::new(path).truncate());
+                        crate::context_actions::copy_text(
+                            &response,
+                            ("file-activity-path", f.pid, path),
+                            crate::i18n::tr("Path"),
+                            path,
+                        );
+                    }
+                    None => {
+                        ui.weak(crate::i18n::tr("(name not known yet)"));
+                    }
                 }
                 crate::theme::end_row(ui);
-                for f in files.iter().take(20) {
-                    let owner = owners.get(&f.pid).copied();
-                    let name = ui
-                        .label(owner.map_or("?", |p| p.name.as_str()))
-                        .on_hover_text(format!("PID {}", f.pid))
-                        .interact(egui::Sense::click());
-                    crate::context_actions::menu(
-                        &name,
-                        (
-                            "file-activity-process",
-                            f.pid,
-                            owner.map(|p| p.create_time),
-                            &f.path,
-                        ),
-                        |ui| {
-                            if let Some(owner) = owner {
-                                process_actions(ui, owner, selected);
-                            } else {
-                                crate::context_actions::copy(ui, "PID", || f.pid.to_string());
-                            }
-                        },
-                    );
-                    ui.label(format!("{}/s", per_second(f.read)));
-                    ui.label(format!("{}/s", per_second(f.write)));
-                    match &f.path {
-                        Some(path) => {
-                            let response = ui.add(egui::Label::new(path).truncate());
-                            crate::context_actions::copy_text(
-                                &response,
-                                ("file-activity-path", f.pid, path),
-                                crate::i18n::tr("Path"),
-                                path,
-                            );
-                        }
-                        None => {
-                            ui.weak(crate::i18n::tr("(name not known yet)"));
-                        }
-                    }
-                    crate::theme::end_row(ui);
-                }
-            });
-    });
+            }
+        });
 }
 
 fn process_actions(
@@ -1382,6 +1385,8 @@ mod tests {
             1.0,
         )));
         h.run_steps(3);
+        h.get_by_label("Files being read and written").click();
+        h.run_steps(2);
         h.get_by_label(r"C:\data\app.db").click_secondary();
         h.run_steps(2);
         h.get_by_label("Copy Path").click();
@@ -1460,6 +1465,8 @@ mod tests {
             2.0,
         )));
         h.run();
+        h.get_by_label("Files being read and written").click();
+        h.run();
         assert!(h.query_by_label("C:/data/app.db").is_some());
         assert!(h.query_by_label("2.0 MiB/s").is_some(), "4 MiB over 2 s");
         assert!(h.query_by_label("(name not known yet)").is_some());
@@ -1479,7 +1486,17 @@ mod tests {
         assert!(h.query_by_label("95%").is_some());
         assert!(h.query_by_label("Disk 0 C:").is_some());
         assert!(h.query_by_label("write 4.0 MiB/s").is_some());
-        // Nothing analyzed yet.
+        assert!(h.query_by_label("Files being read and written").is_some());
+        assert!(h.query_by_label("What takes up the space").is_some());
+        assert!(
+            h.query_by_label("Collecting the files read and written…")
+                .is_none(),
+            "file activity is collapsed by default"
+        );
+        // Analysis is collapsed until requested.
+        assert!(h.query_by_label_contains("Choose a drive above").is_none());
+        h.get_by_label("What takes up the space").click();
+        h.run();
         assert!(h.query_by_label_contains("Choose a drive above").is_some());
         // A path that is not a folder is refused with a message.
         h.state_mut().view.path = r"Z:\no\such\folder".into();
@@ -1509,6 +1526,8 @@ mod tests {
 
         let mut h = harness(DisksView::with_volumes(vec![]));
         h.state_mut().view.path = root.display().to_string();
+        h.get_by_label("What takes up the space").click();
+        h.run();
         h.get_by_label("Analyze").click();
         // The click is handled on the next frame, which starts the scan.
         h.step();

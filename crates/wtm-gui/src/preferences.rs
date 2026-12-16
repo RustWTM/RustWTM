@@ -67,7 +67,26 @@ impl Display {
     }
 }
 
+#[cfg(test)]
 pub fn appearance(ui: &mut Ui, display: &mut Display, nav: &mut Option<bool>) {
+    appearance_controls(ui, display, nav, None);
+}
+
+pub fn appearance_with_advanced(
+    ui: &mut Ui,
+    display: &mut Display,
+    nav: &mut Option<bool>,
+    advanced_mode: &mut bool,
+) {
+    appearance_controls(ui, display, nav, Some(advanced_mode));
+}
+
+fn appearance_controls(
+    ui: &mut Ui,
+    display: &mut Display,
+    nav: &mut Option<bool>,
+    advanced_mode: Option<&mut bool>,
+) {
     use crate::theme::icon;
     crate::theme::option_group(ui, crate::i18n::tr("Display and accessibility"));
     ui.weak(crate::i18n::tr(
@@ -122,6 +141,10 @@ pub fn appearance(ui: &mut Ui, display: &mut Display, nav: &mut Option<bool>) {
             }
         },
     );
+    if let Some(advanced_mode) = advanced_mode {
+        ui.checkbox(advanced_mode, "Modo avançado")
+            .on_hover_text("Exibe destinos técnicos na navegação.");
+    }
     if ui
         .button(crate::i18n::tr("Reset display preferences"))
         .clicked()

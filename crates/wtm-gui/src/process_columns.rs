@@ -69,7 +69,7 @@ impl Profile {
     pub fn selection(self) -> Selection {
         use Col::*;
         let cols: &[Col] = match self {
-            Self::Basic => &[Name, Pid, Cpu, Memory, Disk, Network, Gpu],
+            Self::Basic => &[Name, Cpu, Memory, Disk, Network, Gpu],
             Self::Cpu => &[Name, Pid, Cpu, CpuTime, Cycle, Threads, Priority, Limits],
             Self::Memory => &[
                 Name,
