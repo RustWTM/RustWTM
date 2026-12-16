@@ -21,6 +21,13 @@ All notable changes to this project are documented here. The format follows
   automatically on `WM_DWMCOLORIZATIONCOLORCHANGED` / `WM_SETTINGCHANGE` or
   when the window regains focus.
 
+### Changed
+
+- **Pinned Settings entry**: The Settings button now stays anchored at the
+  bottom-left corner of the navigation sidebar instead of scrolling out of
+  view with the rest of the navigation list, in both expanded and icon-only
+  layouts.
+
 ### Fixed
 
 - **Toolkit text follows the language setting**: Table headers, counters,
@@ -67,7 +74,6 @@ All notable changes to this project are documented here. The format follows
   lets an app container do only what its user may also do, so such an
   entry gives nobody a right they lack without it. One on `C:\` made the
   Windows PowerShell path untrusted (#8).
-
 
 ## [0.41.5] - 2026-12-08
 
