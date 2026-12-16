@@ -12606,208 +12606,208 @@
     "es": "Cuando se ejecutan estos programas"
   },
   "Click to copy": {
-    "tr": "Click to copy",
-    "de": "Click to copy",
-    "fr": "Click to copy",
-    "es": "Click to copy"
+    "tr": "Kopyalamak için tıklayın",
+    "de": "Zum Kopieren klicken",
+    "fr": "Cliquer pour copier",
+    "es": "Haz clic para copiar"
   },
   "Clear the search box or switch the scope filter.": {
-    "tr": "Clear the search box or switch the scope filter.",
-    "de": "Clear the search box or switch the scope filter.",
-    "fr": "Clear the search box or switch the scope filter.",
-    "es": "Clear the search box or switch the scope filter."
+    "tr": "Arama kutusunu temizleyin veya kapsam filtresini değiştirin.",
+    "de": "Leeren Sie das Suchfeld oder wechseln Sie den Bereichsfilter.",
+    "fr": "Videz la recherche ou changez le filtre de portée.",
+    "es": "Borra el cuadro de búsqueda o cambia el filtro de ámbito."
   },
   "System Toolkit": {
-    "tr": "System Toolkit",
-    "de": "System Toolkit",
-    "fr": "System Toolkit",
-    "es": "System Toolkit"
+    "tr": "Sistem Araç Kutusu",
+    "de": "System-Werkzeugkasten",
+    "fr": "Boîte à outils système",
+    "es": "Herramientas del sistema"
   },
   "Risk Scan": {
-    "tr": "Risk Scan",
-    "de": "Risk Scan",
-    "fr": "Risk Scan",
-    "es": "Risk Scan"
+    "tr": "Risk Taraması",
+    "de": "Risikoprüfung",
+    "fr": "Analyse des risques",
+    "es": "Análisis de riesgos"
   },
   "Disk Cleanup": {
-    "tr": "Disk Cleanup",
-    "de": "Disk Cleanup",
-    "fr": "Disk Cleanup",
-    "es": "Disk Cleanup"
+    "tr": "Disk Temizliği",
+    "de": "Datenträgerbereinigung",
+    "fr": "Nettoyage du disque",
+    "es": "Limpieza de disco"
   },
   "RAM Cleaner": {
-    "tr": "RAM Cleaner",
-    "de": "RAM Cleaner",
-    "fr": "RAM Cleaner",
-    "es": "RAM Cleaner"
+    "tr": "RAM Temizleyici",
+    "de": "RAM-Bereinigung",
+    "fr": "Nettoyage de la RAM",
+    "es": "Limpieza de RAM"
   },
   "Scheduled Tasks": {
-    "tr": "Scheduled Tasks",
-    "de": "Scheduled Tasks",
-    "fr": "Scheduled Tasks",
-    "es": "Scheduled Tasks"
+    "tr": "Zamanlanmış Görevler",
+    "de": "Geplante Aufgaben",
+    "fr": "Tâches planifiées",
+    "es": "Tareas programadas"
   },
   "Windows Tweaks": {
-    "tr": "Windows Tweaks",
-    "de": "Windows Tweaks",
-    "fr": "Windows Tweaks",
-    "es": "Windows Tweaks"
+    "tr": "Windows Ayarları",
+    "de": "Windows-Optimierungen",
+    "fr": "Réglages Windows",
+    "es": "Ajustes de Windows"
   },
   "Repair & Network": {
-    "tr": "Repair & Network",
-    "de": "Repair & Network",
-    "fr": "Repair & Network",
-    "es": "Repair & Network"
+    "tr": "Onarım ve Ağ",
+    "de": "Reparatur & Netzwerk",
+    "fr": "Réparation et réseau",
+    "es": "Reparación y red"
   },
   "Recommended bloatware only": {
-    "tr": "Recommended bloatware only",
-    "de": "Recommended bloatware only",
-    "fr": "Recommended bloatware only",
-    "es": "Recommended bloatware only"
+    "tr": "Yalnızca önerilen gereksiz yazılımlar",
+    "de": "Nur empfohlene Bloatware",
+    "fr": "Logiciels superflus recommandés uniquement",
+    "es": "Solo bloatware recomendado"
   },
   "Bloatware only": {
-    "tr": "Bloatware only",
-    "de": "Bloatware only",
-    "fr": "Bloatware only",
-    "es": "Bloatware only"
+    "tr": "Yalnızca gereksiz yazılımlar",
+    "de": "Nur Bloatware",
+    "fr": "Logiciels superflus uniquement",
+    "es": "Solo bloatware"
   },
   "Update results": {
-    "tr": "Update results",
-    "de": "Update results",
-    "fr": "Update results",
-    "es": "Update results"
+    "tr": "Güncelleme sonuçları",
+    "de": "Update-Ergebnisse",
+    "fr": "Résultats de la mise à jour",
+    "es": "Resultados de la actualización"
   },
   "No matching Store apps": {
-    "tr": "No matching Store apps",
-    "de": "No matching Store apps",
-    "fr": "No matching Store apps",
-    "es": "No matching Store apps"
+    "tr": "Eşleşen Mağaza uygulaması yok",
+    "de": "Keine passenden Store-Apps",
+    "fr": "Aucune application du Store correspondante",
+    "es": "No hay aplicaciones de Store que coincidan"
   },
   "Clear the search filter or turn off 'Bloatware only'.": {
-    "tr": "Clear the search filter or turn off 'Bloatware only'.",
-    "de": "Clear the search filter or turn off 'Bloatware only'.",
-    "fr": "Clear the search filter or turn off 'Bloatware only'.",
-    "es": "Clear the search filter or turn off 'Bloatware only'."
+    "tr": "Arama filtresini temizleyin veya 'Yalnızca gereksiz yazılımlar'ı kapatın.",
+    "de": "Leeren Sie den Suchfilter oder schalten Sie 'Nur Bloatware' aus.",
+    "fr": "Videz le filtre de recherche ou désactivez « Logiciels superflus uniquement ».",
+    "es": "Borra el filtro de búsqueda o desactiva 'Solo bloatware'."
   },
   "Action": {
-    "tr": "Action",
-    "de": "Action",
+    "tr": "Eylem",
+    "de": "Aktion",
     "fr": "Action",
-    "es": "Action"
+    "es": "Acción"
   },
   "Bloatware": {
-    "tr": "Bloatware",
+    "tr": "Gereksiz yazılım",
     "de": "Bloatware",
-    "fr": "Bloatware",
+    "fr": "Logiciel superflu",
     "es": "Bloatware"
   },
   "All packages are up to date": {
-    "tr": "All packages are up to date",
-    "de": "All packages are up to date",
-    "fr": "All packages are up to date",
-    "es": "All packages are up to date"
+    "tr": "Tüm paketler güncel",
+    "de": "Alle Pakete sind aktuell",
+    "fr": "Tous les paquets sont à jour",
+    "es": "Todos los paquetes están actualizados"
   },
   "No package updates were reported by WinGet or Microsoft Store.": {
-    "tr": "No package updates were reported by WinGet or Microsoft Store.",
-    "de": "No package updates were reported by WinGet or Microsoft Store.",
-    "fr": "No package updates were reported by WinGet or Microsoft Store.",
-    "es": "No package updates were reported by WinGet or Microsoft Store."
+    "tr": "WinGet veya Microsoft Store paket güncellemesi bildirmedi.",
+    "de": "WinGet und Microsoft Store meldeten keine Paket-Updates.",
+    "fr": "WinGet et le Microsoft Store n'ont signalé aucune mise à jour.",
+    "es": "WinGet y Microsoft Store no informaron actualizaciones de paquetes."
   },
   "Pick": {
-    "tr": "Pick",
-    "de": "Pick",
-    "fr": "Pick",
-    "es": "Pick"
+    "tr": "Seç",
+    "de": "Wahl",
+    "fr": "Choix",
+    "es": "Elegir"
   },
   "Scan with Microsoft Defender": {
-    "tr": "Scan with Microsoft Defender",
-    "de": "Scan with Microsoft Defender",
-    "fr": "Scan with Microsoft Defender",
-    "es": "Scan with Microsoft Defender"
+    "tr": "Microsoft Defender ile tara",
+    "de": "Mit Microsoft Defender prüfen",
+    "fr": "Analyser avec Microsoft Defender",
+    "es": "Analizar con Microsoft Defender"
   },
   "Available RAM": {
-    "tr": "Available RAM",
-    "de": "Available RAM",
-    "fr": "Available RAM",
-    "es": "Available RAM"
+    "tr": "Kullanılabilir RAM",
+    "de": "Verfügbarer RAM",
+    "fr": "RAM disponible",
+    "es": "RAM disponible"
   },
   "Reclaimable": {
-    "tr": "Reclaimable",
-    "de": "Reclaimable",
-    "fr": "Reclaimable",
-    "es": "Reclaimable"
+    "tr": "Geri kazanılabilir",
+    "de": "Freigebbar",
+    "fr": "Récupérable",
+    "es": "Recuperable"
   },
   "Active tweaks": {
-    "tr": "Active tweaks",
-    "de": "Active tweaks",
-    "fr": "Active tweaks",
-    "es": "Active tweaks"
+    "tr": "Etkin ayarlar",
+    "de": "Aktive Optimierungen",
+    "fr": "Réglages actifs",
+    "es": "Ajustes activos"
   },
   "Risk status": {
-    "tr": "Risk status",
-    "de": "Risk status",
-    "fr": "Risk status",
-    "es": "Risk status"
+    "tr": "Risk durumu",
+    "de": "Risikostatus",
+    "fr": "État des risques",
+    "es": "Estado de riesgos"
   },
   "Security & Risk Triage": {
-    "tr": "Security & Risk Triage",
-    "de": "Security & Risk Triage",
-    "fr": "Security & Risk Triage",
-    "es": "Security & Risk Triage"
+    "tr": "Güvenlik ve Risk Değerlendirmesi",
+    "de": "Sicherheit & Risikobewertung",
+    "fr": "Sécurité et tri des risques",
+    "es": "Seguridad y evaluación de riesgos"
   },
   "Scan system risks": {
-    "tr": "Scan system risks",
-    "de": "Scan system risks",
-    "fr": "Scan system risks",
-    "es": "Scan system risks"
+    "tr": "Sistem risklerini tara",
+    "de": "Systemrisiken prüfen",
+    "fr": "Analyser les risques système",
+    "es": "Analizar riesgos del sistema"
   },
   "Defender quick scan": {
-    "tr": "Defender quick scan",
-    "de": "Defender quick scan",
-    "fr": "Defender quick scan",
-    "es": "Defender quick scan"
+    "tr": "Defender hızlı tarama",
+    "de": "Defender-Schnellprüfung",
+    "fr": "Analyse rapide Defender",
+    "es": "Análisis rápido de Defender"
   },
   "Open quarantine folder": {
-    "tr": "Open quarantine folder",
-    "de": "Open quarantine folder",
-    "fr": "Open quarantine folder",
-    "es": "Open quarantine folder"
+    "tr": "Karantina klasörünü aç",
+    "de": "Quarantäneordner öffnen",
+    "fr": "Ouvrir le dossier de quarantaine",
+    "es": "Abrir la carpeta de cuarentena"
   },
   "No scan run yet": {
-    "tr": "No scan run yet",
-    "de": "No scan run yet",
-    "fr": "No scan run yet",
-    "es": "No scan run yet"
+    "tr": "Henüz tarama yapılmadı",
+    "de": "Noch keine Prüfung ausgeführt",
+    "fr": "Aucune analyse lancée pour l'instant",
+    "es": "Aún no se ha hecho ningún análisis"
   },
   "No suspicious items found.": {
-    "tr": "No suspicious items found.",
-    "de": "No suspicious items found.",
-    "fr": "No suspicious items found.",
-    "es": "No suspicious items found."
+    "tr": "Şüpheli öğe bulunamadı.",
+    "de": "Keine verdächtigen Elemente gefunden.",
+    "fr": "Aucun élément suspect trouvé.",
+    "es": "No se encontraron elementos sospechosos."
   },
   "Filter findings": {
-    "tr": "Filter findings",
-    "de": "Filter findings",
-    "fr": "Filter findings",
-    "es": "Filter findings"
+    "tr": "Bulguları filtrele",
+    "de": "Funde filtern",
+    "fr": "Filtrer les résultats",
+    "es": "Filtrar hallazgos"
   },
   "All": {
-    "tr": "All",
-    "de": "All",
-    "fr": "All",
-    "es": "All"
+    "tr": "Tümü",
+    "de": "Alle",
+    "fr": "Tout",
+    "es": "Todo"
   },
   "Suspicious": {
-    "tr": "Suspicious",
-    "de": "Suspicious",
-    "fr": "Suspicious",
-    "es": "Suspicious"
+    "tr": "Şüpheli",
+    "de": "Verdächtig",
+    "fr": "Suspect",
+    "es": "Sospechoso"
   },
   "Unsigned": {
-    "tr": "Unsigned",
-    "de": "Unsigned",
-    "fr": "Unsigned",
-    "es": "Unsigned"
+    "tr": "İmzasız",
+    "de": "Unsigniert",
+    "fr": "Non signé",
+    "es": "Sin firmar"
   },
   "Defender": {
     "tr": "Defender",
@@ -12816,262 +12816,262 @@
     "es": "Defender"
   },
   "Quarantine": {
-    "tr": "Quarantine",
-    "de": "Quarantine",
-    "fr": "Quarantine",
-    "es": "Quarantine"
+    "tr": "Karantina",
+    "de": "Quarantäne",
+    "fr": "Quarantaine",
+    "es": "Cuarentena"
   },
   "Delete": {
-    "tr": "Delete",
-    "de": "Delete",
-    "fr": "Delete",
-    "es": "Delete"
+    "tr": "Sil",
+    "de": "Löschen",
+    "fr": "Supprimer",
+    "es": "Eliminar"
   },
   "Reason": {
-    "tr": "Reason",
-    "de": "Reason",
-    "fr": "Reason",
-    "es": "Reason"
+    "tr": "Neden",
+    "de": "Grund",
+    "fr": "Raison",
+    "es": "Motivo"
   },
   "Safe Disk Cleanup": {
-    "tr": "Safe Disk Cleanup",
-    "de": "Safe Disk Cleanup",
-    "fr": "Safe Disk Cleanup",
-    "es": "Safe Disk Cleanup"
+    "tr": "Güvenli Disk Temizliği",
+    "de": "Sichere Datenträgerbereinigung",
+    "fr": "Nettoyage sûr du disque",
+    "es": "Limpieza segura del disco"
   },
   "Scan sizes": {
-    "tr": "Scan sizes",
-    "de": "Scan sizes",
-    "fr": "Scan sizes",
-    "es": "Scan sizes"
+    "tr": "Boyutları tara",
+    "de": "Größen ermitteln",
+    "fr": "Mesurer les tailles",
+    "es": "Calcular tamaños"
   },
   "Clean selected": {
-    "tr": "Clean selected",
-    "de": "Clean selected",
-    "fr": "Clean selected",
-    "es": "Clean selected"
+    "tr": "Seçilenleri temizle",
+    "de": "Auswahl bereinigen",
+    "fr": "Nettoyer la sélection",
+    "es": "Limpiar lo seleccionado"
   },
   "Recommended": {
-    "tr": "Recommended",
-    "de": "Recommended",
-    "fr": "Recommended",
-    "es": "Recommended"
+    "tr": "Önerilen",
+    "de": "Empfohlen",
+    "fr": "Recommandé",
+    "es": "Recomendado"
   },
   "System Memory": {
-    "tr": "System Memory",
-    "de": "System Memory",
-    "fr": "System Memory",
-    "es": "System Memory"
+    "tr": "Sistem Belleği",
+    "de": "Systemspeicher",
+    "fr": "Mémoire système",
+    "es": "Memoria del sistema"
   },
   "available": {
-    "tr": "available",
-    "de": "available",
-    "fr": "available",
-    "es": "available"
+    "tr": "kullanılabilir",
+    "de": "verfügbar",
+    "fr": "disponible",
+    "es": "disponible"
   },
   "Free memory now": {
-    "tr": "Free memory now",
-    "de": "Free memory now",
-    "fr": "Free memory now",
-    "es": "Free memory now"
+    "tr": "Belleği şimdi boşalt",
+    "de": "Speicher jetzt freigeben",
+    "fr": "Libérer la mémoire maintenant",
+    "es": "Liberar memoria ahora"
   },
   "Before": {
-    "tr": "Before",
-    "de": "Before",
-    "fr": "Before",
-    "es": "Before"
+    "tr": "Önce",
+    "de": "Vorher",
+    "fr": "Avant",
+    "es": "Antes"
   },
   "After": {
-    "tr": "After",
-    "de": "After",
-    "fr": "After",
-    "es": "After"
+    "tr": "Sonra",
+    "de": "Nachher",
+    "fr": "Après",
+    "es": "Después"
   },
   "Freed": {
-    "tr": "Freed",
-    "de": "Freed",
-    "fr": "Freed",
-    "es": "Freed"
+    "tr": "Boşaltılan",
+    "de": "Freigegeben",
+    "fr": "Libéré",
+    "es": "Liberado"
   },
   "Filter scheduled tasks": {
-    "tr": "Filter scheduled tasks",
-    "de": "Filter scheduled tasks",
-    "fr": "Filter scheduled tasks",
-    "es": "Filter scheduled tasks"
+    "tr": "Zamanlanmış görevleri filtrele",
+    "de": "Geplante Aufgaben filtern",
+    "fr": "Filtrer les tâches planifiées",
+    "es": "Filtrar tareas programadas"
   },
   "Show Microsoft tasks": {
-    "tr": "Show Microsoft tasks",
-    "de": "Show Microsoft tasks",
-    "fr": "Show Microsoft tasks",
-    "es": "Show Microsoft tasks"
+    "tr": "Microsoft görevlerini göster",
+    "de": "Microsoft-Aufgaben anzeigen",
+    "fr": "Afficher les tâches Microsoft",
+    "es": "Mostrar tareas de Microsoft"
   },
   "Microsoft tasks": {
-    "tr": "Microsoft tasks",
-    "de": "Microsoft tasks",
-    "fr": "Microsoft tasks",
-    "es": "Microsoft tasks"
+    "tr": "Microsoft görevleri",
+    "de": "Microsoft-Aufgaben",
+    "fr": "Tâches Microsoft",
+    "es": "Tareas de Microsoft"
   },
   "Filter tweaks": {
-    "tr": "Filter tweaks",
-    "de": "Filter tweaks",
-    "fr": "Filter tweaks",
-    "es": "Filter tweaks"
+    "tr": "Ayarları filtrele",
+    "de": "Optimierungen filtern",
+    "fr": "Filtrer les réglages",
+    "es": "Filtrar ajustes"
   },
   "Apply recommended": {
-    "tr": "Apply recommended",
-    "de": "Apply recommended",
-    "fr": "Apply recommended",
-    "es": "Apply recommended"
+    "tr": "Önerilenleri uygula",
+    "de": "Empfohlene anwenden",
+    "fr": "Appliquer les recommandés",
+    "es": "Aplicar recomendados"
   },
   "Revert all": {
-    "tr": "Revert all",
-    "de": "Revert all",
-    "fr": "Revert all",
-    "es": "Revert all"
+    "tr": "Tümünü geri al",
+    "de": "Alle zurücksetzen",
+    "fr": "Tout annuler",
+    "es": "Revertir todo"
   },
   "Create System Restore Point": {
-    "tr": "Create System Restore Point",
-    "de": "Create System Restore Point",
-    "fr": "Create System Restore Point",
-    "es": "Create System Restore Point"
+    "tr": "Sistem Geri Yükleme Noktası Oluştur",
+    "de": "Systemwiederherstellungspunkt erstellen",
+    "fr": "Créer un point de restauration système",
+    "es": "Crear punto de restauración del sistema"
   },
   "System & Network Repair": {
-    "tr": "System & Network Repair",
-    "de": "System & Network Repair",
-    "fr": "System & Network Repair",
-    "es": "System & Network Repair"
+    "tr": "Sistem ve Ağ Onarımı",
+    "de": "System- & Netzwerkreparatur",
+    "fr": "Réparation du système et du réseau",
+    "es": "Reparación del sistema y la red"
   },
   "Flush DNS": {
-    "tr": "Flush DNS",
-    "de": "Flush DNS",
-    "fr": "Flush DNS",
-    "es": "Flush DNS"
+    "tr": "DNS önbelleğini temizle",
+    "de": "DNS-Cache leeren",
+    "fr": "Vider le cache DNS",
+    "es": "Vaciar la caché DNS"
   },
   "Renew DHCP IP": {
-    "tr": "Renew DHCP IP",
-    "de": "Renew DHCP IP",
-    "fr": "Renew DHCP IP",
-    "es": "Renew DHCP IP"
+    "tr": "DHCP IP'sini yenile",
+    "de": "DHCP-IP erneuern",
+    "fr": "Renouveler l'IP DHCP",
+    "es": "Renovar la IP de DHCP"
   },
   "Reset network stack": {
-    "tr": "Reset network stack",
-    "de": "Reset network stack",
-    "fr": "Reset network stack",
-    "es": "Reset network stack"
+    "tr": "Ağ yığınını sıfırla",
+    "de": "Netzwerkstapel zurücksetzen",
+    "fr": "Réinitialiser la pile réseau",
+    "es": "Restablecer la pila de red"
   },
   "Sync system clock": {
-    "tr": "Sync system clock",
-    "de": "Sync system clock",
-    "fr": "Sync system clock",
-    "es": "Sync system clock"
+    "tr": "Sistem saatini eşitle",
+    "de": "Systemuhr synchronisieren",
+    "fr": "Synchroniser l'horloge",
+    "es": "Sincronizar el reloj del sistema"
   },
   "Run SFC (/scannow)": {
-    "tr": "Run SFC (/scannow)",
-    "de": "Run SFC (/scannow)",
-    "fr": "Run SFC (/scannow)",
-    "es": "Run SFC (/scannow)"
+    "tr": "SFC çalıştır (/scannow)",
+    "de": "SFC ausführen (/scannow)",
+    "fr": "Lancer SFC (/scannow)",
+    "es": "Ejecutar SFC (/scannow)"
   },
   "Run DISM (/RestoreHealth)": {
-    "tr": "Run DISM (/RestoreHealth)",
-    "de": "Run DISM (/RestoreHealth)",
-    "fr": "Run DISM (/RestoreHealth)",
-    "es": "Run DISM (/RestoreHealth)"
+    "tr": "DISM çalıştır (/RestoreHealth)",
+    "de": "DISM ausführen (/RestoreHealth)",
+    "fr": "Lancer DISM (/RestoreHealth)",
+    "es": "Ejecutar DISM (/RestoreHealth)"
   },
   "Create restore point": {
-    "tr": "Create restore point",
-    "de": "Create restore point",
-    "fr": "Create restore point",
-    "es": "Create restore point"
+    "tr": "Geri yükleme noktası oluştur",
+    "de": "Wiederherstellungspunkt erstellen",
+    "fr": "Créer un point de restauration",
+    "es": "Crear punto de restauración"
   },
   "DNS Profile": {
-    "tr": "DNS Profile",
-    "de": "DNS Profile",
-    "fr": "DNS Profile",
-    "es": "DNS Profile"
+    "tr": "DNS Profili",
+    "de": "DNS-Profil",
+    "fr": "Profil DNS",
+    "es": "Perfil DNS"
   },
   "Apply DNS": {
-    "tr": "Apply DNS",
-    "de": "Apply DNS",
-    "fr": "Apply DNS",
-    "es": "Apply DNS"
+    "tr": "DNS'i uygula",
+    "de": "DNS anwenden",
+    "fr": "Appliquer le DNS",
+    "es": "Aplicar DNS"
   },
   "Refresh IP & DNS": {
-    "tr": "Refresh IP & DNS",
-    "de": "Refresh IP & DNS",
-    "fr": "Refresh IP & DNS",
-    "es": "Refresh IP & DNS"
+    "tr": "IP ve DNS'i yenile",
+    "de": "IP & DNS aktualisieren",
+    "fr": "Actualiser l'IP et le DNS",
+    "es": "Actualizar IP y DNS"
   },
   "Network Adapters & IP Configuration": {
-    "tr": "Network Adapters & IP Configuration",
-    "de": "Network Adapters & IP Configuration",
-    "fr": "Network Adapters & IP Configuration",
-    "es": "Network Adapters & IP Configuration"
+    "tr": "Ağ Bağdaştırıcıları ve IP Yapılandırması",
+    "de": "Netzwerkadapter & IP-Konfiguration",
+    "fr": "Cartes réseau et configuration IP",
+    "es": "Adaptadores de red y configuración IP"
   },
   "Show disconnected adapters": {
-    "tr": "Show disconnected adapters",
-    "de": "Show disconnected adapters",
-    "fr": "Show disconnected adapters",
-    "es": "Show disconnected adapters"
+    "tr": "Bağlantısı kesik bağdaştırıcıları göster",
+    "de": "Getrennte Adapter anzeigen",
+    "fr": "Afficher les cartes déconnectées",
+    "es": "Mostrar adaptadores desconectados"
   },
   "Show disconnected": {
-    "tr": "Show disconnected",
-    "de": "Show disconnected",
-    "fr": "Show disconnected",
-    "es": "Show disconnected"
+    "tr": "Bağlantısı kesikleri göster",
+    "de": "Getrennte anzeigen",
+    "fr": "Afficher les déconnectées",
+    "es": "Mostrar desconectados"
   },
   "Reading network configuration…": {
-    "tr": "Reading network configuration…",
-    "de": "Reading network configuration…",
-    "fr": "Reading network configuration…",
-    "es": "Reading network configuration…"
+    "tr": "Ağ yapılandırması okunuyor…",
+    "de": "Netzwerkkonfiguration wird gelesen…",
+    "fr": "Lecture de la configuration réseau…",
+    "es": "Leyendo la configuración de red…"
   },
   "No active network adapters reported.": {
-    "tr": "No active network adapters reported.",
-    "de": "No active network adapters reported.",
-    "fr": "No active network adapters reported.",
-    "es": "No active network adapters reported."
+    "tr": "Etkin ağ bağdaştırıcısı bildirilmedi.",
+    "de": "Keine aktiven Netzwerkadapter gemeldet.",
+    "fr": "Aucune carte réseau active signalée.",
+    "es": "No se informó ningún adaptador de red activo."
   },
   "Command Output": {
-    "tr": "Command Output",
-    "de": "Command Output",
-    "fr": "Command Output",
-    "es": "Command Output"
+    "tr": "Komut Çıktısı",
+    "de": "Befehlsausgabe",
+    "fr": "Sortie de la commande",
+    "es": "Salida del comando"
   },
   "Scan risks, clean caches, apply reversible tweaks and repair Windows": {
-    "tr": "Scan risks, clean caches, apply reversible tweaks and repair Windows",
-    "de": "Scan risks, clean caches, apply reversible tweaks and repair Windows",
-    "fr": "Scan risks, clean caches, apply reversible tweaks and repair Windows",
-    "es": "Scan risks, clean caches, apply reversible tweaks and repair Windows"
+    "tr": "Riskleri tarayın, önbellekleri temizleyin, geri alınabilir ayarlar uygulayın ve Windows'u onarın",
+    "de": "Risiken prüfen, Caches leeren, umkehrbare Optimierungen anwenden und Windows reparieren",
+    "fr": "Analyser les risques, vider les caches, appliquer des réglages réversibles et réparer Windows",
+    "es": "Analiza riesgos, limpia cachés, aplica ajustes reversibles y repara Windows"
   },
   "Select an application below to inspect its install path or start its uninstaller.": {
-    "tr": "Select an application below to inspect its install path or start its uninstaller.",
-    "de": "Select an application below to inspect its install path or start its uninstaller.",
-    "fr": "Select an application below to inspect its install path or start its uninstaller.",
-    "es": "Select an application below to inspect its install path or start its uninstaller."
+    "tr": "Kurulum yolunu incelemek veya kaldırıcısını başlatmak için aşağıdan bir uygulama seçin.",
+    "de": "Wählen Sie unten eine Anwendung, um ihren Installationspfad zu prüfen oder ihr Deinstallationsprogramm zu starten.",
+    "fr": "Sélectionnez une application ci-dessous pour voir son dossier d'installation ou lancer sa désinstallation.",
+    "es": "Selecciona una aplicación para ver su ruta de instalación o iniciar su desinstalador."
   },
   "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.": {
-    "tr": "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.",
-    "de": "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.",
-    "fr": "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path.",
-    "es": "Current-user Microsoft Store packages. Right-click any row to copy ID, version or install path."
+    "tr": "Geçerli kullanıcının Microsoft Store paketleri. Kimlik, sürüm veya kurulum yolunu kopyalamak için bir satıra sağ tıklayın.",
+    "de": "Microsoft-Store-Pakete des aktuellen Benutzers. Rechtsklick auf eine Zeile kopiert ID, Version oder Installationspfad.",
+    "fr": "Paquets du Microsoft Store de l'utilisateur actuel. Clic droit sur une ligne pour copier l'ID, la version ou le dossier d'installation.",
+    "es": "Paquetes de Microsoft Store del usuario actual. Haz clic derecho en una fila para copiar el ID, la versión o la ruta de instalación."
   },
   "Security, Cleanup, Memory & Windows Maintenance": {
-    "tr": "Security, Cleanup, Memory & Windows Maintenance",
-    "de": "Security, Cleanup, Memory & Windows Maintenance",
-    "fr": "Security, Cleanup, Memory & Windows Maintenance",
-    "es": "Security, Cleanup, Memory & Windows Maintenance"
+    "tr": "Güvenlik, Temizlik, Bellek ve Windows Bakımı",
+    "de": "Sicherheit, Bereinigung, Speicher & Windows-Wartung",
+    "fr": "Sécurité, nettoyage, mémoire et maintenance de Windows",
+    "es": "Seguridad, limpieza, memoria y mantenimiento de Windows"
   },
   "Ready to scan processes, startup, services, tasks and policies.": {
-    "tr": "Ready to scan processes, startup, services, tasks and policies.",
-    "de": "Ready to scan processes, startup, services, tasks and policies.",
-    "fr": "Ready to scan processes, startup, services, tasks and policies.",
-    "es": "Ready to scan processes, startup, services, tasks and policies."
+    "tr": "İşlemleri, başlangıcı, hizmetleri, görevleri ve ilkeleri taramaya hazır.",
+    "de": "Bereit, Prozesse, Autostart, Dienste, Aufgaben und Richtlinien zu prüfen.",
+    "fr": "Prêt à analyser les processus, le démarrage, les services, les tâches et les stratégies.",
+    "es": "Listo para analizar procesos, inicio, servicios, tareas y directivas."
   },
   "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.": {
-    "tr": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.",
-    "de": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.",
-    "fr": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies.",
-    "es": "Click 'Scan system risks' to inspect processes, startup entries, services, tasks and policies."
+    "tr": "İşlemleri, başlangıç girdilerini, hizmetleri, görevleri ve ilkeleri incelemek için 'Sistem risklerini tara'ya tıklayın.",
+    "de": "Klicken Sie auf 'Systemrisiken prüfen', um Prozesse, Autostart-Einträge, Dienste, Aufgaben und Richtlinien zu untersuchen.",
+    "fr": "Cliquez sur « Analyser les risques système » pour inspecter les processus, le démarrage, les services, les tâches et les stratégies.",
+    "es": "Haz clic en 'Analizar riesgos del sistema' para revisar procesos, entradas de inicio, servicios, tareas y directivas."
   },
   "More columns": {
     "tr": "Diğer sütunlar",
@@ -13120,5 +13120,485 @@
     "de": "Zum Schließen loslassen",
     "fr": "Relâchez pour fermer",
     "es": "Suelta para cerrar"
+  },
+  "CPU overloaded: CPUs {0} kept free for RustWTM and Windows": {
+    "tr": "CPU aşırı yüklendi: CPU {0}, RustWTM ve Windows için boş tutuldu",
+    "de": "CPU überlastet: CPUs {0} für RustWTM und Windows freigehalten",
+    "fr": "CPU surchargé : CPU {0} gardés libres pour RustWTM et Windows",
+    "es": "CPU sobrecargada: CPU {0} reservadas para RustWTM y Windows"
+  },
+  "CPU overloaded (dry run): CPUs {0} would be kept free for RustWTM and Windows": {
+    "tr": "CPU aşırı yüklendi (deneme): CPU {0}, RustWTM ve Windows için boş tutulurdu",
+    "de": "CPU überlastet (Testmodus): CPUs {0} würden für RustWTM und Windows freigehalten",
+    "fr": "CPU surchargé (simulation) : CPU {0} seraient gardés libres pour RustWTM et Windows",
+    "es": "CPU sobrecargada (simulación): CPU {0} se reservarían para RustWTM y Windows"
+  },
+  "load recovered: CPUs {0} handed back to {1} apps": {
+    "tr": "yük normale döndü: CPU {0}, {1} uygulamaya geri verildi",
+    "de": "Last normalisiert: CPUs {0} an {1} Apps zurückgegeben",
+    "fr": "charge revenue à la normale : CPU {0} rendus à {1} applications",
+    "es": "carga normalizada: CPU {0} devueltas a {1} aplicaciones"
+  },
+  "{0}: CPUs {1} handed back to {2} apps": {
+    "tr": "{0}: CPU {1}, {2} uygulamaya geri verildi",
+    "de": "{0}: CPUs {1} an {2} Apps zurückgegeben",
+    "fr": "{0} : CPU {1} rendus à {2} applications",
+    "es": "{0}: CPU {1} devueltas a {2} aplicaciones"
+  },
+  "service stopping": {
+    "tr": "hizmet duruyor",
+    "de": "Dienst wird beendet",
+    "fr": "arrêt du service",
+    "es": "el servicio se detiene"
+  },
+  "rescue core unavailable on this processor layout": {
+    "tr": "kurtarma çekirdeği bu işlemci düzeninde kullanılamıyor",
+    "de": "Rettungskern bei diesem Prozessoraufbau nicht verfügbar",
+    "fr": "cœur de secours indisponible avec cette disposition de processeurs",
+    "es": "núcleo de rescate no disponible con esta disposición de procesadores"
+  },
+  "lifted the {0} limit": {
+    "tr": "{0} sınırı kaldırıldı",
+    "de": "Grenze für {0} aufgehoben",
+    "fr": "Limite de {0} levée",
+    "es": "Límite de {0} retirado"
+  },
+  "cannot lift the {0} limit yet ({1}); trying again": {
+    "tr": "{0} sınırı henüz kaldırılamıyor ({1}); yeniden deneniyor",
+    "de": "Grenze für {0} kann noch nicht aufgehoben werden ({1}); neuer Versuch folgt",
+    "fr": "Impossible de lever la limite de {0} pour l'instant ({1}) ; nouvel essai",
+    "es": "Aún no se puede retirar el límite de {0} ({1}); se volverá a intentar"
+  },
+  "dry-run: would limit {0} ({1} processes): {2}": {
+    "tr": "deneme: {0} sınırlanırdı ({1} işlem): {2}",
+    "de": "Testmodus: würde {0} begrenzen ({1} Prozesse): {2}",
+    "fr": "simulation : limiterait {0} ({1} processus) : {2}",
+    "es": "simulación: limitaría {0} ({1} procesos): {2}"
+  },
+  "{0} cores, {1} GB ({2})": {
+    "tr": "{0} çekirdek, {1} GB ({2})",
+    "de": "{0} Kerne, {1} GB ({2})",
+    "fr": "{0} cœurs, {1} Go ({2})",
+    "es": "{0} núcleos, {1} GB ({2})"
+  },
+  "{0} cores ({1})": {
+    "tr": "{0} çekirdek ({1})",
+    "de": "{0} Kerne ({1})",
+    "fr": "{0} cœurs ({1})",
+    "es": "{0} núcleos ({1})"
+  },
+  "{0} GB ({1})": {
+    "tr": "{0} GB ({1})",
+    "de": "{0} GB ({1})",
+    "fr": "{0} Go ({1})",
+    "es": "{0} GB ({1})"
+  },
+  "program blocking disabled: rustwtm.exe not found next to the service": {
+    "tr": "program engelleme devre dışı: rustwtm.exe hizmetin yanında bulunamadı",
+    "de": "Programmsperre deaktiviert: rustwtm.exe nicht neben dem Dienst gefunden",
+    "fr": "blocage des programmes désactivé : rustwtm.exe introuvable à côté du service",
+    "es": "bloqueo de programas desactivado: no se encontró rustwtm.exe junto al servicio"
+  },
+  "dry-run: would block {0}": {
+    "tr": "deneme: {0} engellenirdi",
+    "de": "Testmodus: würde {0} sperren",
+    "fr": "simulation : bloquerait {0}",
+    "es": "simulación: bloquearía {0}"
+  },
+  "cannot block {0}: another program set its debugger": {
+    "tr": "{0} engellenemiyor: başka bir program hata ayıklayıcısını ayarlamış",
+    "de": "{0} kann nicht gesperrt werden: ein anderes Programm hat seinen Debugger gesetzt",
+    "fr": "impossible de bloquer {0} : un autre programme a défini son débogueur",
+    "es": "no se puede bloquear {0}: otro programa configuró su depurador"
+  },
+  "configuration invalid, running on defaults (dry run): {0}": {
+    "tr": "yapılandırma geçersiz, varsayılanlarla çalışılıyor (deneme): {0}",
+    "de": "Konfiguration ungültig, läuft mit Standardwerten (Testmodus): {0}",
+    "fr": "configuration invalide, valeurs par défaut utilisées (simulation) : {0}",
+    "es": "configuración no válida, se usan los valores predeterminados (simulación): {0}"
+  },
+  "config reloaded: {0} rules, {1} on the kill list": {
+    "tr": "yapılandırma yeniden yüklendi: {0} kural, sonlandırma listesinde {1}",
+    "de": "Konfiguration neu geladen: {0} Regeln, {1} auf der Beendigungsliste",
+    "fr": "configuration rechargée : {0} règles, {1} dans la liste d'arrêt",
+    "es": "configuración recargada: {0} reglas, {1} en la lista de finalización"
+  },
+  "config reloaded (dry run): {0} rules, {1} on the kill list": {
+    "tr": "yapılandırma yeniden yüklendi (deneme): {0} kural, sonlandırma listesinde {1}",
+    "de": "Konfiguration neu geladen (Testmodus): {0} Regeln, {1} auf der Beendigungsliste",
+    "fr": "configuration rechargée (simulation) : {0} règles, {1} dans la liste d'arrêt",
+    "es": "configuración recargada (simulación): {0} reglas, {1} en la lista de finalización"
+  },
+  "game mode: {0} is in front": {
+    "tr": "oyun modu: {0} ön planda",
+    "de": "Spielmodus: {0} ist im Vordergrund",
+    "fr": "mode jeu : {0} est au premier plan",
+    "es": "modo juego: {0} está en primer plano"
+  },
+  "game mode: {0} ended": {
+    "tr": "oyun modu: {0} sona erdi",
+    "de": "Spielmodus: {0} beendet",
+    "fr": "mode jeu : {0} terminé",
+    "es": "modo juego: {0} terminó"
+  },
+  "dry run: would end {0} copies of {1} running longer than {2} min": {
+    "tr": "deneme: {2} dakikadan uzun süredir çalışan {0} {1} kopyası sonlandırılırdı",
+    "de": "Testmodus: würde {0} Kopien von {1} beenden, die länger als {2} min laufen",
+    "fr": "simulation : arrêterait {0} copies de {1} lancées depuis plus de {2} min",
+    "es": "simulación: finalizaría {0} copias de {1} en ejecución desde hace más de {2} min"
+  },
+  "limits lifted ({0})": {
+    "tr": "sınırlar kaldırıldı ({0})",
+    "de": "Grenzen aufgehoben ({0})",
+    "fr": "limites levées ({0})",
+    "es": "límites retirados ({0})"
+  },
+  "limits could not be lifted: {0} ({1})": {
+    "tr": "sınırlar kaldırılamadı: {0} ({1})",
+    "de": "Grenzen konnten nicht aufgehoben werden: {0} ({1})",
+    "fr": "impossible de lever les limites : {0} ({1})",
+    "es": "no se pudieron retirar los límites: {0} ({1})"
+  },
+  "network blocked for {0}": {
+    "tr": "{0} için ağ engellendi",
+    "de": "Netzwerk für {0} gesperrt",
+    "fr": "réseau bloqué pour {0}",
+    "es": "red bloqueada para {0}"
+  },
+  "network unblocked for {0}": {
+    "tr": "{0} için ağ engeli kaldırıldı",
+    "de": "Netzwerksperre für {0} aufgehoben",
+    "fr": "réseau débloqué pour {0}",
+    "es": "red desbloqueada para {0}"
+  },
+  "Cooling {0}: {1} applied": {
+    "tr": "Soğutma {0}: {1} uygulandı",
+    "de": "Kühlung {0}: {1} übernommen",
+    "fr": "Refroidissement {0} : {1} appliqué",
+    "es": "Refrigeración {0}: {1} aplicado"
+  },
+  "Cooling {0}: {1} rejected: {2}": {
+    "tr": "Soğutma {0}: {1} reddedildi: {2}",
+    "de": "Kühlung {0}: {1} abgelehnt: {2}",
+    "fr": "Refroidissement {0} : {1} refusé : {2}",
+    "es": "Refrigeración {0}: {1} rechazado: {2}"
+  },
+  "hardware automatic": {
+    "tr": "donanım otomatiği",
+    "de": "Hardware-Automatik",
+    "fr": "automatique matériel",
+    "es": "automático del hardware"
+  },
+  "fixed {0}%": {
+    "tr": "sabit %{0}",
+    "de": "fest {0} %",
+    "fr": "fixe {0} %",
+    "es": "fijo {0} %"
+  },
+  "fan curve": {
+    "tr": "fan eğrisi",
+    "de": "Lüfterkurve",
+    "fr": "courbe de ventilation",
+    "es": "curva del ventilador"
+  },
+  "Telegram polling stopped after settings changed": {
+    "tr": "Ayarlar değiştiği için Telegram dinlemesi durduruldu",
+    "de": "Telegram-Abfrage nach Änderung der Einstellungen beendet",
+    "fr": "Écoute Telegram arrêtée après un changement de réglages",
+    "es": "Consulta de Telegram detenida tras cambiar la configuración"
+  },
+  "Telegram rejected the bot token; check it in Settings → Telegram": {
+    "tr": "Telegram bot jetonunu reddetti; Ayarlar → Telegram bölümünden kontrol edin",
+    "de": "Telegram hat das Bot-Token abgelehnt; prüfen Sie es unter Einstellungen → Telegram",
+    "fr": "Telegram a refusé le jeton du bot ; vérifiez-le dans Réglages → Telegram",
+    "es": "Telegram rechazó el token del bot; revísalo en Configuración → Telegram"
+  },
+  "Another program is reading this Telegram bot's messages; give RustWTM its own bot": {
+    "tr": "Bu Telegram botunun mesajlarını başka bir program okuyor; RustWTM'ye ayrı bir bot verin",
+    "de": "Ein anderes Programm liest die Nachrichten dieses Telegram-Bots; geben Sie RustWTM einen eigenen Bot",
+    "fr": "Un autre programme lit les messages de ce bot Telegram ; donnez à RustWTM son propre bot",
+    "es": "Otro programa está leyendo los mensajes de este bot de Telegram; dale a RustWTM su propio bot"
+  },
+  "governor settings changed": {
+    "tr": "kaynak yöneticisi ayarları değişti",
+    "de": "Einstellungen der Ressourcensteuerung geändert",
+    "fr": "réglages du régulateur modifiés",
+    "es": "configuración del regulador cambiada"
+  },
+  "memory guard settings changed": {
+    "tr": "bellek koruması ayarları değişti",
+    "de": "Einstellungen des Speicherschutzes geändert",
+    "fr": "réglages de la protection mémoire modifiés",
+    "es": "configuración de la protección de memoria cambiada"
+  },
+  "insight settings changed": {
+    "tr": "analiz ayarları değişti",
+    "de": "Einstellungen der Analyse geändert",
+    "fr": "réglages de l'analyse modifiés",
+    "es": "configuración del análisis cambiada"
+  },
+  "game mode settings changed": {
+    "tr": "oyun modu ayarları değişti",
+    "de": "Einstellungen des Spielmodus geändert",
+    "fr": "réglages du mode jeu modifiés",
+    "es": "configuración del modo juego cambiada"
+  },
+  "rules changed": {
+    "tr": "kurallar değişti",
+    "de": "Regeln geändert",
+    "fr": "règles modifiées",
+    "es": "reglas cambiadas"
+  },
+  "Governor: {0} failed: {1} ({2})": {
+    "tr": "Kaynak yöneticisi: {0} başarısız: {1} ({2})",
+    "de": "Ressourcensteuerung: {0} fehlgeschlagen: {1} ({2})",
+    "fr": "Régulateur: {0} a échoué : {1} ({2})",
+    "es": "Regulador: {0} falló: {1} ({2})"
+  },
+  "Governor: restore incomplete: {0} ({1})": {
+    "tr": "Kaynak yöneticisi: geri yükleme tamamlanamadı: {0} ({1})",
+    "de": "Ressourcensteuerung: Wiederherstellung unvollständig: {0} ({1})",
+    "fr": "Régulateur: restauration incomplète : {0} ({1})",
+    "es": "Regulador: restauración incompleta: {0} ({1})"
+  },
+  "Rule: {0} failed: {1} ({2})": {
+    "tr": "Kural: {0} başarısız: {1} ({2})",
+    "de": "Regel: {0} fehlgeschlagen: {1} ({2})",
+    "fr": "Règle: {0} a échoué : {1} ({2})",
+    "es": "Regla: {0} falló: {1} ({2})"
+  },
+  "Rule: restore incomplete: {0} ({1})": {
+    "tr": "Kural: geri yükleme tamamlanamadı: {0} ({1})",
+    "de": "Regel: Wiederherstellung unvollständig: {0} ({1})",
+    "fr": "Règle: restauration incomplète : {0} ({1})",
+    "es": "Regla: restauración incompleta: {0} ({1})"
+  },
+  "MemoryGuard: {0} failed: {1} ({2})": {
+    "tr": "Bellek koruması: {0} başarısız: {1} ({2})",
+    "de": "Speicherschutz: {0} fehlgeschlagen: {1} ({2})",
+    "fr": "Protection mémoire: {0} a échoué : {1} ({2})",
+    "es": "Protección de memoria: {0} falló: {1} ({2})"
+  },
+  "MemoryGuard: restore incomplete: {0} ({1})": {
+    "tr": "Bellek koruması: geri yükleme tamamlanamadı: {0} ({1})",
+    "de": "Speicherschutz: Wiederherstellung unvollständig: {0} ({1})",
+    "fr": "Protection mémoire: restauration incomplète : {0} ({1})",
+    "es": "Protección de memoria: restauración incompleta: {0} ({1})"
+  },
+  "Insight: {0} failed: {1} ({2})": {
+    "tr": "Analiz: {0} başarısız: {1} ({2})",
+    "de": "Analyse: {0} fehlgeschlagen: {1} ({2})",
+    "fr": "Analyse: {0} a échoué : {1} ({2})",
+    "es": "Análisis: {0} falló: {1} ({2})"
+  },
+  "Insight: restore incomplete: {0} ({1})": {
+    "tr": "Analiz: geri yükleme tamamlanamadı: {0} ({1})",
+    "de": "Analyse: Wiederherstellung unvollständig: {0} ({1})",
+    "fr": "Analyse: restauration incomplète : {0} ({1})",
+    "es": "Análisis: restauración incompleta: {0} ({1})"
+  },
+  "Manual: {0} failed: {1} ({2})": {
+    "tr": "Elle: {0} başarısız: {1} ({2})",
+    "de": "Manuell: {0} fehlgeschlagen: {1} ({2})",
+    "fr": "Manuel: {0} a échoué : {1} ({2})",
+    "es": "Manual: {0} falló: {1} ({2})"
+  },
+  "Manual: restore incomplete: {0} ({1})": {
+    "tr": "Elle: geri yükleme tamamlanamadı: {0} ({1})",
+    "de": "Manuell: Wiederherstellung unvollständig: {0} ({1})",
+    "fr": "Manuel: restauration incomplète : {0} ({1})",
+    "es": "Manual: restauración incompleta: {0} ({1})"
+  },
+  "GameMode: {0} failed: {1} ({2})": {
+    "tr": "Oyun modu: {0} başarısız: {1} ({2})",
+    "de": "Spielmodus: {0} fehlgeschlagen: {1} ({2})",
+    "fr": "Mode jeu: {0} a échoué : {1} ({2})",
+    "es": "Modo juego: {0} falló: {1} ({2})"
+  },
+  "GameMode: restore incomplete: {0} ({1})": {
+    "tr": "Oyun modu: geri yükleme tamamlanamadı: {0} ({1})",
+    "de": "Spielmodus: Wiederherstellung unvollständig: {0} ({1})",
+    "fr": "Mode jeu: restauration incomplète : {0} ({1})",
+    "es": "Modo juego: restauración incompleta: {0} ({1})"
+  },
+  "Manual: {0} ({1})": {
+    "tr": "Elle: {0} ({1})",
+    "de": "Manuell: {0} ({1})",
+    "fr": "Manuel: {0} ({1})",
+    "es": "Manual: {0} ({1})"
+  },
+  "Manual: restored ({0})": {
+    "tr": "Elle: geri yüklendi ({0})",
+    "de": "Manuell: wiederhergestellt ({0})",
+    "fr": "Manuel: restauré ({0})",
+    "es": "Manual: restaurado ({0})"
+  },
+  "GameMode: {0} ({1})": {
+    "tr": "Oyun modu: {0} ({1})",
+    "de": "Spielmodus: {0} ({1})",
+    "fr": "Mode jeu: {0} ({1})",
+    "es": "Modo juego: {0} ({1})"
+  },
+  "GameMode: restored ({0})": {
+    "tr": "Oyun modu: geri yüklendi ({0})",
+    "de": "Spielmodus: wiederhergestellt ({0})",
+    "fr": "Mode jeu: restauré ({0})",
+    "es": "Modo juego: restaurado ({0})"
+  },
+  "{0} alert": {
+    "tr": "{0} uyarı",
+    "de": "{0} Warnung",
+    "fr": "{0} alerte",
+    "es": "{0} alerta"
+  },
+  "{0} alerts": {
+    "tr": "{0} uyarı",
+    "de": "{0} Warnungen",
+    "fr": "{0} alertes",
+    "es": "{0} alertas"
+  },
+  "{0} note": {
+    "tr": "{0} not",
+    "de": "{0} Hinweis",
+    "fr": "{0} remarque",
+    "es": "{0} nota"
+  },
+  "{0} notes": {
+    "tr": "{0} not",
+    "de": "{0} Hinweise",
+    "fr": "{0} remarques",
+    "es": "{0} notas"
+  },
+  "Clean": {
+    "tr": "Temiz",
+    "de": "Sauber",
+    "fr": "Sain",
+    "es": "Limpio"
+  },
+  "{0} suspicious": {
+    "tr": "{0} şüpheli",
+    "de": "{0} verdächtig",
+    "fr": "{0} suspect(s)",
+    "es": "{0} sospechosos"
+  },
+  "{0} unsigned": {
+    "tr": "{0} imzasız",
+    "de": "{0} unsigniert",
+    "fr": "{0} non signé(s)",
+    "es": "{0} sin firmar"
+  },
+  "{0} enabled": {
+    "tr": "{0} etkin",
+    "de": "{0} aktiviert",
+    "fr": "{0} activée(s)",
+    "es": "{0} activadas"
+  },
+  "{0} disabled": {
+    "tr": "{0} devre dışı",
+    "de": "{0} deaktiviert",
+    "fr": "{0} désactivée(s)",
+    "es": "{0} desactivadas"
+  },
+  "Enabled '{0}'.": {
+    "tr": "'{0}' etkinleştirildi.",
+    "de": "'{0}' aktiviert.",
+    "fr": "'{0}' activée.",
+    "es": "'{0}' activada."
+  },
+  "Disabled '{0}'.": {
+    "tr": "'{0}' devre dışı bırakıldı.",
+    "de": "'{0}' deaktiviert.",
+    "fr": "'{0}' désactivée.",
+    "es": "'{0}' desactivada."
+  },
+  "Applied '{0}'.": {
+    "tr": "'{0}' uygulandı.",
+    "de": "'{0}' angewendet.",
+    "fr": "'{0}' appliqué.",
+    "es": "'{0}' aplicado."
+  },
+  "Reverted '{0}'.": {
+    "tr": "'{0}' geri alındı.",
+    "de": "'{0}' zurückgesetzt.",
+    "fr": "'{0}' annulé.",
+    "es": "'{0}' revertido."
+  },
+  "Applied {0} recommended tweak.": {
+    "tr": "Önerilen {0} ayar uygulandı.",
+    "de": "{0} empfohlene Optimierung angewendet.",
+    "fr": "{0} réglage recommandé appliqué.",
+    "es": "Se aplicó {0} ajuste recomendado."
+  },
+  "Applied {0} recommended tweaks.": {
+    "tr": "Önerilen {0} ayar uygulandı.",
+    "de": "{0} empfohlene Optimierungen angewendet.",
+    "fr": "{0} réglages recommandés appliqués.",
+    "es": "Se aplicaron {0} ajustes recomendados."
+  },
+  "Reverted {0} backed-up tweak.": {
+    "tr": "Yedeklenmiş {0} ayar geri alındı.",
+    "de": "{0} gesicherte Optimierung zurückgesetzt.",
+    "fr": "{0} réglage sauvegardé annulé.",
+    "es": "Se revirtió {0} ajuste con copia de seguridad."
+  },
+  "Reverted {0} backed-up tweaks.": {
+    "tr": "Yedeklenmiş {0} ayar geri alındı.",
+    "de": "{0} gesicherte Optimierungen zurückgesetzt.",
+    "fr": "{0} réglages sauvegardés annulés.",
+    "es": "Se revirtieron {0} ajustes con copia de seguridad."
+  },
+  "{0} app": {
+    "tr": "{0} uygulama",
+    "de": "{0} App",
+    "fr": "{0} application",
+    "es": "{0} aplicación"
+  },
+  "{0} apps": {
+    "tr": "{0} uygulama",
+    "de": "{0} Apps",
+    "fr": "{0} applications",
+    "es": "{0} aplicaciones"
+  },
+  "{0} removable": {
+    "tr": "{0} kaldırılabilir",
+    "de": "{0} entfernbar",
+    "fr": "{0} désinstallable(s)",
+    "es": "{0} desinstalables"
+  },
+  "{0} bloatware": {
+    "tr": "{0} gereksiz yazılım",
+    "de": "{0} Bloatware",
+    "fr": "{0} logiciel(s) superflu(s)",
+    "es": "{0} de bloatware"
+  },
+  "{0} selected": {
+    "tr": "{0} seçili",
+    "de": "{0} ausgewählt",
+    "fr": "{0} sélectionné(s)",
+    "es": "{0} seleccionados"
+  },
+  "Select all": {
+    "tr": "Tümünü seç",
+    "de": "Alle auswählen",
+    "fr": "Tout sélectionner",
+    "es": "Seleccionar todo"
+  },
+  "{0} for this user": {
+    "tr": "bu kullanıcı için {0}",
+    "de": "{0} für diesen Benutzer",
+    "fr": "{0} pour cet utilisateur",
+    "es": "{0} para este usuario"
+  },
+  "{0} for all users": {
+    "tr": "tüm kullanıcılar için {0}",
+    "de": "{0} für alle Benutzer",
+    "fr": "{0} pour tous les utilisateurs",
+    "es": "{0} para todos los usuarios"
+  },
+  "Docker monitor could not start: {0}": {
+    "tr": "Docker izleyicisi başlatılamadı: {0}",
+    "de": "Docker-Überwachung konnte nicht starten: {0}",
+    "fr": "Le suivi Docker n'a pas pu démarrer : {0}",
+    "es": "No se pudo iniciar la supervisión de Docker: {0}"
   }
 }

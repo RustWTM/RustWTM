@@ -17,6 +17,25 @@ All notable changes to this project are documented here. The format follows
   when the driver is present. Without
   administrator rights it asks for those instead of always pointing to the
   service (#19).
+- **The rescue core speaks your language**: The "CPU overloaded"
+  notification stayed in English in every language. The service now sends
+  two whole sentences, one for dry run, with only the processor numbers as
+  a value, and the catalog translates both (#21).
+- **Service messages translated**: Nineteen more messages from the service
+  had no translation, so they showed in English: lifting app limits, game
+  mode, program blocking, reloading the configuration, blocking a program's
+  network, cooling, restoring after an automatic action and three Telegram
+  messages. Each now has its template in all 26 languages. The cooling
+  message names the mode in words instead of its internal name.
+- **System Toolkit translated**: The toolkit page, the Store and desktop app
+  lists showed 78 texts in English in every language, including common
+  words such as All, Delete and Reason that other pages share. Their counters
+  ("3 suspicious", "12 apps", "Applied 2 tweaks") and the "Select all" button
+  were written in English too; percentages now follow the language.
+- **Translation checks**: The test that every looked-up text has a catalog
+  entry now reads every source file instead of a hand-kept list, which had
+  left 23 files unchecked. A new test fails when an entry keeps the English
+  text in every language.
 
 ## [0.41.6] - 2026-12-09
 

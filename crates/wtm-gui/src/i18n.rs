@@ -431,6 +431,23 @@ fn is_plain_decimal(value: &str) -> bool {
         .is_some_and(|(whole, part)| digits(whole) && digits(part))
 }
 
+/// Templates whose value at the given index is itself English text from the
+/// service, such as a reason or a limit's description, never a name or path.
+const NESTED: [(&str, usize); 12] = [
+    ("Cooling {0}: {1} applied", 1),
+    ("Cooling {0}: {1} rejected: {2}", 1),
+    ("{0}: CPUs {1} handed back to {2} apps", 0),
+    ("{0}: every core given back to {1} apps", 0),
+    ("limits lifted ({0})", 0),
+    ("limits could not be lifted: {0} ({1})", 1),
+    ("limiting {0}: {1}", 1),
+    ("dry-run: would limit {0} ({1} processes): {2}", 2),
+    ("{0} cores ({1})", 1),
+    ("{0} GB ({1})", 1),
+    ("{0} cores, {1} GB ({2})", 2),
+    ("lifted the {0} limit ({1})", 1),
+];
+
 fn message_at_depth(english: &str, depth: usize) -> std::borrow::Cow<'_, str> {
     use std::borrow::Cow;
     if index() == 0 {
@@ -463,13 +480,27 @@ fn message_at_depth(english: &str, depth: usize) -> std::borrow::Cow<'_, str> {
         if let Some(mut values) = captures(key, english) {
             // These fields are actions/reasons, never program names or paths.
             if depth < 2
-                && ["Governor:", "Rule:", "MemoryGuard:", "Insight:", "dry-run:"]
-                    .iter()
-                    .any(|p| key.starts_with(p))
+                && [
+                    "Governor:",
+                    "Rule:",
+                    "MemoryGuard:",
+                    "Insight:",
+                    "Manual:",
+                    "GameMode:",
+                    "dry-run:",
+                ]
+                .iter()
+                .any(|p| key.starts_with(p))
             {
                 for value in &mut values {
                     *value = message_at_depth(value, depth + 1).into_owned();
                 }
+            }
+            // A reason or a description the service wrote in English.
+            if depth < 2
+                && let Some(&(_, at)) = NESTED.iter().find(|(k, _)| k == key)
+            {
+                values[at] = message_at_depth(&values[at], depth + 1).into_owned();
             }
             if ["priority {0}", "I/O priority {0}", "memory priority {0}"].contains(key) {
                 values[0] = tr(&values[0]).to_owned();
@@ -1150,60 +1181,22 @@ mod tests {
 
     #[test]
     fn literal_ui_lookups_have_catalog_entries() {
-        let sources = [
-            include_str!("context_actions.rs"),
-            include_str!("ai_assistant.rs"),
-            include_str!("disk_details.rs"),
-            include_str!("numeric_tray.rs"),
-            include_str!("devices.rs"),
-            include_str!("packages.rs"),
-            include_str!("incidents.rs"),
-            include_str!("file_locks.rs"),
-            include_str!("rules.rs"),
-            include_str!("experience.rs"),
-            include_str!("onboarding.rs"),
-            include_str!("app.rs"),
-            include_str!("charts.rs"),
-            include_str!("performance_view.rs"),
-            include_str!("about.rs"),
-            include_str!("alert.rs"),
-            include_str!("disks_tab.rs"),
-            include_str!("containers.rs"),
-            include_str!("container_alerts.rs"),
-            include_str!("container_history.rs"),
-            include_str!("device_history.rs"),
-            include_str!("event_rows.rs"),
-            include_str!("backend.rs"),
-            include_str!("kill_tab.rs"),
-            include_str!("limits_tab.rs"),
-            include_str!("cores_view.rs"),
-            include_str!("app_power_view.rs"),
-            include_str!("overview.rs"),
-            include_str!("overview_layout.rs"),
-            include_str!("support_bundle.rs"),
-            include_str!("ports_tab.rs"),
-            include_str!("power_controls.rs"),
-            include_str!("processes.rs"),
-            include_str!("memory_view.rs"),
-            include_str!("diagnostics.rs"),
-            include_str!("marks.rs"),
-            include_str!("release_notes.rs"),
-            include_str!("process_columns.rs"),
-            include_str!("resource_strip.rs"),
-            include_str!("workspace_inspector.rs"),
-            include_str!("sensors.rs"),
-            include_str!("settings.rs"),
-            include_str!("preferences.rs"),
-            include_str!("inventory.rs"),
-            include_str!("sort.rs"),
-            include_str!("telegram_settings.rs"),
-            include_str!("theme.rs"),
-            include_str!("tray.rs"),
-            include_str!("views.rs"),
-        ];
-        for source in sources {
+        // Every source file, so a new page cannot slip past the check.
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+        let mut sources = Vec::new();
+        for entry in std::fs::read_dir(&dir).unwrap() {
+            let path = entry.unwrap().path();
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            // Test files look up texts that are missing on purpose.
+            if name.ends_with(".rs") && !name.ends_with("_tests.rs") {
+                sources.push(std::fs::read_to_string(&path).unwrap());
+            }
+        }
+        assert!(sources.len() > 50, "{}", dir.display());
+        for source in &sources {
+            let source = source.replace("\r\n", "\n");
             let source = source.split("\n#[cfg(test)]\nmod tests").next().unwrap();
-            for marker in ["i18n::tr(", "i18n::format("] {
+            for marker in ["i18n::tr(", "i18n::format(", "i18n::format_count("] {
                 for tail in source.split(marker).skip(1) {
                     let literal = tail.trim_start();
                     if !literal.starts_with('"') {
@@ -1236,6 +1229,91 @@ mod tests {
                     assert!(catalog().contains_key(&key), "missing locale entry: {key}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn no_entry_keeps_the_english_text_in_every_language() {
+        // Names and units that read the same everywhere.
+        const SAME_EVERYWHERE: [&str; 14] = [
+            " MHz",
+            "{0} MHz",
+            "OLED",
+            "RAM",
+            "UDP",
+            "SSID",
+            "Wi-Fi",
+            "PEB",
+            "CPU Sets",
+            "CPU {0}",
+            "CPU {0} · {1}",
+            "GPU {0}",
+            "BIOS {0}",
+            "Defender",
+        ];
+        let copied: Vec<&str> = catalog()
+            .iter()
+            .filter(|(key, texts)| {
+                texts.texts().iter().all(|t| *t == key.as_str())
+                    && (FIRST_LOCALE_FILE..BY_INDEX.len()).all(|i| {
+                        locale_catalog(i)
+                            .and_then(|l| l.get(key.as_str()))
+                            .is_none_or(|t| t == key.as_str())
+                    })
+            })
+            .map(|(key, _)| key.as_str())
+            .filter(|key| !SAME_EVERYWHERE.contains(key))
+            .collect();
+        assert!(copied.is_empty(), "left in English: {copied:?}");
+    }
+
+    #[test]
+    fn service_messages_translate_whole() {
+        let _scope = scope(Language::French);
+        for (english, french) in [
+            (
+                "CPU overloaded: CPUs 7 kept free for RustWTM and Windows",
+                "CPU surchargé : CPU 7 gardés libres pour RustWTM et Windows",
+            ),
+            (
+                "CPU overloaded (dry run): CPUs 14, 15 would be kept free for RustWTM and Windows",
+                "CPU surchargé (simulation) : CPU 14, 15 seraient gardés libres pour RustWTM et Windows",
+            ),
+            (
+                "load recovered: CPUs 14, 15 handed back to 3 apps",
+                "charge revenue à la normale : CPU 14, 15 rendus à 3 applications",
+            ),
+            (
+                "service stopping: CPUs 14, 15 handed back to 3 apps",
+                "arrêt du service : CPU 14, 15 rendus à 3 applications",
+            ),
+            (
+                "dry-run: would limit Browsers (4 processes): 2 cores, 8 GB (each instance separately)",
+                "simulation : limiterait Browsers (4 processus) : 2 cœurs, 8 Go (chaque instance séparément)",
+            ),
+            (
+                "Cooling cpu: fixed 50% applied",
+                "Refroidissement cpu : fixe 50 % appliqué",
+            ),
+            (
+                "GameMode: restored (game mode settings changed)",
+                "Mode jeu: restauré (réglages du mode jeu modifiés)",
+            ),
+            (
+                "limits lifted (rules changed)",
+                "limites levées (règles modifiées)",
+            ),
+            (
+                r"network blocked for C:\Games\game.exe",
+                r"réseau bloqué pour C:\Games\game.exe",
+            ),
+            (
+                "config reloaded (dry run): 4 rules, 2 on the kill list",
+                "configuration rechargée (simulation) : 4 règles, 2 dans la liste d'arrêt",
+            ),
+            ("game mode: game.exe ended", "mode jeu : game.exe terminé"),
+        ] {
+            assert_eq!(message(english), french, "{english}");
         }
     }
 

@@ -143,7 +143,7 @@ pub fn show_with(
                         "Start Docker Desktop and select a local Windows named-pipe context.",
                     ),
                 );
-                ui.add(egui::Label::new(error).wrap());
+                ui.add(egui::Label::new(crate::i18n::message(error).into_owned()).wrap());
             } else {
                 theme::loading(ui, crate::i18n::tr("Connecting to Docker…"));
             }
@@ -157,7 +157,7 @@ pub fn show_with(
                 theme::WARN,
                 crate::i18n::tr("Docker data is out of date"),
             );
-            ui.add(egui::Label::new(error).wrap());
+            ui.add(egui::Label::new(crate::i18n::message(error).into_owned()).wrap());
         });
     }
     if view
@@ -438,7 +438,7 @@ pub fn show_with(
                         );
                     }
                     if let Some(error) = &c.metrics_error {
-                        ui.add(egui::Label::new(error).wrap());
+                        ui.add(egui::Label::new(crate::i18n::message(error).into_owned()).wrap());
                     }
                     ui.horizontal_wrapped(|ui| {
                         ui.label(format!(
@@ -577,12 +577,17 @@ pub fn show_with(
                                     }
                                 }
                                 Err(error) => {
-                                    ui.add(egui::Label::new(error).wrap());
+                                    ui.add(
+                                        egui::Label::new(crate::i18n::message(error).into_owned())
+                                            .wrap(),
+                                    );
                                 }
                             }
                         }
                         Some(Err(error)) => {
-                            ui.add(egui::Label::new(error).wrap());
+                            ui.add(
+                                egui::Label::new(crate::i18n::message(error).into_owned()).wrap(),
+                            );
                         }
                         _ => {
                             ui.weak(crate::i18n::tr("Loading container details…"));

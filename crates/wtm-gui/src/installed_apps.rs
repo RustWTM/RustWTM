@@ -213,8 +213,8 @@ impl View {
             &[rows.len().to_string(), report.apps.len().to_string()],
         );
         let total_txt = crate::i18n::bytes(total_bytes as f64);
-        let user_txt = format!("{user_count} user");
-        let mach_txt = format!("{machine_count} machine");
+        let user_txt = crate::i18n::format("{0} for this user", &[user_count.to_string()]);
+        let mach_txt = crate::i18n::format("{0} for all users", &[machine_count.to_string()]);
         crate::theme::card_with(
             ui,
             crate::i18n::tr("Desktop apps"),

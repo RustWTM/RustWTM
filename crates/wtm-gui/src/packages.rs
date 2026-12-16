@@ -205,9 +205,10 @@ impl View {
             .filter(|a| wtm_core::packages::is_recommended_bloatware(&a.id))
             .count();
 
-        let total_txt = format!("{total} apps");
-        let rem_txt = format!("{removable_count} removable");
-        let bloat_txt = format!("{bloat_count} bloatware");
+        let total_txt =
+            crate::i18n::format_count("{0} app", "{0} apps", total, &[total.to_string()]);
+        let rem_txt = crate::i18n::format("{0} removable", &[removable_count.to_string()]);
+        let bloat_txt = crate::i18n::format("{0} bloatware", &[bloat_count.to_string()]);
         crate::theme::card_with(
             ui,
             crate::i18n::tr("Store apps"),
@@ -380,7 +381,7 @@ impl View {
     fn show_updates(&mut self, ui: &mut Ui, packages: &[Package], query: &str, busy: bool) {
         let updates: Vec<&Package> = packages.iter().filter(|p| p.target.is_some()).collect();
         let upd_txt = crate::i18n::format("{0} updates available", &[updates.len().to_string()]);
-        let sel_txt = format!("{} selected", self.selected.len());
+        let sel_txt = crate::i18n::format("{0} selected", &[self.selected.len().to_string()]);
 
         crate::theme::card_with(
             ui,
@@ -411,7 +412,7 @@ impl View {
                     if ui
                         .add_enabled(
                             !busy && !updates.is_empty(),
-                            egui::Button::new("Select all"),
+                            egui::Button::new(crate::i18n::tr("Select all")),
                         )
                         .clicked()
                     {
@@ -424,7 +425,7 @@ impl View {
                     if ui
                         .add_enabled(
                             !busy && !self.selected.is_empty(),
-                            egui::Button::new("Clear"),
+                            egui::Button::new(crate::i18n::tr("Clear")),
                         )
                         .clicked()
                     {

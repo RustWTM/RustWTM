@@ -494,8 +494,8 @@ pub fn run(paths: &Paths, tx: Sender<EngineMsg>, rx: &Receiver<EngineMsg>) -> an
                     shared.events.info(
                         None,
                         format!(
-                            "config reloaded (dry_run={}, rules={}, kill list={})",
-                            new.dry_run,
+                            "config reloaded{}: {} rules, {} on the kill list",
+                            if new.dry_run { " (dry run)" } else { "" },
                             new.rules.len(),
                             new.kill.len()
                         ),

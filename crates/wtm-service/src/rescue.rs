@@ -327,17 +327,16 @@ impl Rescue {
             Some(split) => {
                 let step = self.policy.tick(now, snap.system.cpu_percent);
                 if step == Some(RescueStep::Engage) {
+                    let cpus = cpu_list(split);
                     self.events.alert(
                         None,
-                        format!(
-                            "CPU overloaded: {} {} free for RustWTM and Windows",
-                            cpu_names(split),
-                            if self.dry_run {
-                                "would be kept (dry run)"
-                            } else {
-                                "kept"
-                            }
-                        ),
+                        if self.dry_run {
+                            format!(
+                                "CPU overloaded (dry run): CPUs {cpus} would be kept free for RustWTM and Windows"
+                            )
+                        } else {
+                            format!("CPU overloaded: CPUs {cpus} kept free for RustWTM and Windows")
+                        },
                     );
                 }
                 step
@@ -478,8 +477,8 @@ impl Rescue {
             self.events.info(
                 None,
                 format!(
-                    "load recovered: {} handed back to {handed_back} apps",
-                    cpu_names(split)
+                    "load recovered: CPUs {} handed back to {handed_back} apps",
+                    cpu_list(split)
                 ),
             );
         }
@@ -564,7 +563,10 @@ impl Rescue {
         match &self.split {
             Some(split) if rescued == count => self.events.info(
                 None,
-                format!("{reason}: {} handed back to {count} apps", cpu_names(split)),
+                format!(
+                    "{reason}: CPUs {} handed back to {count} apps",
+                    cpu_list(split)
+                ),
             ),
             _ => self.events.info(
                 None,
@@ -607,13 +609,11 @@ fn written(p: &ProcessInfo, placement: &Placement, how: How) -> Written {
     }
 }
 
-fn cpu_names(split: &RescueSplit) -> String {
+/// The reserved processors by number, "14, 15": the message around it names
+/// them, so every language can translate the sentence whole.
+fn cpu_list(split: &RescueSplit) -> String {
     let list: Vec<_> = split.reserved_indices.iter().map(u8::to_string).collect();
-    format!(
-        "{} {}",
-        if list.len() == 1 { "CPU" } else { "CPUs" },
-        list.join(", ")
-    )
+    list.join(", ")
 }
 
 #[cfg(test)]
@@ -711,12 +711,12 @@ mod tests {
             others: vec![],
             reserved_indices: vec![7],
         };
-        assert_eq!(cpu_names(&one), "CPU 7");
+        assert_eq!(cpu_list(&one), "7");
         let two = RescueSplit {
             reserved_indices: vec![14, 15],
             ..one
         };
-        assert_eq!(cpu_names(&two), "CPUs 14, 15");
+        assert_eq!(cpu_list(&two), "14, 15");
     }
 
     #[test]

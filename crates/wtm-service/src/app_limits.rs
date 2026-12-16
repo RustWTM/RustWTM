@@ -51,7 +51,7 @@ pub fn describe(limit: &AppLimit) -> String {
     }
     let scope = match limit.scope {
         LimitScope::Group => "all processes together",
-        LimitScope::Each => "each instance",
+        LimitScope::Each => "each instance separately",
     };
     format!("{} ({scope})", parts.join(", "))
 }

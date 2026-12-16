@@ -362,11 +362,20 @@ impl View {
                 .filter(|f| f.level == RiskLevel::Suspicious)
                 .count();
             if susp > 0 {
-                (format!("{susp} alerts"), BAD)
+                (
+                    crate::i18n::format_count("{0} alert", "{0} alerts", susp, &[susp.to_string()]),
+                    BAD,
+                )
             } else if !self.findings.is_empty() {
-                (format!("{} notes", self.findings.len()), WARN)
+                {
+                    let n = self.findings.len();
+                    (
+                        crate::i18n::format_count("{0} note", "{0} notes", n, &[n.to_string()]),
+                        WARN,
+                    )
+                }
             } else {
-                ("Clean".into(), GOOD)
+                (crate::i18n::tr("Clean").to_owned(), GOOD)
             }
         };
 
@@ -570,7 +579,7 @@ impl View {
             GOOD
         };
         let center = if self.risk_scanned {
-            format!("{health_pct:.0}%")
+            crate::i18n::percent(format!("{health_pct:.0}"))
         } else {
             "—".into()
         };
@@ -582,8 +591,16 @@ impl View {
                 ui.vertical(|ui| {
                     if self.risk_scanned {
                         ui.horizontal_wrapped(|ui| {
-                            pill(ui, BAD, &format!("{susp_count} suspicious"));
-                            pill(ui, WARN, &format!("{unsig_count} unsigned"));
+                            pill(
+                                ui,
+                                BAD,
+                                &crate::i18n::format("{0} suspicious", &[susp_count.to_string()]),
+                            );
+                            pill(
+                                ui,
+                                WARN,
+                                &crate::i18n::format("{0} unsigned", &[unsig_count.to_string()]),
+                            );
                         });
                     } else {
                         ui.weak(crate::i18n::tr(
@@ -1034,7 +1051,13 @@ impl View {
                     let total = m.total_phys.max(1) as f32;
                     let used = m.total_phys.saturating_sub(m.avail_phys);
                     let pct = (used as f32 / total * 100.0).clamp(0.0, 100.0);
-                    crate::theme::ring_gauge(ui, 82.0, pct, MEMORY, &format!("{pct:.0}%"));
+                    crate::theme::ring_gauge(
+                        ui,
+                        82.0,
+                        pct,
+                        MEMORY,
+                        &crate::i18n::percent(format!("{pct:.0}")),
+                    );
                     ui.add_space(10.0);
                     ui.vertical(|ui| {
                         ui.label(
@@ -1109,7 +1132,7 @@ impl View {
                             68.0,
                             before_pct,
                             WARN,
-                            &format!("{before_pct:.0}%"),
+                            &crate::i18n::percent(format!("{before_pct:.0}")),
                         );
                         ui.vertical(|ui| {
                             ui.label(
@@ -1128,7 +1151,7 @@ impl View {
                             68.0,
                             after_pct,
                             GOOD,
-                            &format!("{after_pct:.0}%"),
+                            &crate::i18n::percent(format!("{after_pct:.0}")),
                         );
                         ui.vertical(|ui| {
                             ui.label(
@@ -1147,7 +1170,7 @@ impl View {
                             68.0,
                             freed_pct,
                             ACCENT,
-                            &format!("-{freed_pct:.0}%"),
+                            &format!("-{}", crate::i18n::percent(format!("{freed_pct:.0}"))),
                         );
                         ui.vertical(|ui| {
                             ui.label(
@@ -1285,8 +1308,16 @@ impl View {
                     crate::i18n::tr("Show Microsoft tasks"),
                 );
                 ui.label(crate::i18n::tr("Microsoft tasks"));
-                pill(ui, GOOD, &format!("{enabled_count} enabled"));
-                pill(ui, WARN, &format!("{disabled_count} disabled"));
+                pill(
+                    ui,
+                    GOOD,
+                    &crate::i18n::format("{0} enabled", &[enabled_count.to_string()]),
+                );
+                pill(
+                    ui,
+                    WARN,
+                    &crate::i18n::format("{0} disabled", &[disabled_count.to_string()]),
+                );
                 if busy {
                     ui.spinner();
                 }
@@ -1395,9 +1426,9 @@ impl View {
                 tasks::set_task_enabled(&path, enable)?;
                 let list = tasks::list_tasks()?;
                 let msg = if enable {
-                    format!("Enabled '{path}'.")
+                    crate::i18n::format("Enabled '{0}'.", std::slice::from_ref(&path))
                 } else {
-                    format!("Disabled '{path}'.")
+                    crate::i18n::format("Disabled '{0}'.", std::slice::from_ref(&path))
                 };
                 Ok((msg, list))
             });
@@ -1557,10 +1588,16 @@ impl View {
             self.tweak_op.start(ui.ctx(), move || {
                 if apply {
                     tweaks::apply_tweak(&id)?;
-                    Ok((format!("Applied '{id}'."), tweaks::list_states()))
+                    Ok((
+                        crate::i18n::format("Applied '{0}'.", std::slice::from_ref(&id)),
+                        tweaks::list_states(),
+                    ))
                 } else {
                     tweaks::undo_tweak(&id)?;
-                    Ok((format!("Reverted '{id}'."), tweaks::list_states()))
+                    Ok((
+                        crate::i18n::format("Reverted '{0}'.", std::slice::from_ref(&id)),
+                        tweaks::list_states(),
+                    ))
                 }
             });
         } else if batch_apply_rec {
@@ -1578,7 +1615,12 @@ impl View {
                     }
                 }
                 Ok((
-                    format!("Applied {count} recommended tweak(s)."),
+                    crate::i18n::format_count(
+                        "Applied {0} recommended tweak.",
+                        "Applied {0} recommended tweaks.",
+                        count,
+                        &[count.to_string()],
+                    ),
                     tweaks::list_states(),
                 ))
             });
@@ -1597,7 +1639,12 @@ impl View {
                     }
                 }
                 Ok((
-                    format!("Reverted {count} backed-up tweak(s)."),
+                    crate::i18n::format_count(
+                        "Reverted {0} backed-up tweak.",
+                        "Reverted {0} backed-up tweaks.",
+                        count,
+                        &[count.to_string()],
+                    ),
                     tweaks::list_states(),
                 ))
             });
