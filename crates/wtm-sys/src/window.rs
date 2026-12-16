@@ -241,6 +241,24 @@ pub fn watch_session_end(on_end: impl Fn() + Send + 'static) -> Option<isize> {
 type SessionEndHandler = Box<dyn Fn() + Send>;
 
 static SESSION_END: Mutex<Option<SessionEndHandler>> = Mutex::new(None);
+static ACCENT_EPOCH: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+static ACCENT_CHANGE: Mutex<Option<SessionEndHandler>> = Mutex::new(None);
+
+const WM_SETTINGCHANGE: u32 = 0x001A;
+const WM_DWMCOLORIZATIONCOLORCHANGED: u32 = 0x0320;
+
+/// Calls `on_change` whenever Windows broadcasts a colorization or setting
+/// change (`WM_DWMCOLORIZATIONCOLORCHANGED` / `WM_SETTINGCHANGE`) to the
+/// hidden top-level listener window, and increments [`accent_change_epoch`].
+pub fn watch_accent_change(on_change: impl Fn() + Send + 'static) {
+    *ACCENT_CHANGE.lock().unwrap_or_else(PoisonError::into_inner) = Some(Box::new(on_change));
+}
+
+/// Monotonic counter incremented whenever Windows broadcasts an accent or
+/// system setting change.
+pub fn accent_change_epoch() -> u64 {
+    ACCENT_EPOCH.load(std::sync::atomic::Ordering::Relaxed)
+}
 
 /// Creates the hidden window, reports it and pumps its messages forever.
 fn session_window_loop(created: &std::sync::mpsc::Sender<Option<isize>>) {
@@ -304,6 +322,18 @@ unsafe extern "system" fn session_proc(
                 on_end();
             }
             LRESULT(0)
+        }
+        WM_DWMCOLORIZATIONCOLORCHANGED | WM_SETTINGCHANGE => {
+            ACCENT_EPOCH.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            if let Some(on_change) = ACCENT_CHANGE
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .as_ref()
+            {
+                on_change();
+            }
+            // SAFETY: the arguments are the ones Windows passed to us.
+            unsafe { DefWindowProcW(hwnd, message, wparam, lparam) }
         }
         // SAFETY: the arguments are the ones Windows passed to us.
         _ => unsafe { DefWindowProcW(hwnd, message, wparam, lparam) },
@@ -791,6 +821,73 @@ pub fn is_visible(raw: isize) -> bool {
 pub fn is_minimized(raw: isize) -> bool {
     // SAFETY: borrowed window handle, same contract as is_visible.
     unsafe { IsIconic(hwnd(raw)).as_bool() }
+}
+
+/// Decodes a Windows registry `COLORREF`/`AccentColor` DWORD (`0xAABBGGRR`)
+/// into `[r, g, b]`.
+fn decode_abgr_color(value: u32) -> [u8; 3] {
+    [
+        (value & 0xFF) as u8,
+        ((value >> 8) & 0xFF) as u8,
+        ((value >> 16) & 0xFF) as u8,
+    ]
+}
+
+/// Decodes a DWM colorization DWORD (`0xAARRGGBB`) into `[r, g, b]`.
+fn decode_argb_color(value: u32) -> [u8; 3] {
+    [
+        ((value >> 16) & 0xFF) as u8,
+        ((value >> 8) & 0xFF) as u8,
+        (value & 0xFF) as u8,
+    ]
+}
+
+fn read_hkcu_dword(subkey: PCWSTR, name: &str) -> Option<u32> {
+    use windows::Win32::System::Registry::{
+        HKEY, HKEY_CURRENT_USER, KEY_READ, RegCloseKey, RegOpenKeyExW,
+    };
+    let mut key = HKEY::default();
+    // SAFETY: `subkey` is a NUL-terminated static wide string; `key` receives
+    // the opened handle, which is closed below.
+    let opened = unsafe { RegOpenKeyExW(HKEY_CURRENT_USER, subkey, None, KEY_READ, &mut key) };
+    if opened.is_err() {
+        return None;
+    }
+    let value = match crate::registry::value(key.0 as usize, name) {
+        Some(crate::registry::Value::Dword(v)) => Some(v),
+        _ => None,
+    };
+    // SAFETY: `key` was opened above and is closed once here.
+    let _ = unsafe { RegCloseKey(key) };
+    value
+}
+
+fn dwm_colorization_color() -> Option<[u8; 3]> {
+    use windows::Win32::Graphics::Dwm::DwmGetColorizationColor;
+    let mut color = 0u32;
+    let mut opaque = BOOL(0);
+    // SAFETY: both pointers refer to writable stack locals for the duration of the call.
+    if unsafe { DwmGetColorizationColor(&mut color, &mut opaque) }.is_ok() {
+        Some(decode_argb_color(color))
+    } else {
+        None
+    }
+}
+
+/// Returns the active Windows system accent color as `[r, g, b]`, if available.
+/// Prefers `HKCU\Software\Microsoft\Windows\DWM\AccentColor`, falling back to
+/// `Explorer\Accent\AccentColorMenu` and `DwmGetColorizationColor`.
+pub fn system_accent_color() -> Option<[u8; 3]> {
+    read_hkcu_dword(w!(r"Software\Microsoft\Windows\DWM"), "AccentColor")
+        .map(decode_abgr_color)
+        .or_else(|| {
+            read_hkcu_dword(
+                w!(r"Software\Microsoft\Windows\CurrentVersion\Explorer\Accent"),
+                "AccentColorMenu",
+            )
+            .map(decode_abgr_color)
+        })
+        .or_else(dwm_colorization_color)
 }
 
 #[cfg(test)]
@@ -1343,5 +1440,15 @@ mod tests {
         }
         // SAFETY: created above.
         unsafe { DestroyWindow(h).unwrap() };
+    }
+
+    #[test]
+    fn accent_color_decoders_match_windows_byte_orders() {
+        // HKCU\Software\Microsoft\Windows\DWM\AccentColor is 0xAABBGGRR.
+        assert_eq!(decode_abgr_color(0xFF73_7C56), [0x56, 0x7C, 0x73]);
+        assert_eq!(decode_abgr_color(0xFF00_78D4), [0xD4, 0x78, 0x00]);
+        // DwmGetColorizationColor is 0xAARRGGBB.
+        assert_eq!(decode_argb_color(0xC456_7C73), [0x56, 0x7C, 0x73]);
+        assert_eq!(decode_argb_color(0xFF00_78D4), [0x00, 0x78, 0xD4]);
     }
 }

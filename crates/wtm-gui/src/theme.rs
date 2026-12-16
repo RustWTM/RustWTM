@@ -72,12 +72,14 @@ pub fn is_oled(ctx: &egui::Context) -> bool {
     AppTheme::load(ctx) == AppTheme::Oled
 }
 
-/// Accent color choice shown in Settings: RustWTM's signature orange, curated
-/// presets, or a custom RGB color.
+/// Accent color choice shown in Settings: RustWTM's signature orange, live
+/// sync with Windows' active accent color, curated presets, or a custom RGB
+/// color.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum AccentChoice {
     #[default]
     Default,
+    System,
     Blue,
     Teal,
     Green,
@@ -114,6 +116,9 @@ impl AccentChoice {
     pub fn resolve(self) -> Color32 {
         match self {
             Self::Default => ACCENT,
+            Self::System => wtm_core::window::system_accent_color()
+                .map(|[r, g, b]| Color32::from_rgb(r, g, b))
+                .unwrap_or(ACCENT),
             Self::Blue => Color32::from_rgb(56, 139, 230),
             Self::Teal => Color32::from_rgb(20, 170, 170),
             Self::Green => Color32::from_rgb(63, 185, 80),
@@ -127,6 +132,7 @@ impl AccentChoice {
     pub fn label_key(self) -> &'static str {
         match self {
             Self::Default => "Rust orange",
+            Self::System => "Windows accent",
             Self::Blue => "Blue",
             Self::Teal => "Teal",
             Self::Green => "Green",
@@ -144,6 +150,22 @@ pub fn accent(ctx: &egui::Context) -> Color32 {
         return color;
     }
     AccentChoice::load(ctx).resolve()
+}
+
+/// Re-reads the Windows system accent color when syncing with Windows is active.
+/// Returns `true` when the resolved color changed and styles were updated.
+pub fn sync_system_accent(ctx: &egui::Context) -> bool {
+    if AccentChoice::load(ctx) != AccentChoice::System {
+        return false;
+    }
+    let next = AccentChoice::System.resolve();
+    let current = ctx.data(|d| d.get_temp::<Color32>(egui::Id::unique(ACCENT_COLOR_KEY)));
+    if current != Some(next) {
+        apply(ctx);
+        true
+    } else {
+        false
+    }
 }
 
 fn blend_color(base: Color32, tint: Color32, amount: f32) -> Color32 {
@@ -2106,6 +2128,16 @@ pub fn accent_settings(ui: &mut Ui) {
             let mut current = AccentChoice::load(ui.ctx());
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 6.0;
+                if choice(
+                    ui,
+                    &mut current,
+                    AccentChoice::System,
+                    crate::i18n::tr("Windows accent"),
+                )
+                .changed()
+                {
+                    current.apply(ui.ctx());
+                }
                 for preset in AccentChoice::PRESETS {
                     if accent_swatch(ui, preset, current == preset).clicked() {
                         preset.apply(ui.ctx());
@@ -2692,6 +2724,10 @@ mod tests {
         h.get_by_label("Blue").click();
         h.run_steps(2);
         assert_eq!(AccentChoice::load(&h.ctx), AccentChoice::Blue);
+
+        h.get_by_label("Windows accent").click();
+        h.run_steps(2);
+        assert_eq!(AccentChoice::load(&h.ctx), AccentChoice::System);
 
         h.get_by_label("Rust orange").click();
         h.run_steps(2);

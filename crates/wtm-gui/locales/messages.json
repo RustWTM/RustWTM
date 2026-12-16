@@ -13732,5 +13732,11 @@
     "de": "Wählen Sie eine Akzentfarbe für Steuerelemente und Auswahlen",
     "fr": "Choisissez une couleur d'accentuation pour les contrôles et sélections",
     "es": "Elige un color de énfasis para controles y selecciones"
+  },
+  "Windows accent": {
+    "tr": "Windows vurgusu",
+    "de": "Windows-Akzent",
+    "fr": "Accentuation Windows",
+    "es": "Acento de Windows"
   }
 }

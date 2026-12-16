@@ -16,6 +16,10 @@ All notable changes to this project are documented here. The format follows
   custom RGB color for UI highlights, selection and focus while keeping status
   colors fixed and enforcing 4.5:1 text contrast across Light, Dark and OLED
   themes.
+- **Windows accent color sync**: Settings now include a **Windows accent**
+  option that follows the active Windows system accent color and updates
+  automatically on `WM_DWMCOLORIZATIONCOLORCHANGED` / `WM_SETTINGCHANGE` or
+  when the window regains focus.
 
 ### Fixed
 

@@ -207,6 +207,8 @@ fn main() -> eframe::Result {
             // closes RustWTM even while it waits in the tray.
             let ctx = cc.egui_ctx.clone();
             wtm_core::window::watch_session_end(move || tray::request_exit(&ctx));
+            let accent_ctx = cc.egui_ctx.clone();
+            wtm_core::window::watch_accent_change(move || accent_ctx.request_repaint());
             Ok(Box::new(app::App::new(cc, background, startup_error)))
         }),
     )
