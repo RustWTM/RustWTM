@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-17
+
+[Release scope and validation](docs/0.42.0-review.md)
+
 ### Added
 
 - **Hide System Idle Process**: Settings > Processes has a switch that
