@@ -970,11 +970,18 @@ mod tests {
                 assert!(shown.contains("14, 15"), "{language:?}: {shown}");
             }
             // The reason in front is translated too.
-            let shown = message("configuration changed: every core given back to 9 apps");
-            assert!(
-                !shown.contains("configuration changed"),
-                "{language:?}: {shown}"
-            );
+            for reason in ["configuration changed", "dry run"] {
+                for english in [
+                    format!("{reason}: every core given back to 9 apps"),
+                    format!("{reason}: CPUs 14, 15 handed back to 9 apps"),
+                ] {
+                    // The sentence is translated and carries the reason as the
+                    // catalog has it (Filipino keeps "dry run" on purpose).
+                    let shown = message(&english);
+                    assert_ne!(shown, english, "{language:?}");
+                    assert!(shown.contains(tr(reason)), "{language:?}: {shown}");
+                }
+            }
             let shown = message("configuration changed: CPUs 14, 15 handed back to 9 apps");
             assert!(
                 !shown.contains("configuration changed") && !shown.contains("handed back"),
