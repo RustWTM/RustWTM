@@ -227,8 +227,23 @@ enum Fault {
     Unreadable,
     /// An allow entry of a kind not judged (e.g. an object or callback ACE).
     UnusualEntry,
-    /// This account or group is allowed some of the rights.
-    Allowed(PSID),
+    /// This account or group is allowed some of the rights, by an entry
+    /// granting this access mask.
+    Allowed(PSID, u32),
+}
+
+/// What an allow entry's access `mask` lets its holder do, in words.
+fn granted(mask: u32) -> &'static str {
+    const FILE_ALL_ACCESS: u32 = 0x001F_01FF;
+    if mask & 0x1000_0000 != 0 || mask & FILE_ALL_ACCESS == FILE_ALL_ACCESS {
+        "full control"
+    } else if mask & (0x0004_0000 | 0x0008_0000) != 0 {
+        "the right to change its permissions or owner"
+    } else if mask & (0x4000_0000 | 0x0002 | 0x0004) != 0 {
+        "write access"
+    } else {
+        "the right to delete or alter it"
+    }
 }
 
 /// The first entry of `dacl` that lets someone untrusted have any of
@@ -291,7 +306,7 @@ unsafe fn first_fault(
                 || IsWellKnownSid(sid, WinCreatorOwnerSid).as_bool()
                 || IsWellKnownSid(sid, WinCreatorOwnerRightsSid).as_bool()
                 || is_app_container_sid(sid);
-            (!ok).then_some(Fault::Allowed(sid))
+            (!ok).then_some(Fault::Allowed(sid, (*allowed).Mask))
         }
     })
 }
@@ -535,7 +550,13 @@ fn explain(handle: &OwnedHandle, rights: u32, inherited_only: bool) -> Option<St
             Fault::NoDacl => "has no access list, so anyone may change it".to_owned(),
             Fault::Unreadable => "has an access list that cannot be read".to_owned(),
             Fault::UnusualEntry => "has an access entry of an unusual kind".to_owned(),
-            Fault::Allowed(sid) => format!("{} may change or replace it", account(sid)),
+            Fault::Allowed(sid, mask) => format!(
+                "{} has {}, so it may change or replace it; only administrators, \
+                 SYSTEM and TrustedInstaller should. Reducing that entry to read \
+                 and execute fixes it",
+                account(sid),
+                granted(mask)
+            ),
         })
     });
     judged.unwrap_or_else(|e| Some(format!("its permissions cannot be read ({e})")))
@@ -894,6 +915,20 @@ mod tests {
         assert!(move_refusal(Path::new(r"Windows\System32")).is_some());
         assert!(move_refusal(&Path::new(&windows).join("System32")).is_none());
         std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_refusal_says_how_much_access_was_granted() {
+        // icacls (F) on a folder, as in issue #8: BUILTIN\Users on C:\.
+        assert_eq!(granted(0x001F_01FF), "full control");
+        assert_eq!(granted(0x1000_0000), "full control");
+        // (M): modify, which includes delete but not permissions.
+        assert_eq!(granted(0x0013_01BF), "write access");
+        assert_eq!(
+            granted(0x0004_0000),
+            "the right to change its permissions or owner"
+        );
+        assert_eq!(granted(0x0001_0000), "the right to delete or alter it");
     }
 
     #[test]

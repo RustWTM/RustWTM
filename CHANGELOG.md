@@ -31,6 +31,11 @@ All notable changes to this project are documented here. The format follows
   bottom-left corner of the navigation sidebar instead of scrolling out of
   view with the rest of the navigation list, in both expanded and icon-only
   layouts.
+- **Permission refusals say what to fix**: when "Always open RustWTM as
+  administrator" or the Ctrl+Shift+Esc replacement refuses a folder, the
+  message now says how much access the account has (such as full control),
+  that only administrators, SYSTEM and TrustedInstaller should have it, and
+  that reducing the entry to read and execute fixes it (#8).
 
 ### Fixed
 
