@@ -6,10 +6,10 @@ use std::os::windows::io::AsRawHandle;
 use std::path::Path;
 use std::time::Duration;
 
-use windows::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER;
 use windows::Win32::Foundation::{
     E_FAIL, FILETIME, HANDLE, NTSTATUS, S_FALSE, UNICODE_STRING, WAIT_OBJECT_0, WAIT_TIMEOUT,
 };
+use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_INVALID_PARAMETER};
 use windows::Win32::Security::{
     GetSidSubAuthority, GetSidSubAuthorityCount, GetTokenInformation, LookupAccountSidW,
     SID_NAME_USE, TOKEN_ELEVATION, TOKEN_MANDATORY_LABEL, TOKEN_QUERY, TOKEN_USER, TokenElevation,
@@ -77,6 +77,19 @@ windows::core::link!("ntdll.dll" "system" fn NtSetInformationProcess(
 
 /// `PROCESSINFOCLASS::ProcessIoPriority`.
 const PROCESS_IO_PRIORITY: u32 = 33;
+
+/// `PROCESSINFOCLASS::ProcessPowerThrottlingState`.
+const PROCESS_POWER_THROTTLING_STATE_CLASS: u32 = 77;
+
+/// The efficiency mode a power throttling state describes.
+fn eco_from(state: &PROCESS_POWER_THROTTLING_STATE) -> EcoQos {
+    let bit = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
+    match (state.ControlMask & bit != 0, state.StateMask & bit != 0) {
+        (false, _) => EcoQos::SystemManaged,
+        (true, true) => EcoQos::On,
+        (true, false) => EcoQos::Off,
+    }
+}
 
 /// `PROCESSINFOCLASS::ProcessCommandLineInformation` (Windows 8.1+).
 const PROCESS_COMMAND_LINE_INFORMATION: u32 = 60;
@@ -918,40 +931,40 @@ impl ProcessHandle {
             Ok(()) => {}
             // Windows 10 rejects the class as an invalid parameter: the
             // documented query arrived in Windows 11. The kernel still answers
-            // the same structure through the native call, and it requires the
-            // buffer to be exactly the structure's size. When that call
+            // the same structure through the native call. When that call
             // cannot answer either, the original error is the better report.
-            Err(e) => {
-                /// `PROCESSINFOCLASS::ProcessPowerThrottlingState`.
-                const PROCESS_POWER_THROTTLING_STATE_CLASS: u32 = 77;
-                state = PROCESS_POWER_THROTTLING_STATE {
-                    Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
-                    ..Default::default()
-                };
-                let mut returned = 0u32;
-                // SAFETY: `state` is writable for exactly the length given.
-                let status = unsafe {
-                    NtQueryInformationProcess(
-                        self.raw(),
-                        PROCESS_POWER_THROTTLING_STATE_CLASS,
-                        (&raw mut state).cast(),
-                        size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
-                        &mut returned,
-                    )
-                };
-                if !status.is_ok() {
-                    return Err(e.into());
-                }
+            // Any other error (such as a process that cannot be queried) is
+            // reported as it is, without a second call.
+            Err(e) if e.code() == ERROR_INVALID_PARAMETER.to_hresult() => {
+                state = self.native_power_throttling().map_err(|_| e)?;
             }
+            Err(e) => return Err(e.into()),
         }
-        let bit = PROCESS_POWER_THROTTLING_EXECUTION_SPEED;
-        Ok(
-            match (state.ControlMask & bit != 0, state.StateMask & bit != 0) {
-                (false, _) => EcoQos::SystemManaged,
-                (true, true) => EcoQos::On,
-                (true, false) => EcoQos::Off,
-            },
-        )
+        Ok(eco_from(&state))
+    }
+
+    /// The process's power throttling state read through
+    /// `NtQueryInformationProcess`, which answers on Windows 10 where
+    /// `GetProcessInformation` does not know the class. The kernel requires
+    /// the buffer to be exactly the structure's size.
+    fn native_power_throttling(&self) -> Result<PROCESS_POWER_THROTTLING_STATE> {
+        let mut state = PROCESS_POWER_THROTTLING_STATE {
+            Version: PROCESS_POWER_THROTTLING_CURRENT_VERSION,
+            ..Default::default()
+        };
+        let mut returned = 0u32;
+        // SAFETY: `state` is writable for exactly the length given.
+        let status = unsafe {
+            NtQueryInformationProcess(
+                self.raw(),
+                PROCESS_POWER_THROTTLING_STATE_CLASS,
+                (&raw mut state).cast(),
+                size_of::<PROCESS_POWER_THROTTLING_STATE>() as u32,
+                &mut returned,
+            )
+        };
+        status.ok()?;
+        Ok(state)
     }
 
     /// Sets the I/O priority the process's I/O gets by default. Raising it
@@ -1435,6 +1448,31 @@ mod tests {
         assert!(!h.wait_exit(Duration::ZERO).unwrap(), "still running");
         h.terminate(3).unwrap();
         assert!(h.wait_exit(Duration::from_secs(10)).unwrap());
+    }
+
+    /// The native read used on Windows 10 agrees with the documented one,
+    /// so class 77 and the structure's size stay checked where CI runs
+    /// Windows 11 and never needs the fallback.
+    #[test]
+    fn the_native_efficiency_mode_read_agrees_with_the_documented_one() {
+        let child = spawn_ping();
+        let access = Access::QUERY | Access::SET_INFORMATION;
+        let h = ProcessHandle::open(child.0.id(), access).unwrap();
+        for want in [EcoQos::On, EcoQos::Off, EcoQos::SystemManaged] {
+            h.set_eco_qos(want).unwrap();
+            // The kernel publishes an EcoQoS change a moment after it is set.
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            while h.eco_qos().unwrap() != want {
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "efficiency mode never became {want:?}"
+                );
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            let native = h.native_power_throttling().unwrap();
+            assert_eq!(native.Version, PROCESS_POWER_THROTTLING_CURRENT_VERSION);
+            assert_eq!(eco_from(&native), want);
+        }
     }
 
     #[test]
