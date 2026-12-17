@@ -178,7 +178,7 @@ fn main() -> eframe::Result {
             Some(lock) => Some(lock),
             None => {
                 if !background {
-                    show_other_instance();
+                    wake_running_instance(scheduled);
                 }
                 return Ok(());
             }
@@ -241,6 +241,40 @@ fn replaced_pid(args: &[String]) -> Option<u32> {
     args.get(at + 1)?.parse().ok()
 }
 
+/// Brings the running copy's window forward, asking the administrator launch
+/// task first when this process cannot do it itself.
+///
+/// Windows blocks window activation across integrity levels (UIPI): a
+/// medium-integrity launch, such as Explorer's Ctrl+Shift+Esc path, cannot
+/// show or focus the window of a copy running as administrator. With the
+/// administrator preference on, the request goes to the registered
+/// administrator launch task instead: its elevated copy is allowed to raise
+/// the window. A missing task falls back to ordinary UAC; when neither works
+/// the window is looked for directly.
+///
+/// A copy the launch task itself started (`scheduled`) never asks the task
+/// again: if the task gave it no administrator rights, asking again would
+/// start another such copy, and so on.
+fn wake_running_instance(scheduled: bool) {
+    if wants_elevated_wake(
+        wtm_core::launch::is_elevated(),
+        wtm_core::gui_startup::settings().administrator,
+        scheduled,
+    ) && wtm_core::launch::restart_elevated_with(false).is_ok()
+    {
+        return;
+    }
+    show_other_instance();
+}
+
+/// Whether this copy must request an elevated one to wake the window: only a
+/// non-elevated copy with the administrator preference on has something to
+/// gain, because only that pair is separated by the UIPI boundary. A copy
+/// the launch task started does not ask it again.
+fn wants_elevated_wake(elevated: bool, administrator: bool, scheduled: bool) -> bool {
+    !elevated && administrator && !scheduled
+}
+
 /// Brings the running copy's window forward. It may still be starting, so
 /// it is looked for a few times.
 fn show_other_instance() {
@@ -284,6 +318,18 @@ mod tests {
             .map(|s| (*s).to_owned())
             .collect::<Vec<_>>()
             .into_iter()
+    }
+
+    #[test]
+    fn only_a_medium_copy_wakes_through_the_administrator_task() {
+        assert!(super::wants_elevated_wake(false, true, false));
+        assert!(!super::wants_elevated_wake(true, true, false));
+        assert!(!super::wants_elevated_wake(false, false, false));
+        assert!(!super::wants_elevated_wake(true, false, false));
+        // A copy the launch task started without administrator rights must
+        // not ask the task again, or each copy would start another.
+        assert!(!super::wants_elevated_wake(false, true, true));
+        assert!(!super::wants_elevated_wake(true, true, true));
     }
 
     #[test]
