@@ -742,6 +742,16 @@ mod process_tests {
         control::inspect(t).unwrap().priority
     }
 
+    /// Windows publishes an EcoQoS change a moment after it is set: the
+    /// state read back lags the request (about 2 ms here), so a test that
+    /// changed it waits for the new state instead of demanding it at once.
+    fn wait_for_eco(t: &ProcessRef, want: EcoQos) -> Option<EcoQos> {
+        wait_for("the efficiency mode state", || {
+            let seen = control::inspect(t).unwrap().eco_qos;
+            (seen == Some(want)).then_some(seen)
+        })
+    }
+
     #[test]
     fn sources_compose_and_roll_back_independently() {
         let (_child, t) = spawn();
@@ -767,7 +777,7 @@ mod process_tests {
         apply(&mut e, Source::Rule, &t, Action::EcoQos).unwrap();
         apply(&mut e, Source::Manual, &t, Action::CpuCap(50.0)).unwrap();
         assert_eq!(priority(&t), Some(PriorityClass::Idle));
-        assert_eq!(control::inspect(&t).unwrap().eco_qos, Some(EcoQos::On));
+        assert_eq!(wait_for_eco(&t, EcoQos::On), Some(EcoQos::On));
 
         let managed = e.managed();
         assert_eq!(managed.len(), 1);
@@ -784,7 +794,7 @@ mod process_tests {
         restore(&mut e, Source::Rule, &t).unwrap();
         assert_eq!(priority(&t), original);
         assert_eq!(
-            control::inspect(&t).unwrap().eco_qos,
+            wait_for_eco(&t, EcoQos::SystemManaged),
             Some(EcoQos::SystemManaged)
         );
         // Restoring a source that never acted is a no-op.
@@ -872,7 +882,7 @@ mod process_tests {
         // The governor letting go keeps the user's choice.
         restore(&mut e, Source::Governor, &t).unwrap();
         assert_eq!(priority(&t), Some(PriorityClass::AboveNormal));
-        assert_eq!(control::inspect(&t).unwrap().eco_qos, Some(EcoQos::Off));
+        assert_eq!(wait_for_eco(&t, EcoQos::Off), Some(EcoQos::Off));
         assert!(e.sources(&t).is_empty());
     }
 
