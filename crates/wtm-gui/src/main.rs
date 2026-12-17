@@ -178,7 +178,7 @@ fn main() -> eframe::Result {
             Some(lock) => Some(lock),
             None => {
                 if !background {
-                    wake_running_instance();
+                    wake_running_instance(scheduled);
                 }
                 return Ok(());
             }
@@ -251,10 +251,15 @@ fn replaced_pid(args: &[String]) -> Option<u32> {
 /// administrator launch task instead: its elevated copy is allowed to raise
 /// the window. A missing task falls back to ordinary UAC; when neither works
 /// the window is looked for directly.
-fn wake_running_instance() {
+///
+/// A copy the launch task itself started (`scheduled`) never asks the task
+/// again: if the task gave it no administrator rights, asking again would
+/// start another such copy, and so on.
+fn wake_running_instance(scheduled: bool) {
     if wants_elevated_wake(
         wtm_core::launch::is_elevated(),
         wtm_core::gui_startup::settings().administrator,
+        scheduled,
     ) && wtm_core::launch::restart_elevated_with(false).is_ok()
     {
         return;
@@ -264,9 +269,10 @@ fn wake_running_instance() {
 
 /// Whether this copy must request an elevated one to wake the window: only a
 /// non-elevated copy with the administrator preference on has something to
-/// gain, because only that pair is separated by the UIPI boundary.
-fn wants_elevated_wake(elevated: bool, administrator: bool) -> bool {
-    !elevated && administrator
+/// gain, because only that pair is separated by the UIPI boundary. A copy
+/// the launch task started does not ask it again.
+fn wants_elevated_wake(elevated: bool, administrator: bool, scheduled: bool) -> bool {
+    !elevated && administrator && !scheduled
 }
 
 /// Brings the running copy's window forward. It may still be starting, so
@@ -316,10 +322,14 @@ mod tests {
 
     #[test]
     fn only_a_medium_copy_wakes_through_the_administrator_task() {
-        assert!(super::wants_elevated_wake(false, true));
-        assert!(!super::wants_elevated_wake(true, true));
-        assert!(!super::wants_elevated_wake(false, false));
-        assert!(!super::wants_elevated_wake(true, false));
+        assert!(super::wants_elevated_wake(false, true, false));
+        assert!(!super::wants_elevated_wake(true, true, false));
+        assert!(!super::wants_elevated_wake(false, false, false));
+        assert!(!super::wants_elevated_wake(true, false, false));
+        // A copy the launch task started without administrator rights must
+        // not ask the task again, or each copy would start another.
+        assert!(!super::wants_elevated_wake(false, true, true));
+        assert!(!super::wants_elevated_wake(true, true, true));
     }
 
     #[test]

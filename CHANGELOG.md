@@ -12,7 +12,9 @@ All notable changes to this project are documented here. The format follows
   starts a medium-integrity copy, and Windows blocks that copy from showing or
   focusing the window of the copy running as administrator (UIPI), so the
   hotkey silently did nothing. The copy now hands the wake request to the
-  administrator launch task, whose elevated copy raises the window. With the
+  administrator launch task, whose elevated copy raises the window. A copy
+  the task itself started does not ask it again, so a task that gives no
+  administrator rights cannot start copies in a loop. With the
   administrator preference off, the direct wake is unchanged.
 
 ## [0.42.0] - 2026-12-17
