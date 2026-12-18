@@ -1283,11 +1283,12 @@ mod tests {
     #[test]
     fn no_entry_keeps_the_english_text_in_every_language() {
         // Names and units that read the same everywhere.
-        const SAME_EVERYWHERE: [&str; 15] = [
+        const SAME_EVERYWHERE: [&str; 16] = [
             "Microsoft Edge",
             " MHz",
             "{0} MHz",
             "OLED",
+            "Catppuccin Frappé",
             "RAM",
             "UDP",
             "SSID",

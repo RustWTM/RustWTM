@@ -290,6 +290,7 @@ fn body(ui: &mut Ui, session: &mut Session) {
                         theme::AppTheme::Light,
                         theme::AppTheme::Dark,
                         theme::AppTheme::Oled,
+                        theme::AppTheme::Frappe,
                     ] {
                         theme::choice(ui, &mut d.theme, value, i18n::tr(value.label_key()));
                     }

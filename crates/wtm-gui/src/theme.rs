@@ -23,7 +23,10 @@ pub const WARN: Color32 = Color32::from_rgb(230, 140, 40);
 pub const BAD: Color32 = Color32::from_rgb(220, 70, 70);
 
 /// Theme choice shown in Settings. OLED uses egui's dark mode with true-black
-/// surfaces so those pixels stay switched off on an OLED display.
+/// surfaces so those pixels stay switched off on an OLED display. Catppuccin
+/// Frappé uses egui's dark mode with the Frappé palette. The choice is
+/// persisted by name; a build that does not know the name falls back to
+/// egui's own stored light or dark preference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 pub enum AppTheme {
     #[default]
@@ -31,6 +34,7 @@ pub enum AppTheme {
     Light,
     Dark,
     Oled,
+    Frappe,
 }
 
 const APP_THEME_KEY: &str = "app-theme";
@@ -52,7 +56,7 @@ impl AppTheme {
         let preference = match self {
             Self::System => egui::ThemePreference::System,
             Self::Light => egui::ThemePreference::Light,
-            Self::Dark | Self::Oled => egui::ThemePreference::Dark,
+            Self::Dark | Self::Oled | Self::Frappe => egui::ThemePreference::Dark,
         };
         ctx.set_theme(preference);
         apply(ctx);
@@ -64,12 +68,33 @@ impl AppTheme {
             Self::Light => "Light",
             Self::Dark => "Dark",
             Self::Oled => "OLED",
+            Self::Frappe => "Catppuccin Frappé",
         }
     }
 }
 
 pub fn is_oled(ctx: &egui::Context) -> bool {
     AppTheme::load(ctx) == AppTheme::Oled
+}
+
+pub fn is_frappe(ctx: &egui::Context) -> bool {
+    AppTheme::load(ctx) == AppTheme::Frappe
+}
+
+/// The Catppuccin Frappé palette, <https://catppuccin.com/palette/>.
+/// Copyright (c) 2021 Catppuccin, MIT License.
+mod frappe {
+    use eframe::egui::Color32;
+
+    pub const TEXT: Color32 = Color32::from_rgb(0xC6, 0xD0, 0xF5);
+    pub const SUBTEXT1: Color32 = Color32::from_rgb(0xB5, 0xBF, 0xE2);
+    pub const OVERLAY0: Color32 = Color32::from_rgb(0x73, 0x79, 0x94);
+    pub const SURFACE2: Color32 = Color32::from_rgb(0x62, 0x68, 0x80);
+    pub const SURFACE1: Color32 = Color32::from_rgb(0x51, 0x57, 0x6D);
+    pub const SURFACE0: Color32 = Color32::from_rgb(0x41, 0x45, 0x59);
+    pub const BASE: Color32 = Color32::from_rgb(0x30, 0x34, 0x46);
+    pub const MANTLE: Color32 = Color32::from_rgb(0x29, 0x2C, 0x3C);
+    pub const CRUST: Color32 = Color32::from_rgb(0x23, 0x26, 0x34);
 }
 
 /// Accent color choice shown in Settings: RustWTM's signature orange, live
@@ -346,11 +371,23 @@ pub fn accent_text(ui: &Ui) -> Color32 {
 /// small coloured text on light surfaces, while retaining the resource hue.
 pub fn text_color(ui: &Ui, color: Color32) -> Color32 {
     if ui.visuals().dark_mode {
-        Color32::from_rgb(
+        let lighter = Color32::from_rgb(
             color.r().saturating_add(16),
             color.g().saturating_add(16),
             color.b().saturating_add(16),
-        )
+        );
+        if is_frappe(ui.ctx()) {
+            // Frappé's cards and striped rows are lighter than Dark's, so
+            // the darker hues are lifted to keep 4.5:1.
+            ensure_contrast(
+                lighter,
+                &[frappe::BASE, frappe::SURFACE0],
+                Color32::WHITE,
+                4.5,
+            )
+        } else {
+            lighter
+        }
     } else {
         Color32::from_rgb(
             (u16::from(color.r()) * 3 / 5) as u8,
@@ -646,8 +683,50 @@ pub fn apply(ctx: &egui::Context) {
     }
     if is_oled(ctx) {
         apply_oled(ctx, active_accent);
+    } else if is_frappe(ctx) {
+        apply_frappe(ctx, active_accent);
     }
     geometry(ctx);
+}
+
+/// Catppuccin Frappé: the sidebar and page sit on Mantle, cards and menus on
+/// Base, controls a step above on the Surface shades. The accent the user chose
+/// still marks selection, focus and links.
+fn apply_frappe(ctx: &egui::Context, active_accent: Color32) {
+    use frappe::*;
+    ctx.style_mut_of(Theme::Dark, |style| {
+        let v = &mut style.visuals;
+        v.dark_mode = true;
+        v.panel_fill = MANTLE;
+        v.window_fill = BASE;
+        v.extreme_bg_color = CRUST;
+        v.faint_bg_color = SURFACE0;
+        v.widgets.noninteractive.fg_stroke.color = TEXT;
+        v.widgets.noninteractive.bg_stroke.color = SURFACE1;
+        // Subtext 1: Subtext 0 falls under 4.5:1 on striped rows (Surface 0).
+        v.weak_text_color = Some(SUBTEXT1);
+        v.selection.bg_fill = blend_color(BASE, active_accent, 0.22);
+        v.selection.stroke = Stroke::new(1.0, Color32::WHITE);
+        v.hyperlink_color = ensure_contrast(active_accent, &[MANTLE, BASE], Color32::WHITE, 4.5);
+        for (widget, fill) in [
+            (&mut v.widgets.inactive, SURFACE0),
+            (&mut v.widgets.hovered, SURFACE1),
+            (&mut v.widgets.active, blend_color(SURFACE0, BASE, 0.5)),
+            (&mut v.widgets.open, SURFACE1),
+        ] {
+            widget.bg_fill = fill;
+            widget.weak_bg_fill = fill;
+            widget.bg_stroke = Stroke::new(1.0, SURFACE1);
+            widget.fg_stroke = Stroke::new(1.0, TEXT);
+        }
+        v.widgets.inactive.bg_fill = SURFACE2;
+        v.widgets.hovered.bg_stroke = Stroke::new(1.0, OVERLAY0);
+        v.widgets.active.bg_stroke = Stroke::new(1.0, active_accent);
+        v.widgets.noninteractive.bg_fill = BASE;
+        v.widgets.noninteractive.weak_bg_fill = BASE;
+        v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, SURFACE1);
+        v.text_edit_bg_color = Some(CRUST);
+    });
 }
 
 /// True black on every large surface; controls stay a step above it so
@@ -987,6 +1066,8 @@ pub fn choice<T: PartialEq>(
 pub fn chip_fill(ui: &Ui) -> Color32 {
     if is_oled(ui.ctx()) {
         Color32::from_rgb(30, 30, 30)
+    } else if is_frappe(ui.ctx()) {
+        frappe::SURFACE1
     } else if ui.visuals().dark_mode {
         Color32::from_rgb(64, 64, 64)
     } else {
@@ -1301,6 +1382,8 @@ pub fn track_color(ui: &Ui) -> Color32 {
 pub fn tile_fill(ui: &Ui) -> Color32 {
     if is_oled(ui.ctx()) {
         Color32::from_rgb(12, 12, 12)
+    } else if is_frappe(ui.ctx()) {
+        frappe::MANTLE
     } else if ui.visuals().dark_mode {
         Color32::from_rgb(35, 41, 50)
     } else {
@@ -1841,6 +1924,8 @@ fn more_right_in<R>(
 pub fn card_fill(ui: &Ui) -> Color32 {
     if is_oled(ui.ctx()) {
         Color32::from_rgb(8, 8, 8)
+    } else if is_frappe(ui.ctx()) {
+        frappe::BASE
     } else if ui.visuals().dark_mode {
         Color32::from_rgb(43, 43, 43)
     } else {
@@ -2201,6 +2286,97 @@ mod tests {
         assert_eq!(visuals.window_fill, Color32::BLACK);
         assert_eq!(visuals.extreme_bg_color, Color32::from_rgb(24, 24, 24));
         assert_eq!(AppTheme::load(&ctx), AppTheme::Oled);
+    }
+
+    #[test]
+    fn frappe_theme_uses_its_palette_and_keeps_text_readable() {
+        for accent in [
+            AccentChoice::Default,
+            AccentChoice::Blue,
+            AccentChoice::Rose,
+            AccentChoice::Custom([30, 30, 120]),
+            AccentChoice::Custom([250, 250, 250]),
+        ] {
+            let ctx = egui::Context::default();
+            accent.apply(&ctx);
+            AppTheme::Frappe.apply(&ctx);
+            assert_eq!(AppTheme::load(&ctx), AppTheme::Frappe);
+            assert_eq!(
+                ctx.options(|o| o.theme_preference),
+                egui::ThemePreference::Dark
+            );
+            let visuals = &ctx.style_of(Theme::Dark).visuals;
+            assert!(visuals.dark_mode);
+            assert_eq!(visuals.panel_fill, frappe::MANTLE);
+            assert_eq!(visuals.window_fill, frappe::BASE);
+            assert_eq!(visuals.extreme_bg_color, frappe::CRUST);
+            let text = visuals.widgets.noninteractive.fg_stroke.color;
+            let weak = visuals.weak_text_color.unwrap();
+            for surface in [
+                frappe::MANTLE,
+                frappe::BASE,
+                frappe::CRUST,
+                visuals.faint_bg_color,
+            ] {
+                assert!(contrast_ratio(text, surface) >= 4.5, "text on {surface:?}");
+                assert!(
+                    contrast_ratio(weak, surface) >= 4.5,
+                    "weak text on {surface:?}"
+                );
+            }
+            for surface in [frappe::MANTLE, frappe::BASE] {
+                assert!(
+                    contrast_ratio(visuals.hyperlink_color, surface) >= 4.5,
+                    "link on {surface:?} with {accent:?}"
+                );
+            }
+            for fill in [
+                visuals.widgets.inactive.weak_bg_fill,
+                visuals.widgets.hovered.weak_bg_fill,
+                visuals.widgets.active.weak_bg_fill,
+            ] {
+                let ink = visuals.widgets.inactive.fg_stroke.color;
+                assert!(contrast_ratio(ink, fill) >= 4.5, "control text on {fill:?}");
+            }
+            assert!(
+                contrast_ratio(visuals.selection.stroke.color, visuals.selection.bg_fill) >= 4.5,
+                "selected text with {accent:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn frappe_cards_and_chips_follow_the_palette() {
+        let checked = std::cell::Cell::new(false);
+        let mut h = egui_kittest::Harness::builder()
+            .with_theme(Theme::Dark)
+            .build_ui(|ui| {
+                AppTheme::Frappe.apply(ui.ctx());
+                if ui.visuals().panel_fill != frappe::MANTLE {
+                    // The restyle reaches `ui` on the next frame.
+                    return;
+                }
+                assert_eq!(card_fill(ui), frappe::BASE);
+                assert_eq!(tile_fill(ui), frappe::MANTLE);
+                assert_eq!(chip_fill(ui), frappe::SURFACE1);
+                // Small text in a resource or state colour stays readable on
+                // cards and striped rows.
+                for color in [
+                    ACCENT, CPU, MEMORY, GPU, NET_RX, NET_TX, DISK_READ, DISK_WRITE, GOOD, WARN,
+                    BAD,
+                ] {
+                    let text = text_color(ui, color);
+                    for surface in [card_fill(ui), ui.visuals().faint_bg_color] {
+                        assert!(
+                            contrast_ratio(text, surface) >= 4.5,
+                            "{color:?} as text on {surface:?}"
+                        );
+                    }
+                }
+                checked.set(true);
+            });
+        h.run();
+        assert!(checked.get());
     }
 
     #[test]

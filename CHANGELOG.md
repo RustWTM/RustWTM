@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Catppuccin Frappé theme**: Settings > Appearance and the first-run
+  setup offer a fifth theme, Catppuccin Frappé, with the palette's blue-grey
+  surfaces and text (#24). The page sits on Mantle, cards and menus on Base,
+  and controls on the Surface shades. The chosen accent color still marks
+  selection, focus and links. Text, weak text, links and small text in a
+  resource or state color keep 4.5:1 contrast on its cards and rows. Chart
+  and status colors keep their Dark hues for now.
+
 ## [0.42.1] - 2026-12-18
 
 [Release scope and validation](docs/0.42.1-review.md)

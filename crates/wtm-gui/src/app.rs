@@ -2861,6 +2861,7 @@ fn theme_settings(ui: &mut Ui) {
                 crate::theme::AppTheme::Light,
                 crate::theme::AppTheme::Dark,
                 crate::theme::AppTheme::Oled,
+                crate::theme::AppTheme::Frappe,
             ] {
                 let label = crate::i18n::tr(value.label_key());
                 if crate::theme::choice(ui, &mut current, value, label).changed() {
@@ -13779,8 +13780,21 @@ o-such-folder",
             let _language = crate::i18n::scope(language);
             let out = root.join("locales").join(code);
             std::fs::create_dir_all(&out).unwrap();
-            for (theme_name, theme) in [("dark", egui::Theme::Dark), ("light", egui::Theme::Light)]
-            {
+            // `WTM_REVIEW_THEMES=frappe` renders only those themes; dark and
+            // light are the default.
+            let themes = std::env::var("WTM_REVIEW_THEMES").unwrap_or_else(|_| "dark,light".into());
+            for (theme_name, theme, app_theme) in [
+                ("dark", egui::Theme::Dark, None),
+                ("light", egui::Theme::Light, None),
+                (
+                    "frappe",
+                    egui::Theme::Dark,
+                    Some(crate::theme::AppTheme::Frappe),
+                ),
+            ] {
+                if !themes.split(',').any(|name| name == theme_name) {
+                    continue;
+                }
                 for (size_name, size) in [("wide", [1440.0, 1000.0]), ("compact", [820.0, 500.0])] {
                     for tab in [
                         Tab::Overview,
@@ -14004,6 +14018,9 @@ o-such-folder",
                                 ));
                                 crate::theme::apply(&cc.egui_ctx);
                                 cc.egui_ctx.set_theme(theme);
+                                if let Some(app_theme) = app_theme {
+                                    app_theme.apply(&cc.egui_ctx);
+                                }
                                 App {
                                     backend,
                                     state: UiState {
