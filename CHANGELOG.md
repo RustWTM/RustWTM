@@ -16,6 +16,15 @@ All notable changes to this project are documented here. The format follows
   resource or state color keep 4.5:1 contrast on its cards and rows. Chart
   and status colors keep their Dark hues for now.
 
+### Fixed
+
+- **Containers with no ports no longer hide the whole list**: the Containers
+  page reported "Docker is unavailable" with "Invalid Docker container list"
+  when the Engine sent `"Ports": null` for a container, as it does for a
+  Compose service whose image exposes no ports (#27). Empty fields sent as
+  `null` now read as empty, and a container the Engine describes in a shape
+  RustWTM does not expect is left out instead of rejecting every container.
+
 ## [0.42.1] - 2026-12-18
 
 [Release scope and validation](docs/0.42.1-review.md)

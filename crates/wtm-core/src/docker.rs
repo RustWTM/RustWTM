@@ -285,7 +285,13 @@ pub struct State {
     pub error: Option<String>,
 }
 
-struct ContainerList(Vec<RawContainer>);
+#[derive(Default)]
+struct ContainerList {
+    rows: Vec<RawContainer>,
+    /// Rows read, the skipped ones included; above `MAX_CONTAINERS` the
+    /// list was cut.
+    seen: usize,
+}
 impl<'de> Deserialize<'de> for ContainerList {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         struct Visitor;
@@ -298,15 +304,20 @@ impl<'de> Deserialize<'de> for ContainerList {
                 self,
                 mut seq: A,
             ) -> Result<Self::Value, A::Error> {
-                let mut rows = Vec::new();
-                while rows.len() <= MAX_CONTAINERS {
-                    match seq.next_element::<RawContainer>()? {
-                        Some(row) => rows.push(row),
-                        None => return Ok(ContainerList(rows)),
+                // A row the Engine sends in a shape we do not expect is
+                // skipped, so one odd container never hides the others.
+                let mut list = ContainerList::default();
+                while list.seen <= MAX_CONTAINERS {
+                    match seq.next_element::<Value>()? {
+                        Some(row) => {
+                            list.seen += 1;
+                            list.rows.extend(RawContainer::deserialize(row).ok());
+                        }
+                        None => return Ok(list),
                     }
                 }
                 while seq.next_element::<serde::de::IgnoredAny>()?.is_some() {}
-                Ok(ContainerList(rows))
+                Ok(list)
             }
         }
         deserializer.deserialize_seq(Visitor)
@@ -316,34 +327,43 @@ impl<'de> Deserialize<'de> for ContainerList {
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct RawContainer {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     id: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     names: Vec<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     image: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     labels: HashMap<String, String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     state: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     status: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     created: i64,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     ports: Vec<RawPort>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "PascalCase")]
 struct RawPort {
-    #[serde(default)]
+    #[serde(default, deserialize_with = "null_as_default")]
     private_port: u16,
     #[serde(default)]
     public_port: Option<u16>,
     #[serde(default, rename = "IP")]
     ip: Option<String>,
-    #[serde(default, rename = "Type")]
+    #[serde(default, rename = "Type", deserialize_with = "null_as_default")]
     kind: String,
+}
+/// The Engine sends `null` for some empty fields, `Ports` among them (#27);
+/// `#[serde(default)]` alone covers only a missing field.
+fn null_as_default<'de, D, T>(d: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Default + Deserialize<'de>,
+{
+    Ok(Option::<T>::deserialize(d)?.unwrap_or_default())
 }
 fn short(s: &str) -> String {
     s.chars().take(512).collect()
@@ -433,9 +453,9 @@ impl Sampler {
         let bytes = get(&format!("/{base}/containers/json?all=1"), 2 * 1024 * 1024)?;
         let raw: ContainerList =
             serde_json::from_slice(&bytes).map_err(|_| "Invalid Docker container list")?;
-        let truncated = raw.0.len() > MAX_CONTAINERS;
+        let truncated = raw.seen > MAX_CONTAINERS;
         let mut containers: Vec<_> = raw
-            .0
+            .rows
             .into_iter()
             .take(MAX_CONTAINERS)
             .filter(|r| valid_id(&r.id))
@@ -834,6 +854,50 @@ mod tests {
         assert!(report.truncated);
         assert_eq!(report.containers.len(), MAX_CONTAINERS);
         assert_eq!(report.containers[0].ports[0], "[::]:8080 → 80/tcp");
+    }
+
+    #[test]
+    fn docker_null_fields_and_odd_rows_do_not_reject_the_list() {
+        // #27: a Compose service that exposes no ports comes back with
+        // "Ports": null; the Engine may send null for the other lists too.
+        let rows = json!([
+            {"Id":format!("{:064x}",1),"Names":["/web"],"State":"running","Ports":[{"PrivatePort":80,"Type":"tcp"}]},
+            {"Id":format!("{:064x}",2),"Names":null,"Image":null,"Labels":null,"State":"running","Status":null,"Created":null,"Ports":null},
+            {"Id":format!("{:064x}",3),"Names":["/odd"],"Created":"yesterday"},
+            {"Id":format!("{:064x}",4),"Names":["/db"],"State":"exited","Ports":[{"PrivatePort":null,"PublicPort":null,"IP":null,"Type":null}]},
+        ]);
+        let mut sampler = Sampler::default();
+        let report = sampler
+            .collect(
+                &endpoint(),
+                None,
+                &AtomicBool::new(false),
+                &mut |path, _| {
+                    Ok(serde_json::to_vec(&if path == "/version" {
+                        json!({"ApiVersion":"1.53"})
+                    } else {
+                        rows.clone()
+                    })
+                    .unwrap())
+                },
+            )
+            .unwrap();
+        assert!(!report.truncated);
+        let ids: Vec<_> = report.containers.iter().map(|c| c.id.clone()).collect();
+        assert_eq!(ids.len(), 3, "{ids:?}");
+        for n in [1, 2, 4] {
+            assert!(
+                ids.contains(&format!("{n:064x}")),
+                "{n} missing from {ids:?}"
+            );
+        }
+        let unnamed = report
+            .containers
+            .iter()
+            .find(|c| c.id == format!("{:064x}", 2))
+            .unwrap();
+        assert!(unnamed.ports.is_empty());
+        assert_eq!(unnamed.name, "000000000000");
     }
 
     #[test]
