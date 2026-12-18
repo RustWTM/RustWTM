@@ -42,7 +42,11 @@ function Wait-Until([scriptblock]$Condition, [string]$What) {
     }
 }
 function Msi([string]$Operation, [string]$File, [string]$Log, [switch]$ExpectFailure) {
-    $p = Start-Process msiexec.exe -WindowStyle Hidden -ArgumentList $Operation, "`"$File`"", '/qn', '/norestart', '/l*v', $Log -Wait -PassThru
+    Write-Host "msiexec $Operation $(Split-Path -Leaf $File) (log $Log)"
+    $p = Start-Process msiexec.exe -WindowStyle Hidden -ArgumentList $Operation, "`"$File`"", '/qn', '/norestart', '/l*v', $Log -PassThru
+    # Holding the handle keeps ExitCode readable after WaitForExit(timeout).
+    $null = $p.Handle
+    if (-not $p.WaitForExit(180000)) { throw "Timed out: msiexec $Operation $File" }
     if ($ExpectFailure) { Assert ($p.ExitCode -eq 1603) "downgrade rejected with 1603 (got $($p.ExitCode))" }
     else { Assert ($p.ExitCode -eq 0) "$Operation completed without reboot (got $($p.ExitCode))" }
 }
@@ -108,7 +112,10 @@ function Check-AdministratorTasks {
 Msi '/i' $baseline 'upgrade-baseline.log'
 Installed $BaselineVersion
 Wait-Until { Test-Path -LiteralPath $database } 'history database creation'
-Stop-Service RustWTM
+Write-Host 'stopping the service'
+$service = Get-Service RustWTM
+$service.Stop()
+$service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60))
 Add-Content -LiteralPath $config -Value "`n# Owned upgrade retention fixture: $fixture"
 $script:configHash = (Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash
 & python -c $sqlite $database $fixture 'seed'

@@ -262,6 +262,9 @@ jobs:
 
       - name: Upgrade, repair, reject downgrade, preserve data
         shell: pwsh
+        # Below the job limit, so a hang fails this step and the log and the
+        # diagnostics below are kept instead of the job being cancelled.
+        timeout-minutes: 10
         env:
           RUSTWTM_DISPOSABLE_INSTALL_TESTS: '1'
         run: |
@@ -270,7 +273,7 @@ jobs:
           scripts/ci/verify-upgrade.ps1 -BaselineMsi $baseline -CandidateMsi dist/RustWTM-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $version -DisposableMachine
 
       - name: Collect upgrade diagnostics
-        if: failure()
+        if: failure() || cancelled()
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path upgrade-diagnostics -Force | Out-Null
@@ -279,7 +282,7 @@ jobs:
             Get-ChildItem -LiteralPath C:/ProgramData/RustWTM/logs -File | Copy-Item -Destination upgrade-diagnostics
           }
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        if: failure()
+        if: failure() || cancelled()
         with:
           name: upgrade-logs-${{ matrix.baseline }}
           path: upgrade-diagnostics/
