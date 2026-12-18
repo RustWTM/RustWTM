@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.42.2] - 2026-12-18
+
+[Release scope and validation](docs/0.42.2-review.md)
+
 ### Added
 
 - **Catppuccin Frappé theme**: Settings > Appearance and the first-run
