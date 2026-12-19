@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.42.3] - 2026-12-19
+
+[Release scope and validation](docs/0.42.3-review.md)
+
 ### Changed
 
 - **Catppuccin Frappé charts and states**: in the Frappé theme, charts,
@@ -26,6 +30,12 @@ All notable changes to this project are documented here. The format follows
   weight could get fewer cores than a lighter one when rounding overshot
   (5 cores for weights 7, 6, 1, 1 gave 1, 2, 1, 1). The core is now taken
   back from the member furthest above its exact share.
+- **App limits after a failed job**: when the job for a `[[limits]]` budget
+  could not be created, the processes already running were never tried
+  again and ran without the limit until they exited. They are tried again
+  every tick now, with one warning until it works. A process that cannot
+  be added for another reason is counted as outside the budget, as
+  sandboxed ones are, instead of looking like it is held to it.
 
 ## [0.42.2] - 2026-12-18
 
