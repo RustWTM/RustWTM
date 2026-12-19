@@ -262,6 +262,12 @@ impl LimitPlanner {
         out
     }
 
+    /// Forgets a member that could not be put into its budget, so the next
+    /// [`plan`](Self::plan) returns it again.
+    pub fn forget(&mut self, pid: u32, create_time: i64) {
+        self.members.remove(&(pid, create_time));
+    }
+
     /// The group a process belongs to.
     pub fn group_of(&self, pid: u32, create_time: i64) -> Option<&GroupId> {
         self.members.get(&(pid, create_time))

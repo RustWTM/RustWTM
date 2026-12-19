@@ -72,6 +72,10 @@ pub struct AppLimiter {
     /// Budgets that could not be lifted yet: their jobs are kept, so the
     /// limits can still be taken off, and tried again every tick.
     unlifted: Vec<(GroupId, Budget)>,
+    /// Apps whose job could not be created, warned about once until one is.
+    create_failed: HashSet<String>,
+    /// Makes a budget's job; a seam so tests can make it fail.
+    create_job: Box<dyn FnMut() -> wtm_sys::Result<Job> + Send>,
     events: EventLog,
 }
 
@@ -86,6 +90,8 @@ impl AppLimiter {
             reported_outside: HashSet::new(),
             memory_full: HashSet::new(),
             unlifted: Vec::new(),
+            create_failed: HashSet::new(),
+            create_job: Box::new(Job::create),
             events,
         }
     }
@@ -104,6 +110,7 @@ impl AppLimiter {
             }
         }
         self.previewed.clear();
+        self.create_failed.clear();
     }
 
     /// Assigns new processes and keeps budgets in line with the limits.
@@ -126,8 +133,9 @@ impl AppLimiter {
                 continue;
             };
             if !self.budgets.contains_key(&group) {
-                match Job::create() {
+                match (self.create_job)() {
                     Ok(job) => {
+                        self.create_failed.remove(&group.app);
                         let target = ProcessRef::from(&p);
                         self.events.info(
                             Some(&target),
@@ -143,8 +151,13 @@ impl AppLimiter {
                         );
                     }
                     Err(e) => {
-                        self.events
-                            .warn(None, format!("cannot create a job for {}: {e}", limit.name));
+                        // Planned again next tick rather than counted as a
+                        // member of a budget that does not exist.
+                        self.planner.forget(p.pid, p.create_time);
+                        if self.create_failed.insert(group.app.clone()) {
+                            self.events
+                                .warn(None, format!("cannot create a job for {}: {e}", limit.name));
+                        }
                         continue;
                     }
                 }
@@ -169,10 +182,14 @@ impl AppLimiter {
                 }
                 // The process exited in the meantime.
                 Err(e) if e.is_invalid_parameter() => {}
-                Err(e) => self.events.warn(
-                    Some(&ProcessRef::from(&p)),
-                    format!("cannot apply the {} limit: {e}", limit.name),
-                ),
+                // Shown as outside the budget rather than counted in it.
+                Err(e) => {
+                    self.outside.insert((p.pid, p.create_time));
+                    self.events.warn(
+                        Some(&ProcessRef::from(&p)),
+                        format!("cannot apply the {} limit: {e}", limit.name),
+                    );
+                }
             }
         }
 
@@ -441,6 +458,51 @@ mod tests {
             "{:?}",
             messages(&events)
         );
+        drop(app);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_job_that_could_not_be_created_is_tried_again() {
+        let dir = std::env::temp_dir().join(format!("wtm-appretry-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let name = format!("wtm-retried-{}.exe", std::process::id());
+        let app = spawn_app(&dir, &name);
+        let procs = sample_with(&[app.0.id()]);
+        let events = EventLog::default();
+        let mut limiter =
+            AppLimiter::new(vec![limit(&name, LimitScope::Group)], false, events.clone());
+        let failing = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(true));
+        let fail = failing.clone();
+        limiter.create_job = Box::new(move || {
+            if fail.load(std::sync::atomic::Ordering::Relaxed) {
+                Err(wtm_sys::Error::Nt {
+                    call: "NtCreateJobObject",
+                    status: 0xC000_009A, // STATUS_INSUFFICIENT_RESOURCES
+                })
+            } else {
+                Job::create()
+            }
+        });
+        limiter.tick(&procs, 8);
+        assert!(limiter.budgets.is_empty());
+        limiter.tick(&procs, 8);
+        assert!(limiter.budgets.is_empty());
+        let warned = |events: &EventLog| {
+            messages(events)
+                .iter()
+                .filter(|m| m.contains("cannot create a job"))
+                .count()
+        };
+        assert_eq!(warned(&events), 1, "{:?}", messages(&events));
+
+        // The running processes join the budget once a job can be made.
+        failing.store(false, std::sync::atomic::Ordering::Relaxed);
+        limiter.tick(&procs, 8);
+        let budget = limiter.budgets.values().next().expect("a budget");
+        let h = ProcessHandle::open(app.0.id(), Access::QUERY).unwrap();
+        assert!(budget.job.contains(&h).unwrap());
+        drop(h);
         drop(app);
         let _ = std::fs::remove_dir_all(&dir);
     }
