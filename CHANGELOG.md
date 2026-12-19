@@ -14,6 +14,17 @@ All notable changes to this project are documented here. The format follows
   Sapphire and write Maroon; Green, Yellow and Red for good, warning and
   error) instead of the Dark ones (#24). The other themes keep their colors.
 
+### Fixed
+
+- **Core placement hold**: an app that ran for less than its `hold_secs`
+  and then exited could still start a `[[separate]]` split, or keep other
+  apps off `[[reserve_cores]]` cores, while it was gone; the time after it
+  left was counted as running. Only time it actually ran counts now.
+- **Core placement shares**: with four or more separated apps, a heavier
+  weight could get fewer cores than a lighter one when rounding overshot
+  (5 cores for weights 7, 6, 1, 1 gave 1, 2, 1, 1). The core is now taken
+  back from the member furthest above its exact share.
+
 ## [0.42.2] - 2026-12-18
 
 [Release scope and validation](docs/0.42.2-review.md)

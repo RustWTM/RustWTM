@@ -700,12 +700,19 @@ fn shares(total: usize, weights: &[u32]) -> Vec<usize> {
         .iter()
         .map(|&w| ((total64 * u64::from(w) / sum) as usize).max(1))
         .collect();
-    // Raising small shares to one can overshoot: take back from the largest.
+    // Raising small shares to one can overshoot: take back from the member
+    // furthest above its exact share (the later one on a tie), so a lighter
+    // weight never ends up with more than a heavier one.
     while out.iter().sum::<usize>() > total {
-        let largest = (0..out.len()).max_by_key(|&i| (out[i], std::cmp::Reverse(i)));
-        match largest {
-            Some(i) if out[i] > 1 => out[i] -= 1,
-            _ => break,
+        let over = (0..out.len()).filter(|&i| out[i] > 1).max_by_key(|&i| {
+            (
+                out[i] as i128 * i128::from(sum) - i128::from(total64 * u64::from(weights[i])),
+                i,
+            )
+        });
+        match over {
+            Some(i) => out[i] -= 1,
+            None => break,
         }
     }
     let mut left = total.saturating_sub(out.iter().sum::<usize>());
@@ -779,8 +786,10 @@ impl Placer {
             return now.duration_since(seen.since) >= hold;
         }
         match self.seen.get(&key) {
+            // Gone, but not for long: it counts if it ran for the hold
+            // before it left. The time since does not count as running.
             Some(seen) if now.duration_since(seen.last) < hold => {
-                now.duration_since(seen.since) >= hold
+                seen.last.duration_since(seen.since) >= hold
             }
             Some(_) => {
                 self.seen.remove(&key);
@@ -1716,6 +1725,75 @@ strict = true
                     }
                 }
             }
+        }
+        // With four or more members, two equal largest shares can tie when
+        // the raised ones overshoot: the lighter of them gives a core back.
+        assert_eq!(shares(5, &[7, 6, 1, 1]), [2, 1, 1, 1]);
+        assert_eq!(shares(8, &[7, 6, 1, 1, 1]), [3, 2, 1, 1, 1]);
+        for total in 4..=24usize {
+            for w in [
+                vec![7u32, 6, 1, 1],
+                vec![6, 7, 1, 1],
+                vec![7, 6, 1, 1, 1],
+                vec![1, 1, 6, 7],
+                vec![3, 3, 2, 1, 1],
+                vec![9, 8, 7, 1, 1, 1],
+            ] {
+                if total < w.len() {
+                    continue;
+                }
+                let out = shares(total, &w);
+                assert_eq!(out.iter().sum::<usize>(), total, "{total} {w:?} {out:?}");
+                assert!(out.iter().all(|&n| n >= 1), "{total} {w:?} {out:?}");
+                for i in 0..w.len() {
+                    for j in 0..w.len() {
+                        if w[i] > w[j] {
+                            assert!(out[i] >= out[j], "{total} {w:?} {out:?}");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_member_that_left_before_the_hold_never_counts() {
+        let mut placer = Placer::new(config(&SEPARATE.replace("hold_secs = 0", "hold_secs = 5")));
+        let mut world = World::new(vec![proc(10, 1, "game.exe"), proc(20, 1, "obs64.exe")]);
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        world.plan(&mut placer, at(0));
+        world.plan(&mut placer, at(1));
+        // The stream ran for a second and left: no split while it is gone.
+        world.procs.retain(|p| p.name != "obs64.exe");
+        for s in 2..=7 {
+            assert!(world.plan(&mut placer, at(s)).splits.is_empty(), "at {s} s");
+        }
+    }
+
+    #[test]
+    fn a_reservation_whose_owner_left_early_keeps_no_one_off() {
+        let mut placer = Placer::new(config(
+            r#"
+            [[reserve_cores]]
+            name = "Audio"
+            app = "reaper.exe"
+            cores = 2
+            hold_secs = 5
+            "#,
+        ));
+        let mut world = World::new(vec![proc(10, 1, "reaper.exe"), proc(20, 1, "other.exe")]);
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        world.plan(&mut placer, at(0));
+        world.plan(&mut placer, at(1));
+        world.procs.retain(|p| p.name != "reaper.exe");
+        for s in 2..=7 {
+            assert_eq!(
+                cpus_of(&world.plan(&mut placer, at(s)), 20),
+                None,
+                "at {s} s"
+            );
         }
     }
 }
