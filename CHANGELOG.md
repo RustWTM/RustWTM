@@ -12,7 +12,9 @@ All notable changes to this project are documented here. The format follows
   gauges, resource names and status colors use the palette's own hues (CPU
   Blue, memory Mauve, GPU Green, receive Teal, send Peach, disk read
   Sapphire and write Maroon; Green, Yellow and Red for good, warning and
-  error) instead of the Dark ones (#24). The other themes keep their colors.
+  error) instead of the Dark ones (#24). Small text keeps the palette's exact
+  color where it is readable as it is, and is lifted toward white only where
+  it would fall short of 4.5:1. The other themes keep their colors.
 
 ### Fixed
 

@@ -417,23 +417,23 @@ pub fn accent_text(ui: &Ui) -> Color32 {
 /// small coloured text on light surfaces, while retaining the resource hue.
 pub fn text_color(ui: &Ui, color: Color32) -> Color32 {
     if ui.visuals().dark_mode {
-        let lighter = Color32::from_rgb(
+        if is_frappe(ui.ctx()) {
+            // Frappé's hues are already pastel: keep the palette's own colour
+            // and lift it toward white only where it would miss 4.5:1 on the
+            // cards, striped rows or its own tinted pill.
+            let pill = card_fill(ui).blend(color.gamma_multiply(0.16));
+            return ensure_contrast(
+                color,
+                &[frappe::BASE, frappe::SURFACE0, pill],
+                Color32::WHITE,
+                4.5,
+            );
+        }
+        Color32::from_rgb(
             color.r().saturating_add(16),
             color.g().saturating_add(16),
             color.b().saturating_add(16),
-        );
-        if is_frappe(ui.ctx()) {
-            // Frappé's cards and striped rows are lighter than Dark's, so
-            // the darker hues are lifted to keep 4.5:1.
-            ensure_contrast(
-                lighter,
-                &[frappe::BASE, frappe::SURFACE0],
-                Color32::WHITE,
-                4.5,
-            )
-        } else {
-            lighter
-        }
+        )
     } else {
         Color32::from_rgb(
             (u16::from(color.r()) * 3 / 5) as u8,
@@ -2427,12 +2427,21 @@ mod tests {
                 ] {
                     let text = text_color(ui, color);
                     let pill = card_fill(ui).blend(color.gamma_multiply(0.16));
-                    for surface in [card_fill(ui), ui.visuals().faint_bg_color, pill] {
+                    let surfaces = [card_fill(ui), ui.visuals().faint_bg_color, pill];
+                    for surface in surfaces {
                         assert!(
                             contrast_ratio(text, surface) >= 4.5,
                             "{color:?} as text on {surface:?}"
                         );
                     }
+                    // A hue that is readable as it is keeps the palette's
+                    // own colour instead of a lifted one.
+                    if surfaces.iter().all(|&s| contrast_ratio(color, s) >= 4.5) {
+                        assert_eq!(text, color);
+                    }
+                }
+                for exact in [frappe::GREEN, frappe::YELLOW, frappe::TEAL] {
+                    assert_eq!(text_color(ui, exact), exact);
                 }
                 // Each series of a chart, and each holder on the core tiles,
                 // keeps a hue of its own.
