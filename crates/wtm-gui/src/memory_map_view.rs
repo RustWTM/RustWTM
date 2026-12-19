@@ -13,7 +13,7 @@ use crate::i18n::bytes as format_bytes;
 
 use crate::backend::Data;
 use crate::processes::Intent;
-use crate::theme::{BAD, WARN};
+use crate::theme::{bad, warn};
 
 /// Committed and reserved bytes of one kind of memory.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -193,7 +193,7 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
             });
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
         Some(Ok(list)) => list_view(ui, sel, list),
     }
@@ -314,7 +314,7 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &MemoryList) {
                             ));
                         let code = RichText::new(protection_text(a)).small().monospace();
                         if a.kind == MemoryKind::Private && a.executable {
-                            ui.label(code.color(crate::theme::text_color(ui, WARN)))
+                            ui.label(code.color(crate::theme::text_color(ui, warn())))
                                 .on_hover_text(crate::i18n::tr(
                                     "Executable memory not backed by a file. JIT compilers (.NET, browsers, Java) create it, and so does code injected into the process.",
                                 ));

@@ -439,7 +439,7 @@ pub fn notices(ui: &mut eframe::egui::Ui, watch: &mut Watch) {
                 ui.weak(clock(notice.at));
                 let text = notice.text();
                 if matches!(notice.kind, Kind::Above { .. }) {
-                    crate::theme::colored(ui, crate::theme::WARN, text);
+                    crate::theme::colored(ui, crate::theme::warn(), text);
                 } else {
                     ui.label(text);
                 }

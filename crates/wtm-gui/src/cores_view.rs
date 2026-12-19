@@ -16,21 +16,23 @@ use wtm_policy::{
 };
 
 use crate::backend::{Data, Mode, Panel, UiCommand};
-use crate::theme::{BAD, WARN};
+use crate::theme::{bad, warn};
 
 /// Placed processes listed at most; with the rescue core engaged nearly
 /// every process is placed.
 const MOST_ROWS: usize = 200;
 
 /// Holder colours for the core tiles, in order of appearance.
-const PALETTE: [Color32; 6] = [
-    crate::theme::CPU,
-    crate::theme::MEMORY,
-    crate::theme::GPU,
-    crate::theme::NET_RX,
-    crate::theme::NET_TX,
-    crate::theme::DISK_WRITE,
-];
+fn palette() -> [Color32; 6] {
+    [
+        crate::theme::cpu(),
+        crate::theme::memory(),
+        crate::theme::gpu(),
+        crate::theme::net_rx(),
+        crate::theme::net_tx(),
+        crate::theme::disk_write(),
+    ]
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum CoresMode {
@@ -287,7 +289,8 @@ fn holders(placement: &PlacementStatus) -> HashMap<u32, (String, Color32)> {
     let mut out = HashMap::new();
     let mut next = 0usize;
     let mut colour = || {
-        let c = PALETTE[next % PALETTE.len()];
+        let palette = palette();
+        let c = palette[next % palette.len()];
         next += 1;
         c
     };
@@ -395,7 +398,7 @@ fn core_map(
                             let fraction = busy.unwrap_or(0.0) / 100.0;
                             let bar = egui::ProgressBar::new(fraction.clamp(0.0, 1.0))
                                 .desired_height(4.0)
-                                .fill(crate::theme::CPU);
+                                .fill(crate::theme::cpu());
                             ui.add(bar);
                             ui.add(
                                 egui::Label::new(
@@ -526,7 +529,7 @@ pub fn cores_tab(ui: &mut Ui, data: &Data, view: &mut CoresView) -> Vec<UiComman
             return commands;
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
             if ui.button(crate::i18n::tr("Retry")).clicked() {
                 commands.push(UiCommand::Load(Panel::Config));
             }
@@ -539,7 +542,7 @@ pub fn cores_tab(ui: &mut Ui, data: &Data, view: &mut CoresView) -> Vec<UiComman
         Err(e) => {
             crate::theme::colored(
                 ui,
-                BAD,
+                bad(),
                 crate::i18n::format(
                     "The configuration is invalid ({0}); fix it in Settings.",
                     &[e.to_string()],
@@ -566,7 +569,7 @@ pub fn cores_tab(ui: &mut Ui, data: &Data, view: &mut CoresView) -> Vec<UiComman
     if config.dry_run {
         crate::theme::colored(
             ui,
-            WARN,
+            warn(),
             crate::i18n::tr(
                 "Monitoring only: core placement is only previewed in the event log. Switch to Enforcing in Settings.",
             ),
@@ -630,7 +633,7 @@ fn placed(ui: &mut Ui, p: &PlacementStatus) {
     for note in &p.notes {
         crate::theme::colored(
             ui,
-            WARN,
+            warn(),
             crate::i18n::format("Not met: {0}", &[crate::i18n::message(note).into_owned()]),
         );
     }
@@ -969,7 +972,7 @@ fn editor(
                 .flatten()
         });
         if let Some(e) = shown {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
     });
 }

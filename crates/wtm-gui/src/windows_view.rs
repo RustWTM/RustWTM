@@ -9,7 +9,7 @@ use wtm_core::control::{ProcessRef, SwitchOutcome, WindowInfo};
 
 use crate::backend::Data;
 use crate::processes::Intent;
-use crate::theme::{BAD, WARN};
+use crate::theme::{bad, warn};
 
 /// A read window list, with the outcome of the last "Switch to". `Debug`
 /// gives counts only: titles stay out of logs.
@@ -78,7 +78,7 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
             });
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
         Some(Ok(list)) => list_view(ui, sel, list, intents),
     }
@@ -90,7 +90,7 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &WindowList, intents: &mut Vec
         Some(SwitchOutcome::Refused) => {
             crate::theme::colored(
                 ui,
-                WARN,
+                warn(),
                 crate::i18n::tr("Windows kept the focus on another window."),
             );
         }
@@ -207,7 +207,7 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &WindowList, intents: &mut Vec
                                     egui::Label::new(
                                         RichText::new(crate::i18n::tr("Not responding"))
                                             .small()
-                                            .color(crate::theme::text_color(ui, BAD)),
+                                            .color(crate::theme::text_color(ui, bad())),
                                     )
                                     .extend(),
                                 );

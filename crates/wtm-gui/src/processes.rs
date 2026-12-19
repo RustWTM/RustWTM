@@ -1924,7 +1924,7 @@ impl ProcessView {
                     } else {
                         "Paused · monitoring continues"
                     }))
-                        .color(crate::theme::text_color(ui, crate::theme::WARN)),
+                        .color(crate::theme::text_color(ui, crate::theme::warn())),
                 );
             }
         });
@@ -2267,7 +2267,7 @@ impl ProcessView {
                                                     RichText::new(crate::i18n::tr("Suspended"))
                                                         .color(crate::theme::text_color(
                                                             ui,
-                                                            crate::theme::WARN,
+                                                            crate::theme::warn(),
                                                         ))
                                                         .small(),
                                                 );
@@ -2278,7 +2278,7 @@ impl ProcessView {
                                                     ))
                                                     .color(crate::theme::text_color(
                                                         ui,
-                                                        crate::theme::BAD,
+                                                        crate::theme::bad(),
                                                     ))
                                                     .small(),
                                                 );
@@ -2433,10 +2433,10 @@ impl ProcessView {
                                             let (text, color) = match status(p, extra) {
                                                 Status::Running => (crate::i18n::tr("Running"), None),
                                                 Status::Suspended => {
-                                                    (crate::i18n::tr("Suspended"), Some(crate::theme::WARN))
+                                                    (crate::i18n::tr("Suspended"), Some(crate::theme::warn()))
                                                 }
                                                 Status::NotResponding => {
-                                                    (crate::i18n::tr("Not responding"), Some(crate::theme::BAD))
+                                                    (crate::i18n::tr("Not responding"), Some(crate::theme::bad()))
                                                 }
                                             };
                                             match color {
@@ -2472,7 +2472,7 @@ impl ProcessView {
                                             if let Some(label) = extra.labels.get(&key) {
                                                 let color = crate::theme::text_color(
                                                     ui,
-                                                    crate::theme::WARN,
+                                                    crate::theme::warn(),
                                                 );
                                                 ui.add(
                                                     egui::Label::new(
@@ -3147,7 +3147,7 @@ fn app_menu(ui: &mut Ui, g: &AppGroup, procs: &[ProcessInfo], intents: &mut Vec<
                 let __wtm_i18n_0 = &(all.len());
                 crate::i18n::format("End all {0} processes", &[format!("{}", __wtm_i18n_0)])
             })
-            .color(crate::theme::text_color(ui, crate::theme::BAD)),
+            .color(crate::theme::text_color(ui, crate::theme::bad())),
         )
         .clicked()
     {

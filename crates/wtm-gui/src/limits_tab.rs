@@ -11,7 +11,7 @@ use crate::backend::{Data, Mode, Panel, UiCommand};
 use crate::processes::budget_label;
 use crate::sort::{Sort, header, num};
 
-use crate::theme::{BAD, GOOD, WARN, right};
+use crate::theme::{bad, good, right, warn};
 
 #[derive(Debug)]
 pub struct LimitsView {
@@ -152,7 +152,7 @@ pub fn limits_tab(ui: &mut Ui, data: &Data, view: &mut LimitsView) -> Vec<UiComm
             return commands;
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
             if ui.button(crate::i18n::tr("Retry")).clicked() {
                 commands.push(UiCommand::Load(Panel::Config));
             }
@@ -165,7 +165,7 @@ pub fn limits_tab(ui: &mut Ui, data: &Data, view: &mut LimitsView) -> Vec<UiComm
         Err(e) => {
             crate::theme::colored(
                 ui,
-                BAD,
+                bad(),
                 crate::i18n::format(
                     "The configuration is invalid ({0}); fix it in Settings.",
                     &[format!("{}", e)],
@@ -195,7 +195,7 @@ pub fn limits_tab(ui: &mut Ui, data: &Data, view: &mut LimitsView) -> Vec<UiComm
     if config.dry_run {
         crate::theme::colored(
             ui,
-            WARN,
+            warn(),
             crate::i18n::tr(
                 "Monitoring only: limits are only previewed in the event log. Switch to Enforcing in Settings.",
             ),
@@ -491,7 +491,7 @@ pub fn limits_tab(ui: &mut Ui, data: &Data, view: &mut LimitsView) -> Vec<UiComm
             }
         });
         if let Some(e) = &view.error {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
     });
     commands
@@ -505,11 +505,11 @@ fn usage_cell(ui: &mut Ui, text: String, fill: Option<f32>) {
         return;
     };
     let color = if fill >= 0.95 {
-        BAD
+        bad()
     } else if fill >= 0.75 {
-        WARN
+        warn()
     } else {
-        GOOD
+        good()
     };
     ui.add(
         egui::ProgressBar::new(fill.clamp(0.0, 1.0))

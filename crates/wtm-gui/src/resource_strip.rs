@@ -35,8 +35,8 @@ pub fn show(ui: &mut Ui, data: &Data, band: crate::preferences::Band) -> Option<
             title: "CPU",
             value: crate::i18n::percent(format!("{:.0}", clean32(s.cpu_percent))),
             detail: crate::i18n::format("{0} logical processors", &[s.logical_cpus.to_string()]),
-            color: theme::CPU,
-            series: vec![(&h.cpu, theme::CPU)],
+            color: theme::cpu(),
+            series: vec![(&h.cpu, theme::cpu())],
             ceiling: Some(100.0),
         },
         Metric {
@@ -48,8 +48,8 @@ pub fn show(ui: &mut Ui, data: &Data, band: crate::preferences::Band) -> Option<
                 crate::i18n::percent(format!("{memory:.0}")),
                 format_bytes(s.memory_total as f64)
             ),
-            color: theme::MEMORY,
-            series: vec![(&h.memory, theme::MEMORY)],
+            color: theme::memory(),
+            series: vec![(&h.memory, theme::memory())],
             ceiling: Some(100.0),
         },
         Metric {
@@ -60,10 +60,10 @@ pub fn show(ui: &mut Ui, data: &Data, band: crate::preferences::Band) -> Option<
                 format_bytes(clean64(s.io_read_rate) + clean64(s.io_write_rate))
             ),
             detail: crate::i18n::tr("Read / Write").into(),
-            color: theme::DISK_READ,
+            color: theme::disk_read(),
             series: vec![
-                (&h.io_read, theme::DISK_READ),
-                (&h.io_write, theme::DISK_WRITE),
+                (&h.io_read, theme::disk_read()),
+                (&h.io_write, theme::disk_write()),
             ],
             ceiling: None,
         },
@@ -80,8 +80,8 @@ pub fn show(ui: &mut Ui, data: &Data, band: crate::preferences::Band) -> Option<
                 format_bytes(s.net_rx_rate),
                 format_bytes(s.net_tx_rate)
             ),
-            color: theme::NET_RX,
-            series: vec![(&h.net_rx, theme::NET_RX), (&h.net_tx, theme::NET_TX)],
+            color: theme::net_rx(),
+            series: vec![(&h.net_rx, theme::net_rx()), (&h.net_tx, theme::net_tx())],
             ceiling: None,
         },
         Metric {
@@ -89,8 +89,8 @@ pub fn show(ui: &mut Ui, data: &Data, band: crate::preferences::Band) -> Option<
             title: "GPU",
             value: crate::i18n::percent(format!("{:.0}", clean32(s.gpu_percent))),
             detail: crate::i18n::tr("busiest engine").into(),
-            color: theme::GPU,
-            series: vec![(&h.gpu, theme::GPU)],
+            color: theme::gpu(),
+            series: vec![(&h.gpu, theme::gpu())],
             ceiling: Some(100.0),
         },
     ];

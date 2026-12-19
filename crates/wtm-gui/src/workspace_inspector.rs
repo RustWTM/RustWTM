@@ -204,7 +204,7 @@ fn overview(ui: &mut Ui, data: &Data, ask_ai: &mut bool) {
                 crate::i18n::tr("CPU counters are unavailable.").into()
             },
         ),
-        crate::theme::CPU,
+        crate::theme::cpu(),
         Icon::Cpu,
         cpu_known.then_some(s.cpu_percent),
     );
@@ -231,7 +231,7 @@ fn overview(ui: &mut Ui, data: &Data, ask_ai: &mut bool) {
                 crate::i18n::tr("Memory counters are unavailable.").into()
             },
         ),
-        crate::theme::MEMORY,
+        crate::theme::memory(),
         Icon::Memory,
         memory_known.then(|| s.memory_used() as f32 * 100.0 / s.memory_total as f32),
     );
@@ -241,7 +241,7 @@ fn overview(ui: &mut Ui, data: &Data, ask_ai: &mut bool) {
             crate::i18n::tr("Physical disks"),
             "—".into(),
             crate::i18n::tr("Disk counters are unavailable.").into(),
-            crate::theme::DISK_READ,
+            crate::theme::disk_read(),
             Icon::Disk,
             None,
         );
@@ -267,7 +267,7 @@ fn overview(ui: &mut Ui, data: &Data, ask_ai: &mut bool) {
                     rate(disk.write_rate)
                 ),
             ),
-            crate::theme::DISK_READ,
+            crate::theme::disk_read(),
             Icon::Disk,
             Some(disk.active_percent),
         );
@@ -286,7 +286,7 @@ fn overview(ui: &mut Ui, data: &Data, ask_ai: &mut bool) {
             })
             .into(),
         ),
-        crate::theme::GPU,
+        crate::theme::gpu(),
         Icon::Gpu,
         gpu_known.then_some(s.gpu_percent),
     );
@@ -295,7 +295,7 @@ fn overview(ui: &mut Ui, data: &Data, ask_ai: &mut bool) {
         crate::i18n::tr("Network"),
         rate(s.net_rx_rate + s.net_tx_rate),
         format!("↓ {} · ↑ {}", rate(s.net_rx_rate), rate(s.net_tx_rate)),
-        crate::theme::NET_RX,
+        crate::theme::net_rx(),
         Icon::Network,
         None,
     );

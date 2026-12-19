@@ -182,7 +182,7 @@ pub fn settings(ui: &mut Ui, data: &Data, view: &mut ConfigView) -> Vec<UiComman
             return commands;
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, crate::theme::BAD, e);
+            crate::theme::colored(ui, crate::theme::bad(), e);
             if ui.button(crate::i18n::tr("Retry")).clicked() {
                 reload(&mut commands);
             }
@@ -207,7 +207,11 @@ pub fn settings(ui: &mut Ui, data: &Data, view: &mut ConfigView) -> Vec<UiComman
                 path,
             );
             if dirty {
-                crate::theme::colored(ui, crate::theme::WARN, crate::i18n::tr("● unsaved changes"));
+                crate::theme::colored(
+                    ui,
+                    crate::theme::warn(),
+                    crate::i18n::tr("● unsaved changes"),
+                );
             }
             label.id
         })
@@ -215,7 +219,7 @@ pub fn settings(ui: &mut Ui, data: &Data, view: &mut ConfigView) -> Vec<UiComman
     if let Some(e) = data.status.as_ref().and_then(|s| s.config_error.as_deref()) {
         crate::theme::colored(
             ui,
-            crate::theme::BAD,
+            crate::theme::bad(),
             crate::i18n::format(
                 "The service could not load this file and keeps its previous or default settings: {0}",
                 &[e.to_owned()],
@@ -225,7 +229,7 @@ pub fn settings(ui: &mut Ui, data: &Data, view: &mut ConfigView) -> Vec<UiComman
     if view.conflict && dirty {
         crate::theme::colored(
             ui,
-            crate::theme::WARN,
+            crate::theme::warn(),
             crate::i18n::tr(
                 "The configuration was changed elsewhere (another page, or the file itself) \
                  while you were editing. Saving replaces those changes; discard your edits to \
@@ -262,10 +266,10 @@ pub fn settings(ui: &mut Ui, data: &Data, view: &mut ConfigView) -> Vec<UiComman
     match &valid {
         Ok(_) => crate::theme::colored(
             ui,
-            crate::theme::GOOD,
+            crate::theme::good(),
             crate::i18n::tr("✔ Valid configuration"),
         ),
-        Err(e) => crate::theme::colored(ui, crate::theme::BAD, format!("✖ {e}")),
+        Err(e) => crate::theme::colored(ui, crate::theme::bad(), format!("✖ {e}")),
     };
     ui.add_space(0.0);
     if view.page == Page::File {

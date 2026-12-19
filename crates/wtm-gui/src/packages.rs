@@ -7,7 +7,7 @@ use egui_extras::Column;
 use wtm_core::packages::{Inventory, Package, StoreApp, UpdatePlan, UpdateResult};
 
 use crate::sort::{Sort, header, text};
-use crate::theme::{ACCENT, BAD, CPU, GOOD, MEMORY, WARN};
+use crate::theme::{ACCENT, bad, cpu, good, memory, warn};
 
 fn pill(ui: &mut Ui, color: Color32, label: &str) {
     let fg = crate::theme::text_color(ui, color);
@@ -105,7 +105,7 @@ impl View {
         if let Some(result) = self.report.clone() {
             match result {
                 Err(e) => {
-                    crate::theme::colored(ui, WARN, e);
+                    crate::theme::colored(ui, warn(), e);
                 }
                 Ok(report) => {
                     for warning in &report.warnings {
@@ -127,7 +127,7 @@ impl View {
             ui.add_space(6.0);
             crate::theme::card(ui, crate::i18n::tr("Update results"), |ui| match result {
                 Err(e) => {
-                    crate::theme::colored(ui, WARN, e);
+                    crate::theme::colored(ui, warn(), e);
                     ui.weak(crate::i18n::tr(
                             "An interrupted update may still have an installer running. Refresh before retrying.",
                         ));
@@ -135,7 +135,7 @@ impl View {
                 Ok(results) => {
                     for r in results {
                         ui.horizontal_wrapped(|ui| {
-                            pill(ui, GOOD, &r.status);
+                            pill(ui, good(), &r.status);
                             ui.strong(&r.id);
                             ui.weak(&r.message);
                         });
@@ -162,12 +162,12 @@ impl View {
                         for p in &plan.packages {
                             ui.horizontal_wrapped(|ui| {
                                 ui.strong(&p.name);
-                                pill(ui, CPU, &p.source);
+                                pill(ui, cpu(), &p.source);
                                 ui.weak(&p.installed);
                                 ui.label("→");
                                 crate::theme::colored(
                                     ui,
-                                    GOOD,
+                                    good(),
                                     p.target.as_deref().unwrap_or("—"),
                                 );
                             });
@@ -212,12 +212,16 @@ impl View {
         crate::theme::card_with(
             ui,
             crate::i18n::tr("Store apps"),
-            &[(&total_txt, CPU), (&rem_txt, GOOD), (&bloat_txt, WARN)],
+            &[
+                (&total_txt, cpu()),
+                (&rem_txt, good()),
+                (&bloat_txt, warn()),
+            ],
             |ui| {
                 if let Some(status) = &self.remove_status {
                     match status {
-                        Ok(msg) => pill(ui, GOOD, msg),
-                        Err(err) => pill(ui, BAD, err),
+                        Ok(msg) => pill(ui, good(), msg),
+                        Err(err) => pill(ui, bad(), err),
                     }
                 } else {
                     ui.weak(crate::i18n::tr(
@@ -320,11 +324,11 @@ impl View {
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
                                 if bloat {
-                                    pill(ui, WARN, crate::i18n::tr("Bloatware"));
+                                    pill(ui, warn(), crate::i18n::tr("Bloatware"));
                                 } else if !app.removable {
-                                    pill(ui, CPU, crate::i18n::tr("System"));
+                                    pill(ui, cpu(), crate::i18n::tr("System"));
                                 } else {
-                                    pill(ui, GOOD, crate::i18n::tr("App"));
+                                    pill(ui, good(), crate::i18n::tr("App"));
                                 }
                             });
                         });
@@ -386,7 +390,7 @@ impl View {
         crate::theme::card_with(
             ui,
             crate::i18n::tr("Package updates"),
-            &[(&upd_txt, ACCENT), (&sel_txt, GOOD)],
+            &[(&upd_txt, ACCENT), (&sel_txt, good())],
             |ui| {
                 ui.horizontal_wrapped(|ui| {
                     if crate::theme::primary_action(
@@ -434,7 +438,7 @@ impl View {
                 });
                 if let Some(e) = &self.error {
                     ui.add_space(4.0);
-                    crate::theme::colored(ui, WARN, e);
+                    crate::theme::colored(ui, warn(), e);
                 }
             },
         );
@@ -541,7 +545,11 @@ impl View {
                         });
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
-                                let col = if p.source == "winget" { CPU } else { MEMORY };
+                                let col = if p.source == "winget" {
+                                    cpu()
+                                } else {
+                                    memory()
+                                };
                                 pill(ui, col, &p.source);
                             });
                         });
@@ -560,7 +568,7 @@ impl View {
                                     .monospace()
                                     .size(11.5)
                                     .strong()
-                                    .color(crate::theme::text_color(ui, GOOD)),
+                                    .color(crate::theme::text_color(ui, good())),
                                 );
                             });
                         });

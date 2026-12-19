@@ -63,7 +63,7 @@ pub fn overview(ui: &mut Ui, state: &State) -> bool {
             if !live {
                 theme::colored(
                     ui,
-                    theme::WARN,
+                    theme::warn(),
                     crate::i18n::tr("Docker data is out of date"),
                 );
             }
@@ -98,7 +98,7 @@ pub fn overview(ui: &mut Ui, state: &State) -> bool {
                         ui.horizontal(|ui| {
                             let (dot, _) =
                                 ui.allocate_exact_size(egui::vec2(8.0, 14.0), egui::Sense::hover());
-                            ui.painter().circle_filled(dot.center(), 3.5, theme::GOOD);
+                            ui.painter().circle_filled(dot.center(), 3.5, theme::good());
                             ui.label(&c.name);
                         });
                         crate::overview::bar_cell(
@@ -108,7 +108,7 @@ pub fn overview(ui: &mut Ui, state: &State) -> bool {
                                 crate::i18n::percent(format!("{cpu:.1}"))
                             )),
                             cpu / top,
-                            theme::CPU,
+                            theme::cpu(),
                         );
                         ui.label(value(c.metrics.memory.map(|n| n as f64)));
                         ui.end_row();
@@ -154,7 +154,7 @@ pub fn show_with(
         theme::panel(ui, |ui| {
             theme::colored(
                 ui,
-                theme::WARN,
+                theme::warn(),
                 crate::i18n::tr("Docker data is out of date"),
             );
             ui.add(egui::Label::new(crate::i18n::message(error).into_owned()).wrap());
@@ -246,7 +246,7 @@ pub fn show_with(
     if report.truncated {
         theme::colored(
             ui,
-            theme::WARN,
+            theme::warn(),
             crate::i18n::tr("Showing the first 512 containers."),
         );
     }
@@ -337,9 +337,9 @@ pub fn show_with(
                             theme::pill(
                                 ui,
                                 if c.state == "running" {
-                                    theme::GOOD
+                                    theme::good()
                                 } else {
-                                    theme::WARN
+                                    theme::warn()
                                 },
                                 state_label(&c.state),
                             )
@@ -433,7 +433,7 @@ pub fn show_with(
                     if !current && c.state == "running" {
                         theme::colored(
                             ui,
-                            theme::WARN,
+                            theme::warn(),
                             crate::i18n::tr("Waiting for fresh container statistics"),
                         );
                     }
@@ -496,7 +496,7 @@ pub fn show_with(
                                     values,
                                     values.iter().copied().fold(100.0, f32::max),
                                     wtm_core::docker::HISTORY,
-                                    theme::CPU,
+                                    theme::cpu(),
                                 );
                             }
                             let ui = &mut columns[1];
@@ -511,7 +511,7 @@ pub fn show_with(
                                 &m.memory_history,
                                 m.memory_history.iter().copied().fold(1.0, f32::max),
                                 wtm_core::docker::HISTORY,
-                                theme::MEMORY,
+                                theme::memory(),
                             );
                         });
                     }

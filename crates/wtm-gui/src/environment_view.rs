@@ -8,7 +8,7 @@ use wtm_core::control::ProcessRef;
 
 use crate::backend::Data;
 use crate::processes::Intent;
-use crate::theme::BAD;
+use crate::theme::bad;
 
 /// Draws the variables of `sel` once they have been asked for; those of
 /// another process are not shown.
@@ -37,7 +37,7 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
             });
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
         Some(Ok(vars)) => list(ui, sel, &vars.0),
     }

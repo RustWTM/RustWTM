@@ -94,23 +94,23 @@ impl Unit {
 
 /// The three measures of a device kind, as the service records them.
 fn measures(device: &str) -> Vec<(&'static str, Unit, Color32)> {
-    use crate::theme::{DISK_READ, DISK_WRITE, GPU, NET_RX, NET_TX};
+    use crate::theme::{disk_read, disk_write, gpu, net_rx, net_tx};
     if device.starts_with("disk:") {
         vec![
-            (crate::i18n::tr("Active time"), Unit::Percent, DISK_READ),
-            (crate::i18n::tr("Read speed"), Unit::Rate, DISK_READ),
-            (crate::i18n::tr("Write speed"), Unit::Rate, DISK_WRITE),
+            (crate::i18n::tr("Active time"), Unit::Percent, disk_read()),
+            (crate::i18n::tr("Read speed"), Unit::Rate, disk_read()),
+            (crate::i18n::tr("Write speed"), Unit::Rate, disk_write()),
         ]
     } else if device.starts_with("net:") {
         vec![
-            (crate::i18n::tr("Receive"), Unit::Rate, NET_RX),
-            (crate::i18n::tr("Send"), Unit::Rate, NET_TX),
+            (crate::i18n::tr("Receive"), Unit::Rate, net_rx()),
+            (crate::i18n::tr("Send"), Unit::Rate, net_tx()),
         ]
     } else {
         vec![
-            (crate::i18n::tr("Utilization"), Unit::Percent, GPU),
-            (crate::i18n::tr("Dedicated GPU memory"), Unit::Bytes, GPU),
-            (crate::i18n::tr("Shared GPU memory"), Unit::Bytes, GPU),
+            (crate::i18n::tr("Utilization"), Unit::Percent, gpu()),
+            (crate::i18n::tr("Dedicated GPU memory"), Unit::Bytes, gpu()),
+            (crate::i18n::tr("Shared GPU memory"), Unit::Bytes, gpu()),
         ]
     }
 }

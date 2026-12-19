@@ -157,7 +157,7 @@ impl AlertWatch {
     }
 }
 
-use crate::theme::{BAD, GOOD, WARN, text_color};
+use crate::theme::{bad, good, text_color, warn};
 /// Apps offered in the alert.
 const APPS_SHOWN: usize = 5;
 
@@ -211,9 +211,9 @@ pub fn dialog(
             let color = text_color(
                 ui,
                 if alert.cpu >= settings.threshold {
-                    BAD
+                    bad()
                 } else {
-                    GOOD
+                    good()
                 },
             );
             ui.label(
@@ -229,7 +229,11 @@ pub fn dialog(
             );
             if alert.cpu < settings.threshold {
                 ui.horizontal_wrapped(|ui| {
-                    crate::theme::colored(ui, GOOD, crate::i18n::tr("The load is back to normal."));
+                    crate::theme::colored(
+                        ui,
+                        good(),
+                        crate::i18n::tr("The load is back to normal."),
+                    );
                     if let Some(left) = data.alert_watch.closes_in(std::time::Instant::now()) {
                         ui.label(crate::i18n::format(
                             "Closes by itself in {0} s.",
@@ -294,7 +298,7 @@ pub fn dialog(
                             });
                         ui.label(
                             RichText::new(crate::i18n::percent(format!("{:.0}", a.cpu)))
-                                .color(text_color(ui, if a.cpu >= 50.0 { BAD } else { WARN })),
+                                .color(text_color(ui, if a.cpu >= 50.0 { bad() } else { warn() })),
                         );
                         ui.horizontal(|ui| {
                             let all = |c: Command| {
@@ -338,7 +342,7 @@ pub fn dialog(
                             if ui
                                 .button(
                                     RichText::new(crate::i18n::tr("End"))
-                                        .color(text_color(ui, BAD)),
+                                        .color(text_color(ui, bad())),
                                 )
                                 .clicked()
                             {
@@ -366,7 +370,7 @@ pub fn dialog(
                             )
                         })
                         .strong()
-                        .color(text_color(ui, BAD)),
+                        .color(text_color(ui, bad())),
                     )
                     .on_hover_text(crate::i18n::tr("Shows them first"))
                     .clicked()

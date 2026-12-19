@@ -12,7 +12,7 @@ use crate::i18n::bytes as format_bytes;
 use crate::backend::{Data, ServiceOp, UiCommand};
 use crate::context_actions::{action, copy, menu};
 use crate::sort::{Sort, header, num, text};
-use crate::theme::{BAD, GOOD, WARN, right};
+use crate::theme::{bad, good, right, warn};
 
 /// Returns a session to disconnect or sign out once confirmed: (id, user, op).
 pub fn users(ui: &mut Ui, data: &Data) -> Option<(u32, String, crate::backend::SessionOp)> {
@@ -23,7 +23,7 @@ pub fn users(ui: &mut Ui, data: &Data) -> Option<(u32, String, crate::backend::S
             return None;
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
             return None;
         }
         Some(Ok(s)) => s,
@@ -129,9 +129,9 @@ pub fn users(ui: &mut Ui, data: &Data) -> Option<(u32, String, crate::backend::S
                     row.col(|ui| {
                         crate::theme::table_cell(ui, |ui| {
                             let col = match session.state {
-                                wtm_core::SessionState::Active => GOOD,
-                                wtm_core::SessionState::Disconnected => WARN,
-                                _ => crate::theme::CPU,
+                                wtm_core::SessionState::Active => good(),
+                                wtm_core::SessionState::Disconnected => warn(),
+                                _ => crate::theme::cpu(),
                             };
                             crate::theme::pill(ui, col, &crate::i18n::debug(session.state));
                         })
@@ -402,7 +402,7 @@ pub fn network(
             return None;
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
             return None;
         }
         Some(Ok(c)) => c,
@@ -554,9 +554,9 @@ pub fn network(
                 row.col(|ui| crate::theme::table_cell(ui, |ui| {
                     let proto = format!("{:?}", c.protocol).to_uppercase();
                     let col = if c.protocol == wtm_core::Protocol::Tcp {
-                        crate::theme::CPU
+                        crate::theme::cpu()
                     } else {
-                        crate::theme::MEMORY
+                        crate::theme::memory()
                     };
                     crate::theme::pill(ui, col, &proto);
                 }));
@@ -569,11 +569,11 @@ pub fn network(
                 row.col(|ui| crate::theme::table_cell(ui, |ui| {
                     if let Some(st) = c.state {
                         let col = match st {
-                            wtm_core::TcpState::Established => GOOD,
-                            wtm_core::TcpState::Listen => crate::theme::CPU,
+                            wtm_core::TcpState::Established => good(),
+                            wtm_core::TcpState::Listen => crate::theme::cpu(),
                             wtm_core::TcpState::CloseWait
                             | wtm_core::TcpState::TimeWait
-                            | wtm_core::TcpState::Closing => WARN,
+                            | wtm_core::TcpState::Closing => warn(),
                             _ => ui.visuals().weak_text_color(),
                         };
                         crate::theme::pill(ui, col, &crate::i18n::debug(st));
@@ -711,7 +711,7 @@ pub fn services(
             return None;
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
             return None;
         }
         Some(Ok(l)) => l,
@@ -848,9 +848,9 @@ pub fn services(
                     row.col(|ui| {
                         crate::theme::table_cell(ui, |ui| {
                             let col = match s.state {
-                                wtm_core::ServiceState::Running => GOOD,
+                                wtm_core::ServiceState::Running => good(),
                                 wtm_core::ServiceState::Stopped => ui.visuals().weak_text_color(),
-                                _ => WARN,
+                                _ => warn(),
                             };
                             crate::theme::pill(ui, col, &crate::i18n::debug(s.state));
                         })
@@ -973,7 +973,7 @@ pub fn app_history(ui: &mut Ui, data: &Data, view: &mut HistoryView) -> bool {
         for f in findings {
             crate::theme::colored(
                 ui,
-                WARN,
+                warn(),
                 format!(
                     "{}  —  {}: {}",
                     f.app,
@@ -1166,7 +1166,7 @@ pub fn app_history(ui: &mut Ui, data: &Data, view: &mut HistoryView) -> bool {
                             row.col(|ui| {
                                 crate::theme::table_cell(ui, |ui| {
                                     if let Some(kind) = flagged.get(&s.app.to_lowercase()) {
-                                        crate::theme::colored(ui, WARN, kind);
+                                        crate::theme::colored(ui, warn(), kind);
                                     }
                                 })
                             });
@@ -1222,7 +1222,7 @@ pub fn app_history(ui: &mut Ui, data: &Data, view: &mut HistoryView) -> bool {
                     ));
                 }
                 Err(e) => {
-                    crate::theme::colored(ui, BAD, e);
+                    crate::theme::colored(ui, bad(), e);
                 }
             },
             _ => {
@@ -1591,9 +1591,9 @@ pub fn startup(
                             Some(Some(u)) => {
                                 let imp = wtm_core::startup_impact::Impact::of(u);
                                 let col = match imp {
-                                    wtm_core::startup_impact::Impact::High => BAD,
-                                    wtm_core::startup_impact::Impact::Medium => WARN,
-                                    wtm_core::startup_impact::Impact::Low => GOOD,
+                                    wtm_core::startup_impact::Impact::High => bad(),
+                                    wtm_core::startup_impact::Impact::Medium => warn(),
+                                    wtm_core::startup_impact::Impact::Low => good(),
                                 };
                                 crate::theme::pill(ui, col, impact_label(imp)).on_hover_text(
                                     crate::i18n::format(

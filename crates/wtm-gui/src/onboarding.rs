@@ -149,13 +149,13 @@ impl View {
             // retry feedback stays visible without moving the navigation.
             let warning_top = ui.cursor().top();
             if let Some(error) = &self.error {
-                theme::strip(ui, theme::WARN, |ui| {
+                theme::strip(ui, theme::warn(), |ui| {
                     egui::ScrollArea::vertical()
                         .id_salt("setup-save-error")
                         .max_height((body_height * 0.4).min(72.0))
                         .auto_shrink([false, true])
                         .show(ui, |ui| {
-                            theme::colored(ui, theme::WARN, error);
+                            theme::colored(ui, theme::warn(), error);
                         });
                 });
             }

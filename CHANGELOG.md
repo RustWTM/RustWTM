@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Catppuccin Frappé charts and states**: in the Frappé theme, charts,
+  gauges, resource names and status colors use the palette's own hues (CPU
+  Blue, memory Mauve, GPU Green, receive Teal, send Peach, disk read
+  Sapphire and write Maroon; Green, Yellow and Red for good, warning and
+  error) instead of the Dark ones (#24). The other themes keep their colors.
+
 ## [0.42.2] - 2026-12-18
 
 [Release scope and validation](docs/0.42.2-review.md)

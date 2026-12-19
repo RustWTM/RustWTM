@@ -323,7 +323,7 @@ fn core_speeds(ui: &mut Ui, cores: &[f64]) {
                 let color = ui
                     .visuals()
                     .weak_text_color()
-                    .lerp_to_gamma(crate::theme::text_color(ui, crate::theme::CPU), strength);
+                    .lerp_to_gamma(crate::theme::text_color(ui, crate::theme::cpu()), strength);
                 ui.allocate_ui(egui::vec2(cell, 16.0), |ui| {
                     ui.set_width(cell);
                     ui.label(
@@ -364,7 +364,7 @@ pub fn battery(ui: &mut Ui, data: &Data, view: &mut crate::charts::State) {
                 &[(
                     crate::i18n::tr("Charge"),
                     device_series(data, crate::device_facts::BATTERY_CHARGE, &empty),
-                    crate::theme::GOOD,
+                    crate::theme::good(),
                 )],
                 Unit::Percent,
             );
@@ -588,7 +588,7 @@ pub fn disk(
             &[(
                 active,
                 device_series(data, &disk_key(number, "active"), &empty),
-                crate::theme::DISK_READ,
+                crate::theme::disk_read(),
             )],
             Unit::Percent,
         );
@@ -602,12 +602,12 @@ pub fn disk(
                 (
                     crate::i18n::tr("Read"),
                     device_series(data, &disk_key(number, "read"), &empty),
-                    crate::theme::DISK_READ,
+                    crate::theme::disk_read(),
                 ),
                 (
                     crate::i18n::tr("Write"),
                     device_series(data, &disk_key(number, "write"), &empty),
-                    crate::theme::DISK_WRITE,
+                    crate::theme::disk_write(),
                 ),
             ],
             Unit::Rate,
@@ -793,11 +793,11 @@ pub fn network(
                     "● {receive} {}",
                     crate::performance_view::rate_text(a.rx_rate)
                 ),
-                crate::theme::NET_RX,
+                crate::theme::net_rx(),
             ),
             (
                 &format!("● {send} {}", crate::performance_view::rate_text(a.tx_rate)),
-                crate::theme::NET_TX,
+                crate::theme::net_tx(),
             ),
         ],
         |ui| {
@@ -809,12 +809,12 @@ pub fn network(
                     (
                         receive,
                         device_series(data, &net_key(luid, "rx"), &empty),
-                        crate::theme::NET_RX,
+                        crate::theme::net_rx(),
                     ),
                     (
                         send,
                         device_series(data, &net_key(luid, "tx"), &empty),
-                        crate::theme::NET_TX,
+                        crate::theme::net_tx(),
                     ),
                 ],
                 Unit::Rate,
@@ -961,7 +961,7 @@ pub fn gpu(
             &[(
                 crate::i18n::tr("Utilization"),
                 device_series(data, &gpu_key(luid, "load"), &empty),
-                crate::theme::GPU,
+                crate::theme::gpu(),
             )],
             Unit::Percent,
         );
@@ -1017,7 +1017,7 @@ pub fn gpu(
                                     &gpu_key(luid, &format!("engine:{engine}")),
                                     &empty,
                                 ),
-                                crate::theme::GPU,
+                                crate::theme::gpu(),
                             )],
                             Unit::Percent,
                         );
@@ -1068,7 +1068,7 @@ pub fn gpu(
                             &[(
                                 label,
                                 device_series(data, &gpu_key(luid, measure), &empty),
-                                crate::theme::MEMORY,
+                                crate::theme::memory(),
                             )],
                             Unit::Bytes(*total as f64),
                         );

@@ -86,7 +86,7 @@ pub fn show(ui: &mut Ui, d: &Device) {
                     egui::ProgressBar::new((percent / 100.0) as f32)
                         .corner_radius(0.0)
                         .desired_height(7.0)
-                        .fill(crate::theme::text_color(col, crate::theme::DISK_READ))
+                        .fill(crate::theme::text_color(col, crate::theme::disk_read()))
                         .desired_width(col.available_width()),
                 );
             }
@@ -111,7 +111,7 @@ pub fn show(ui: &mut Ui, d: &Device) {
                     egui::ProgressBar::new((percent / 100.0) as f32)
                         .corner_radius(0.0)
                         .desired_height(7.0)
-                        .fill(crate::theme::text_color(col, crate::theme::DISK_READ))
+                        .fill(crate::theme::text_color(col, crate::theme::disk_read()))
                         .desired_width(col.available_width()),
                 );
             }

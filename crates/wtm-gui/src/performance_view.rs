@@ -195,7 +195,7 @@ impl Entry {
 /// disk, each network adapter, each GPU. Combined network and GPU entries
 /// stand in only when no single device is reported.
 pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
-    use crate::theme::{CPU, DISK_READ, DISK_WRITE, GPU, MEMORY, NET_RX, NET_TX};
+    use crate::theme::{cpu, disk_read, disk_write, gpu, memory, net_rx, net_tx};
     let history = &data.history;
     let mut out = vec![
         Entry::base(
@@ -214,14 +214,14 @@ pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
             Page::Cpu,
             "CPU",
             percent(&history.cpu),
-            vec![(tail(&history.cpu), CPU)],
+            vec![(tail(&history.cpu), cpu())],
             true,
         ),
         Entry::base(
             Page::Memory,
             "Memory",
             percent(&history.memory),
-            vec![(tail(&history.memory), MEMORY)],
+            vec![(tail(&history.memory), memory())],
             true,
         ),
     ];
@@ -258,7 +258,7 @@ pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
             },
             series: vec![(
                 device_tail(history, &crate::device_facts::disk_key(n, "active")),
-                DISK_READ,
+                disk_read(),
             )],
             percent_scale: true,
         });
@@ -271,8 +271,8 @@ pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
             &[rate(&history.io_read), rate(&history.io_write)],
         ),
         vec![
-            (tail(&history.io_read), DISK_READ),
-            (tail(&history.io_write), DISK_WRITE),
+            (tail(&history.io_read), disk_read()),
+            (tail(&history.io_write), disk_write()),
         ],
         false,
     ));
@@ -286,8 +286,8 @@ pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
             label: a.name.clone(),
             reading: format!("↓ {}  ↑ {}", rate_text(a.rx_rate), rate_text(a.tx_rate)),
             series: vec![
-                (device_tail(history, &key("rx")), NET_RX),
-                (device_tail(history, &key("tx")), NET_TX),
+                (device_tail(history, &key("rx")), net_rx()),
+                (device_tail(history, &key("tx")), net_tx()),
             ],
             percent_scale: false,
         });
@@ -298,8 +298,8 @@ pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
             "Network",
             format!("↓ {}  ↑ {}", rate(&history.net_rx), rate(&history.net_tx)),
             vec![
-                (tail(&history.net_rx), NET_RX),
-                (tail(&history.net_tx), NET_TX),
+                (tail(&history.net_rx), net_rx()),
+                (tail(&history.net_tx), net_tx()),
             ],
             false,
         ));
@@ -335,7 +335,7 @@ pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
             },
             series: vec![(
                 device_tail(history, &crate::device_facts::gpu_key(&g.luid, "load")),
-                GPU,
+                gpu(),
             )],
             percent_scale: true,
         });
@@ -345,7 +345,7 @@ pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
             Page::Gpu,
             "GPU",
             percent(&history.gpu),
-            vec![(tail(&history.gpu), GPU)],
+            vec![(tail(&history.gpu), gpu())],
             true,
         ));
     }
@@ -359,7 +359,7 @@ pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
             reading: battery_reading(&b),
             series: vec![(
                 device_tail(history, crate::device_facts::BATTERY_CHARGE),
-                crate::theme::GOOD,
+                crate::theme::good(),
             )],
             percent_scale: true,
         });

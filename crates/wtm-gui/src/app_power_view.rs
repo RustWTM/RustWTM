@@ -5,7 +5,7 @@ use eframe::egui::{self, RichText, Ui};
 use wtm_policy::{Config, KeepAwake, WhileRunning, remove_while_running, set_while_running};
 
 use crate::backend::{Data, Mode, Panel, UiCommand};
-use crate::theme::{BAD, WARN};
+use crate::theme::{bad, warn};
 
 /// What the keep-awake choice offers.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -129,7 +129,7 @@ pub fn app_power_tab(ui: &mut Ui, data: &Data, view: &mut AppPowerView) -> Vec<U
             return commands;
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
             if ui.button(crate::i18n::tr("Retry")).clicked() {
                 commands.push(UiCommand::Load(Panel::Config));
             }
@@ -142,7 +142,7 @@ pub fn app_power_tab(ui: &mut Ui, data: &Data, view: &mut AppPowerView) -> Vec<U
         Err(e) => {
             crate::theme::colored(
                 ui,
-                BAD,
+                bad(),
                 crate::i18n::format(
                     "The configuration is invalid ({0}); fix it in Settings.",
                     &[e.to_string()],
@@ -173,7 +173,7 @@ pub fn app_power_tab(ui: &mut Ui, data: &Data, view: &mut AppPowerView) -> Vec<U
     if config.dry_run {
         crate::theme::colored(
             ui,
-            WARN,
+            warn(),
             crate::i18n::tr(
                 "Monitoring only: power plans and keeping awake are only previewed in the event log. Switch to Enforcing in Settings.",
             ),
@@ -252,7 +252,7 @@ fn now(ui: &mut Ui, data: &Data) {
     }
     if let Some(note) = &power.note {
         any = true;
-        crate::theme::colored(ui, WARN, crate::i18n::message(note).as_ref());
+        crate::theme::colored(ui, warn(), crate::i18n::message(note).as_ref());
     }
     if !any {
         ui.weak(crate::i18n::tr("Nothing is switched now."));
@@ -437,7 +437,7 @@ fn editor(
             .flatten()
     });
     if let Some(e) = shown {
-        crate::theme::colored(ui, BAD, e);
+        crate::theme::colored(ui, bad(), e);
     }
 }
 

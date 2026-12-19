@@ -13,7 +13,7 @@ use wtm_ipc::{Command, EventLevel};
 
 use crate::backend::{Backend, Data, Mode, Panel, ServiceOp, UiCommand, describe};
 use crate::processes::{Intent, ManagedMap, ProcessView, context_menu, limit_labels};
-use crate::theme::{BAD, GOOD, WARN};
+use crate::theme::{bad, good, warn};
 use crate::tray::Tray;
 use crate::views;
 
@@ -995,8 +995,8 @@ impl UiState {
 fn level_color(ui: &Ui, level: EventLevel) -> Color32 {
     match level {
         EventLevel::Info => ui.visuals().weak_text_color(),
-        EventLevel::Warn => crate::theme::text_color(ui, WARN),
-        EventLevel::Error => crate::theme::text_color(ui, BAD),
+        EventLevel::Warn => crate::theme::text_color(ui, warn()),
+        EventLevel::Error => crate::theme::text_color(ui, bad()),
     }
 }
 
@@ -1103,6 +1103,7 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let _language = crate::i18n::scope(self.state.language);
         let ctx = ui.ctx().clone();
+        let _hues = crate::theme::hue_scope(&ctx);
         let App {
             backend,
             state,
@@ -1362,7 +1363,7 @@ impl eframe::App for App {
                                 .small_button(
                                     RichText::new(crate::i18n::tr("🚨 Panic"))
                                         .strong()
-                                        .color(crate::theme::text_color(ui, BAD)),
+                                        .color(crate::theme::text_color(ui, bad())),
                                 )
                                 .on_hover_text(crate::i18n::tr(
                                     "End everything on the kill list (Ctrl+Shift+K)",
@@ -1401,7 +1402,7 @@ impl eframe::App for App {
                             {
                                 ui.label(
                                     RichText::new(crate::i18n::tr("▶ Game mode"))
-                                        .color(crate::theme::text_color(ui, crate::theme::GPU))
+                                        .color(crate::theme::text_color(ui, crate::theme::gpu()))
                                         .strong(),
                                 )
                                 .on_hover_text(crate::overview::game_text(game));
@@ -1411,7 +1412,7 @@ impl eframe::App for App {
                             {
                                 ui.label(
                                     RichText::new(crate::i18n::tr("⛨ Rescue core"))
-                                        .color(crate::theme::text_color(ui, crate::theme::CPU))
+                                        .color(crate::theme::text_color(ui, crate::theme::cpu()))
                                         .strong(),
                                 )
                                 .on_hover_text(crate::overview::rescue_text(rescue));
@@ -2170,7 +2171,7 @@ impl eframe::App for App {
                     if ui
                         .button(
                             RichText::new(describe(command))
-                                .color(crate::theme::text_color(ui, BAD)),
+                                .color(crate::theme::text_color(ui, bad())),
                         )
                         .clicked()
                     {
@@ -2221,7 +2222,7 @@ impl eframe::App for App {
                     ui.add_space(0.0);
                     ui.horizontal(|ui| {
                         if ui
-                            .button(RichText::new(title).color(crate::theme::text_color(ui, BAD)))
+                            .button(RichText::new(title).color(crate::theme::text_color(ui, bad())))
                             .clicked()
                         {
                             service_cmds.push(UiCommand::Session { id, op });
@@ -2398,7 +2399,9 @@ impl eframe::App for App {
                     ui.add_space(0.0);
                     ui.horizontal(|ui| {
                         if ui
-                            .button(RichText::new(&title).color(crate::theme::text_color(ui, BAD)))
+                            .button(
+                                RichText::new(&title).color(crate::theme::text_color(ui, bad())),
+                            )
                             .clicked()
                         {
                             service_cmds.push(change.command());
@@ -2439,7 +2442,7 @@ impl eframe::App for App {
                 ui.add_space(0.0);
                 ui.horizontal(|ui| {
                     if ui
-                        .button(RichText::new({ let __wtm_i18n_0 = &(describe(command)); crate::i18n::format("{0} all", std::slice::from_ref(__wtm_i18n_0)) }).color(crate::theme::text_color(ui, BAD)))
+                        .button(RichText::new({ let __wtm_i18n_0 = &(describe(command)); crate::i18n::format("{0} all", std::slice::from_ref(__wtm_i18n_0)) }).color(crate::theme::text_color(ui, bad())))
                         .clicked()
                     {
                         intents.extend(targets.iter().map(|t| Intent::Command(t.clone(), command)));
@@ -2735,7 +2738,7 @@ fn update_bar(ui: &mut Ui, data: &Data, state: &mut UiState, commands: &mut Vec<
                 .frame(crate::theme::surface(ui))
                 .show(ui, |ui| {
                     ui.horizontal(|ui| {
-                        crate::theme::colored(ui, BAD, {
+                        crate::theme::colored(ui, bad(), {
                             crate::i18n::format("The update failed: {0}", std::slice::from_ref(e))
                         });
                         ui.hyperlink_to(
@@ -2764,7 +2767,7 @@ fn update_bar(ui: &mut Ui, data: &Data, state: &mut UiState, commands: &mut Vec<
             ui.label(
                 RichText::new({ let __wtm_i18n_0 = &(release.version_text()); let __wtm_i18n_1 = &(env!("CARGO_PKG_VERSION")); crate::i18n::format("⬆ RustWTM {0} is available (you have {1}).", &[__wtm_i18n_0.to_string(), __wtm_i18n_1.to_string()]) })
                 .strong()
-                .color(crate::theme::text_color(ui, GOOD)),
+                .color(crate::theme::text_color(ui, good())),
             );
             if data.installable && release.msi.is_some() {
                 if ui
@@ -2842,7 +2845,7 @@ fn language_settings(
     if let Some(error) = &state.language_error {
         crate::theme::colored(
             ui,
-            BAD,
+            bad(),
             crate::i18n::format("Cannot save language: {0}", std::slice::from_ref(error)),
         );
     }
@@ -3036,7 +3039,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
         if let Some(error) = &state.startup_error {
             crate::theme::colored(
                 ui,
-                BAD,
+                bad(),
                 crate::i18n::format(
                     "Startup settings could not be saved: {0}",
                     &[crate::i18n::message_with_detail(error)],
@@ -3082,7 +3085,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                     ui.weak(crate::i18n::tr("Requires an administrator-protected installation. Turn this off to restore Windows Task Manager."));
                 }
                 Some(Err(error)) => {
-                    crate::theme::colored(ui, BAD, error);
+                    crate::theme::colored(ui, bad(), error);
                 }
                 None => {
                     ui.weak(crate::i18n::tr("Checking Task Manager integration…"));
@@ -3092,7 +3095,7 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
                 ui.weak(crate::i18n::tr("Saving Task Manager settings…"));
             }
             if let Some(error) = &data.task_manager_error {
-                crate::theme::colored(ui, BAD, crate::i18n::message_with_detail(error));
+                crate::theme::colored(ui, bad(), crate::i18n::message_with_detail(error));
             }
             ui.horizontal_wrapped(|ui| {
                 let failed = matches!(data.task_manager, Some(Err(_)));
@@ -3170,7 +3173,7 @@ fn data_age(ui: &mut Ui, data: &Data, now: Instant) {
     };
     let text = crate::i18n::format("Data measured {0}s ago", &[age.as_secs().to_string()]);
     if stale {
-        crate::theme::colored(ui, WARN, text);
+        crate::theme::colored(ui, warn(), text);
     } else {
         ui.weak(text);
     }
@@ -3182,9 +3185,9 @@ fn stale_banner(ui: &mut Ui, data: &Data, now: Instant) {
         return;
     }
     ui.add_space(0.0);
-    crate::theme::strip(ui, WARN, |ui| {
+    crate::theme::strip(ui, warn(), |ui| {
         ui.horizontal_wrapped(|ui| {
-            let color = crate::theme::text_color(ui, WARN);
+            let color = crate::theme::text_color(ui, warn());
             ui.label(RichText::new("⚠").size(16.0).color(color));
             ui.label(
                 RichText::new(crate::i18n::tr("Monitoring data is out of date"))
@@ -3261,26 +3264,26 @@ fn mode_badge(
             verified: false, ..
         } => (
             crate::i18n::tr("● Console instance"),
-            WARN,
+            warn(),
             crate::i18n::tr(
                 "Connected to a RustWTM engine that is not the installed service (e.g. `wtm-service console`).",
             ),
         ),
         Mode::Service { admin: true, .. } => (
             crate::i18n::tr("● Service"),
-            GOOD,
+            good(),
             crate::i18n::tr("Connected to the RustWTM service with full control."),
         ),
         Mode::Service { admin: false, .. } => (
             crate::i18n::tr("● Service (read-only)"),
-            WARN,
+            warn(),
             crate::i18n::tr(
                 "Connected to the service. Run RustWTM as administrator to send commands through it; until then actions use your own rights.",
             ),
         ),
         Mode::Local => (
             crate::i18n::tr("○ Local"),
-            WARN,
+            warn(),
             match problem {
                 ServiceProblem::NotRunning => crate::i18n::tr(
                     "The RustWTM service is not running. Monitoring and actions use this window's own rights.",
@@ -3307,7 +3310,7 @@ fn mode_badge(
                 ),
                 None => crate::i18n::format("{0} · no data", &[text.to_owned()]),
             },
-            crate::theme::text_color(ui, WARN),
+            crate::theme::text_color(ui, warn()),
         ),
     };
     ui.label(RichText::new(text).color(color))
@@ -3340,7 +3343,7 @@ fn diagnostics(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Int
     if let Some(title) = data.hung.get(&sel.pid) {
         crate::theme::colored(
             ui,
-            BAD,
+            bad(),
             crate::i18n::format("Not responding: \"{0}\"", std::slice::from_ref(title)),
         );
     }
@@ -3484,7 +3487,7 @@ fn diagnostics(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Int
             });
         }
         Some(Some(Err(e))) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
         Some(Some(Ok(list))) => modules_list(ui, list),
         None => {}
@@ -3502,7 +3505,7 @@ fn diagnostics(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Int
             });
         }
         Some(Some(Err(e))) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
         Some(Some(Ok(r))) => end_report(ui, r, data.elevated),
         None => {}
@@ -3515,7 +3518,7 @@ fn diagnostics(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Int
             });
         }
         Some(Some(Err(e))) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
         Some(Some(Ok(r))) => wait_report(ui, r),
         None => {}
@@ -3552,14 +3555,14 @@ fn modules_list(ui: &mut Ui, list: &[(wtm_core::Module, wtm_core::Signature)]) {
                     wtm_core::risk::assess_process_risk(&m.name, &m.path, Some(s));
                 let (color, state) = match s {
                     Signature::Invalid(e) => (
-                        crate::theme::text_color(ui, BAD),
+                        crate::theme::text_color(ui, bad()),
                         crate::i18n::format("invalid signature: {0}", std::slice::from_ref(e)),
                     ),
                     _ if risk_level == wtm_core::risk::RiskLevel::Suspicious => {
-                        (crate::theme::text_color(ui, BAD), risk_reason)
+                        (crate::theme::text_color(ui, bad()), risk_reason)
                     }
                     Signature::Unsigned => (
-                        crate::theme::text_color(ui, WARN),
+                        crate::theme::text_color(ui, warn()),
                         crate::i18n::tr("unsigned").to_owned(),
                     ),
                     Signature::Signed { signer, .. } => (
@@ -3676,7 +3679,7 @@ pub(crate) fn end_reasons(r: &wtm_core::EndReport, elevated: bool) -> Vec<(bool,
 fn end_report(ui: &mut Ui, r: &wtm_core::EndReport, elevated: bool) {
     for (problem, text) in end_reasons(r, elevated) {
         if problem {
-            crate::theme::colored(ui, BAD, text);
+            crate::theme::colored(ui, bad(), text);
         } else {
             ui.label(text);
         }
@@ -3689,7 +3692,7 @@ fn wait_report(ui: &mut Ui, r: &wtm_core::WaitReport) {
     if r.busy {
         crate::theme::colored(
             ui,
-            WARN,
+            warn(),
             crate::i18n::tr(
                 "Earlier analyses are still waiting on programs that do not answer. Try again in a minute.",
             ),
@@ -3699,7 +3702,7 @@ fn wait_report(ui: &mut Ui, r: &wtm_core::WaitReport) {
     if r.deadlocked() {
         crate::theme::colored(
             ui,
-            BAD,
+            bad(),
             crate::i18n::tr("Deadlock: threads wait for each other and will never continue."),
         );
     }
@@ -3725,7 +3728,7 @@ fn wait_report(ui: &mut Ui, r: &wtm_core::WaitReport) {
         let text: Vec<String> = chain.links.iter().map(link_text).collect();
         let mut line = RichText::new(text.join("  →  ")).small().monospace();
         if chain.cycle {
-            line = line.color(crate::theme::text_color(ui, BAD));
+            line = line.color(crate::theme::text_color(ui, bad()));
         }
         ui.label(line);
     }
@@ -3790,7 +3793,7 @@ fn details_panel(
         .iter()
         .find(|p| p.pid == sel.pid && p.create_time == sel.create_time)
     else {
-        crate::theme::colored(ui, WARN, crate::i18n::tr("This process has exited."));
+        crate::theme::colored(ui, warn(), crate::i18n::tr("This process has exited."));
         return;
     };
 
@@ -3817,14 +3820,15 @@ fn details_panel(
         crate::theme::divider(ui);
         ui.weak(uptime(p.start_time()));
         if data.foreground_pid == Some(p.pid) {
-            crate::theme::colored(ui, GOOD, crate::i18n::tr("Foreground app"));
+            crate::theme::colored(ui, good(), crate::i18n::tr("Foreground app"));
         }
     });
     ui.add_space(0.0);
     ui.horizontal_wrapped(|ui| {
         if ui
             .button(
-                RichText::new(crate::i18n::tr("End task")).color(crate::theme::text_color(ui, BAD)),
+                RichText::new(crate::i18n::tr("End task"))
+                    .color(crate::theme::text_color(ui, bad())),
             )
             .clicked()
         {
@@ -3865,13 +3869,13 @@ fn details_panel(
             cols[0].label(
                 RichText::new(crate::i18n::percent(format!("{:.1}", p.cpu_percent)))
                     .size(27.0)
-                    .color(crate::theme::text_color(&cols[0], crate::theme::CPU)),
+                    .color(crate::theme::text_color(&cols[0], crate::theme::cpu())),
             );
             cols[1].label(RichText::new(crate::i18n::tr("Memory")).small().weak());
             cols[1].label(
                 RichText::new(format_bytes(p.private_working_set as f64))
                     .size(22.0)
-                    .color(crate::theme::text_color(&cols[1], crate::theme::MEMORY)),
+                    .color(crate::theme::text_color(&cols[1], crate::theme::memory())),
             );
         });
         if let Some(h) = data.process_history.get(&(p.pid, p.create_time))
@@ -3883,14 +3887,14 @@ fn details_panel(
                 "proc_cpu",
                 PlotUnit::Percent,
                 &h.times,
-                &[("CPU", &h.cpu, crate::theme::CPU)],
+                &[("CPU", &h.cpu, crate::theme::cpu())],
             );
             process_plot(
                 ui,
                 "proc_mem",
                 PlotUnit::Bytes,
                 &h.times,
-                &[(crate::i18n::tr("Memory"), &h.memory, crate::theme::MEMORY)],
+                &[(crate::i18n::tr("Memory"), &h.memory, crate::theme::memory())],
             );
             // As in System Informer: I/O, network and GPU graphs, each once
             // the process has used it in the window, so an idle process
@@ -3908,12 +3912,12 @@ fn details_panel(
                         (
                             crate::i18n::tr("Disk read"),
                             &h.disk_read,
-                            crate::theme::DISK_READ,
+                            crate::theme::disk_read(),
                         ),
                         (
                             crate::i18n::tr("Disk write"),
                             &h.disk_write,
-                            crate::theme::DISK_WRITE,
+                            crate::theme::disk_write(),
                         ),
                     ],
                 );
@@ -3928,12 +3932,12 @@ fn details_panel(
                         (
                             crate::i18n::tr("Network receive"),
                             &h.net_rx,
-                            crate::theme::NET_RX,
+                            crate::theme::net_rx(),
                         ),
                         (
                             crate::i18n::tr("Network send"),
                             &h.net_tx,
-                            crate::theme::NET_TX,
+                            crate::theme::net_tx(),
                         ),
                     ],
                 );
@@ -3944,7 +3948,7 @@ fn details_panel(
                     "proc_gpu",
                     PlotUnit::Percent,
                     &h.times,
-                    &[("GPU", &h.gpu, crate::theme::GPU)],
+                    &[("GPU", &h.gpu, crate::theme::gpu())],
                 );
             }
             ui.weak(crate::i18n::tr("Last two minutes"));
@@ -4389,7 +4393,7 @@ fn core_grid(
             painter.rect_stroke(
                 rect,
                 0.0,
-                egui::Stroke::new(1.0, crate::theme::CPU.gamma_multiply(0.35)),
+                egui::Stroke::new(1.0, crate::theme::cpu().gamma_multiply(0.35)),
                 egui::StrokeKind::Inside,
             );
             let graph = rect
@@ -4402,7 +4406,7 @@ fn core_grid(
                     h,
                     100.0,
                     crate::backend::CORE_HISTORY_LEN,
-                    crate::theme::CPU,
+                    crate::theme::cpu(),
                 );
             }
             // Kernel time, darker, under the total as Task Manager draws it.
@@ -4415,7 +4419,7 @@ fn core_grid(
                     crate::backend::CORE_HISTORY_LEN,
                     {
                         // An opaque, darker shade of the CPU colour in both themes.
-                        let c = crate::theme::CPU;
+                        let c = crate::theme::cpu();
                         let dim = |v: u8| (f32::from(v) * 0.55) as u8;
                         egui::Color32::from_rgb(dim(c.r()), dim(c.g()), dim(c.b()))
                     },
@@ -4651,7 +4655,7 @@ fn perf_cpu(
                 ui,
                 "cpu_plot",
                 &data.history.times,
-                &[("CPU", &data.history.cpu, crate::theme::CPU)],
+                &[("CPU", &data.history.cpu, crate::theme::cpu())],
                 crate::charts::Unit::Percent,
                 &|i| {
                     data.history.top_cpu_at(i).map(|top| {
@@ -4764,7 +4768,7 @@ fn perf_memory(
                 crate::i18n::tr("Memory"),
                 &data.history.times,
                 &data.history.memory,
-                crate::theme::MEMORY,
+                crate::theme::memory(),
                 view,
             );
             ui.add_space(0.0);
@@ -4809,7 +4813,7 @@ fn perf_gpu(
         "GPU",
         &[(
             &crate::i18n::format("{0}%  busiest engine", &[format!("{:.0}", s.gpu_percent)]),
-            crate::theme::GPU,
+            crate::theme::gpu(),
         )],
         |ui| {
             history_plot(
@@ -4818,7 +4822,7 @@ fn perf_gpu(
                 "GPU",
                 &data.history.times,
                 &data.history.gpu,
-                crate::theme::GPU,
+                crate::theme::gpu(),
                 view,
             );
             if let Some(search) = search.as_mut() {
@@ -4884,9 +4888,13 @@ fn perf_network(
         (
             crate::i18n::tr("Receive"),
             s.net_rx_rate,
-            crate::theme::NET_RX,
+            crate::theme::net_rx(),
         ),
-        (crate::i18n::tr("Send"), s.net_tx_rate, crate::theme::NET_TX),
+        (
+            crate::i18n::tr("Send"),
+            s.net_tx_rate,
+            crate::theme::net_tx(),
+        ),
     ]);
     crate::theme::card_with(
         ui,
@@ -4901,12 +4909,12 @@ fn perf_network(
                     (
                         crate::i18n::tr("Receive"),
                         &data.history.net_rx,
-                        crate::theme::NET_RX,
+                        crate::theme::net_rx(),
                     ),
                     (
                         crate::i18n::tr("Send"),
                         &data.history.net_tx,
-                        crate::theme::NET_TX,
+                        crate::theme::net_tx(),
                     ),
                 ],
                 view,
@@ -4920,12 +4928,12 @@ fn perf_disk(ui: &mut Ui, data: &Data, s: &wtm_core::SystemStats, view: &mut cra
         (
             crate::i18n::tr("Read"),
             s.io_read_rate,
-            crate::theme::DISK_READ,
+            crate::theme::disk_read(),
         ),
         (
             crate::i18n::tr("Write"),
             s.io_write_rate,
-            crate::theme::DISK_WRITE,
+            crate::theme::disk_write(),
         ),
     ]);
     crate::theme::card_with(
@@ -4941,12 +4949,12 @@ fn perf_disk(ui: &mut Ui, data: &Data, s: &wtm_core::SystemStats, view: &mut cra
                     (
                         crate::i18n::tr("Read"),
                         &data.history.io_read,
-                        crate::theme::DISK_READ,
+                        crate::theme::disk_read(),
                     ),
                     (
                         crate::i18n::tr("Write"),
                         &data.history.io_write,
-                        crate::theme::DISK_WRITE,
+                        crate::theme::disk_write(),
                     ),
                 ],
                 view,
@@ -5061,10 +5069,10 @@ fn governor_status(ui: &mut Ui, status: &wtm_ipc::Status) {
                 RichText::new(crate::i18n::tr(
                     "Monitoring only (decisions are only logged)",
                 ))
-                .color(crate::theme::text_color(ui, WARN))
+                .color(crate::theme::text_color(ui, warn()))
             } else {
                 RichText::new(crate::i18n::tr("Enforcing"))
-                    .color(crate::theme::text_color(ui, GOOD))
+                    .color(crate::theme::text_color(ui, good()))
             };
             let mut row = |k: &str, v: RichText| {
                 ui.weak(k);

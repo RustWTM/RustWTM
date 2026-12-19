@@ -360,7 +360,7 @@ pub fn show(ui: &mut egui::Ui, series: Option<&Series>, wall: SystemTime) -> boo
             &cpu,
             now,
             KEEP_MINUTES,
-            crate::theme::CPU,
+            crate::theme::cpu(),
             &|v| crate::i18n::percent(format!("{v:.1}")),
         );
         minute_chart(
@@ -369,7 +369,7 @@ pub fn show(ui: &mut egui::Ui, series: Option<&Series>, wall: SystemTime) -> boo
             &memory,
             now,
             KEEP_MINUTES,
-            crate::theme::MEMORY,
+            crate::theme::memory(),
             &|v| crate::i18n::bytes(f64::from(v)),
         );
     });

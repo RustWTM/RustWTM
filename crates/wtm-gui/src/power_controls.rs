@@ -238,7 +238,7 @@ pub fn power_controls(ui: &mut Ui, data: &Data, view: &mut PowerView) -> Vec<UiC
                 Confirmation::Restore=>{ui.label(crate::i18n::tr("Restore the saved values on the original plan without switching plans. If another app changed these settings, RustWTM will refuse to overwrite them."));}
             }
             if !still_possible {
-                ui.colored_label(crate::theme::text_color(ui, crate::theme::WARN), crate::i18n::tr("The settings changed while this was open; it cannot be applied now."));
+                ui.colored_label(crate::theme::text_color(ui, crate::theme::warn()), crate::i18n::tr("The settings changed while this was open; it cannot be applied now."));
             }
             if ui.add_enabled(still_possible, egui::Button::new(label)).clicked() {
                 commands.push(match action {Confirmation::Limit(request)=>UiCommand::SetFrequency(request),Confirmation::Restore=>UiCommand::RestoreFrequency});

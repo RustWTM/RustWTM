@@ -4,7 +4,7 @@ use egui_extras::Column;
 use std::sync::mpsc::{self, Receiver};
 use wtm_core::installed::{AppId, InstalledApp, LaunchPlan, Report, Scope};
 
-use crate::theme::{ACCENT, CPU, GOOD, MEMORY, right};
+use crate::theme::{ACCENT, cpu, good, memory, right};
 
 fn pill(ui: &mut Ui, color: Color32, label: &str) {
     let fg = crate::theme::text_color(ui, color);
@@ -185,7 +185,7 @@ impl View {
             return settings;
         };
         if report.partial {
-            ui.colored_label(crate::theme::text_color(ui, crate::theme::WARN), crate::i18n::tr("Partial inventory: some entries could not be read or a scan limit was reached."));
+            ui.colored_label(crate::theme::text_color(ui, crate::theme::warn()), crate::i18n::tr("Partial inventory: some entries could not be read or a scan limit was reached."));
         }
         let query = self.query.trim().to_lowercase();
         let mut rows: Vec<_> = report
@@ -219,10 +219,10 @@ impl View {
             ui,
             crate::i18n::tr("Desktop apps"),
             &[
-                (&count_txt, CPU),
+                (&count_txt, cpu()),
                 (&total_txt, ACCENT),
-                (&user_txt, GOOD),
-                (&mach_txt, MEMORY),
+                (&user_txt, good()),
+                (&mach_txt, memory()),
             ],
             |ui| {
                 if let Some(app) = self
@@ -239,9 +239,9 @@ impl View {
                         pill(
                             ui,
                             if app.id.scope == Scope::User {
-                                GOOD
+                                good()
                             } else {
-                                CPU
+                                cpu()
                             },
                             scope_label(app.id.scope),
                         );
@@ -377,9 +377,9 @@ impl View {
                                 pill(
                                     ui,
                                     if app.id.scope == Scope::User {
-                                        GOOD
+                                        good()
                                     } else {
-                                        CPU
+                                        cpu()
                                     },
                                     scope_label(app.id.scope),
                                 );

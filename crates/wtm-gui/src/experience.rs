@@ -265,7 +265,7 @@ impl View {
             crate::theme::switch(ui, &mut self.prefs.global_shortcut, title);
         });
         if let Some(e) = &self.error {
-            crate::theme::colored(ui, crate::theme::WARN, e);
+            crate::theme::colored(ui, crate::theme::warn(), e);
         }
         ui.add_space(4.0);
         ui.horizontal_wrapped(|ui| {

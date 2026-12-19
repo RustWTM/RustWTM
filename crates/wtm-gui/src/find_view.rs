@@ -11,7 +11,7 @@ use wtm_core::control::ProcessRef;
 use wtm_core::find::{FindHit, FindProgress, HitKind, SHORTEST_QUERY};
 
 use crate::backend::Data;
-use crate::theme::BAD;
+use crate::theme::bad;
 
 /// A search in progress or finished, kept in [`Data`].
 #[derive(Debug, Default)]
@@ -94,7 +94,7 @@ pub fn window(ctx: &egui::Context, w: &mut FindWindow, data: &Data) -> Option<Fi
             }
         }
         if let Some(note) = w.note {
-            crate::theme::colored(ui, BAD, crate::i18n::tr(note));
+            crate::theme::colored(ui, bad(), crate::i18n::tr(note));
         }
         ui.separator();
         if ui.button(crate::i18n::tr("Close")).clicked() {

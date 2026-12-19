@@ -8,7 +8,7 @@ use wtm_core::control::{HandleInfo, HandleReport, ProcessRef};
 
 use crate::backend::Data;
 use crate::processes::Intent;
-use crate::theme::BAD;
+use crate::theme::bad;
 
 /// A read handle list, sorted and counted for drawing.
 #[derive(Debug, Clone, Default)]
@@ -91,7 +91,7 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
             });
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
         Some(Ok(list)) => list_view(ui, sel, list),
     }
@@ -102,7 +102,7 @@ fn list_view(ui: &mut Ui, sel: &ProcessRef, list: &HandleList) {
     if list.too_many {
         crate::theme::colored(
             ui,
-            BAD,
+            bad(),
             crate::i18n::format(
                 "It holds {0} handles, too many to list.",
                 &[list.total.to_string()],

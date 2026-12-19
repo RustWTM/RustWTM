@@ -436,7 +436,7 @@ impl State {
                             if inspecting {
                                 crate::theme::ACCENT
                             } else {
-                                crate::theme::GOOD
+                                crate::theme::good()
                             },
                         )),
                 ),
@@ -475,7 +475,7 @@ impl State {
                 ui.label(
                     egui::RichText::new(crate::i18n::tr("Paused while Ctrl is held"))
                         .small()
-                        .color(crate::theme::text_color(ui, crate::theme::WARN)),
+                        .color(crate::theme::text_color(ui, crate::theme::warn())),
                 );
             }
             let width_id = ui.make_persistent_id("timeline-actions");
@@ -558,7 +558,7 @@ impl State {
             egui::Label::new(
                 RichText::new(warning)
                     .small()
-                    .color(crate::theme::text_color(ui, crate::theme::WARN)),
+                    .color(crate::theme::text_color(ui, crate::theme::warn())),
             )
             .truncate(),
         );
@@ -577,8 +577,8 @@ impl State {
                 self.markers.push((
                     event.unix_ms,
                     match event.level {
-                        wtm_ipc::EventLevel::Error => crate::theme::BAD,
-                        wtm_ipc::EventLevel::Warn => crate::theme::WARN,
+                        wtm_ipc::EventLevel::Error => crate::theme::bad(),
+                        wtm_ipc::EventLevel::Warn => crate::theme::warn(),
                         _ => crate::theme::ACCENT,
                     },
                 ));
@@ -677,7 +677,7 @@ impl State {
         };
         let start = window.start as f64 / 1000.0;
         let end = (window.end as f64 / 1000.0).max(start + 0.001);
-        let tint = series.first().map_or(crate::theme::CPU, |s| s.2);
+        let tint = series.first().map_or(crate::theme::cpu(), |s| s.2);
         // Rates get a calm 1-2-5 scale from the busiest sample in view.
         let peak = || {
             series
@@ -1009,7 +1009,7 @@ mod tests {
                     ui,
                     "net",
                     times,
-                    &[("Receive", values, crate::theme::NET_RX)],
+                    &[("Receive", values, crate::theme::net_rx())],
                     Unit::Rate,
                 );
             },

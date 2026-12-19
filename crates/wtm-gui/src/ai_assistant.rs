@@ -13,7 +13,7 @@ use wtm_ai::{AiConfig, KeySource, ProviderKind, Topic};
 use wtm_core::control::ProcessRef;
 
 use crate::background::Task;
-use crate::theme::{BAD, GOOD, WARN, icon};
+use crate::theme::{bad, good, icon, warn};
 
 /// The saved settings; defaults in tests, which never read the user's file.
 fn load_config() -> Result<AiConfig, String> {
@@ -183,7 +183,7 @@ pub fn settings(ui: &mut Ui, view: &mut AiSettingsView) {
             "Ask an AI model what a process is, whether it is safe, and how to make this PC faster. You bring the API key; requests go straight from this window to the provider you choose.",
         ));
         if let Some(e) = &view.load_error {
-            ui.colored_label(crate::theme::text_color(ui, BAD), e);
+            ui.colored_label(crate::theme::text_color(ui, bad()), e);
             return;
         }
         let Some(form) = view.form.as_mut() else {
@@ -323,7 +323,7 @@ pub fn settings(ui: &mut Ui, view: &mut AiSettingsView) {
             ui.label(RichText::new(text).small().weak());
         }
         if let Some(problem) = form.problem() {
-            ui.colored_label(crate::theme::text_color(ui, WARN), problem);
+            ui.colored_label(crate::theme::text_color(ui, warn()), problem);
         }
 
         ui.add_space(4.0);
@@ -371,10 +371,10 @@ pub fn settings(ui: &mut Ui, view: &mut AiSettingsView) {
         }
         match &view.status {
             Some(Ok(text)) => {
-                ui.colored_label(crate::theme::text_color(ui, GOOD), text);
+                ui.colored_label(crate::theme::text_color(ui, good()), text);
             }
             Some(Err(text)) => {
-                ui.colored_label(crate::theme::text_color(ui, BAD), text);
+                ui.colored_label(crate::theme::text_color(ui, bad()), text);
             }
             None => {}
         }
@@ -609,7 +609,7 @@ pub fn chat_window(ctx: &egui::Context, chat: &mut AiChat) -> bool {
             ui.set_width(ui.ctx().content_rect().width().clamp(320.0, 760.0) - 40.0);
             ui.heading(title);
             if let Err(why) = &ready {
-                ui.colored_label(crate::theme::text_color(ui, WARN), why);
+                ui.colored_label(crate::theme::text_color(ui, warn()), why);
                 ui.horizontal(|ui| {
                     if ui.button(crate::i18n::tr("Open AI settings")).clicked() {
                         open_settings = true;
@@ -680,7 +680,7 @@ pub fn chat_window(ctx: &egui::Context, chat: &mut AiChat) -> bool {
                         .show(ui, |ui| render_answer(ui, &answer.text));
                     if answer.truncated {
                         ui.colored_label(
-                            crate::theme::text_color(ui, WARN),
+                            crate::theme::text_color(ui, warn()),
                             crate::i18n::tr("The answer was cut short at the token limit."),
                         );
                     }
@@ -710,7 +710,7 @@ pub fn chat_window(ctx: &egui::Context, chat: &mut AiChat) -> bool {
                     }
                 }
                 Some(Err(e)) => {
-                    ui.colored_label(crate::theme::text_color(ui, BAD), e);
+                    ui.colored_label(crate::theme::text_color(ui, bad()), e);
                 }
                 None if !busy => {
                     ui.weak(crate::i18n::tr("No answer yet."));

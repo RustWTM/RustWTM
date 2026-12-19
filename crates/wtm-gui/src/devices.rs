@@ -6,11 +6,11 @@ use wtm_core::devices::{Device, Report};
 type Samples = VecDeque<(u64, Option<f64>)>;
 fn device_color(kind: &str) -> egui::Color32 {
     match kind {
-        "GPU" => crate::theme::GPU,
-        "Network" => crate::theme::NET_RX,
-        "Memory" => crate::theme::MEMORY,
-        "Disk" => crate::theme::DISK_READ,
-        _ => crate::theme::CPU,
+        "GPU" => crate::theme::gpu(),
+        "Network" => crate::theme::net_rx(),
+        "Memory" => crate::theme::memory(),
+        "Disk" => crate::theme::disk_read(),
+        _ => crate::theme::cpu(),
     }
 }
 /// The unit as shown: Windows' NVMe log reports degrees as "C".
@@ -274,7 +274,7 @@ impl View {
         let report = match report {
             Ok(r) => r,
             Err(e) => {
-                crate::theme::colored(ui, crate::theme::WARN, e);
+                crate::theme::colored(ui, crate::theme::warn(), e);
                 return;
             }
         };
@@ -663,7 +663,7 @@ impl View {
             if self.disk_details {
                 ui.heading(&d.name);
                 if !d.warning.is_empty() {
-                    crate::theme::colored(ui, crate::theme::WARN, &d.warning);
+                    crate::theme::colored(ui, crate::theme::warn(), &d.warning);
                 }
                 crate::disk_details::show(ui, d);
                 return;
@@ -672,7 +672,7 @@ impl View {
         crate::theme::card(ui, &d.name, |ui| {
             ui.weak(crate::i18n::tr("Windows device telemetry"));
             if !d.warning.is_empty() {
-                crate::theme::colored(ui, crate::theme::WARN, &d.warning);
+                crate::theme::colored(ui, crate::theme::warn(), &d.warning);
             }
             let summary: Vec<_> = d
                 .metrics
@@ -794,7 +794,7 @@ impl View {
                         egui::ProgressBar::new(ratio as f32)
                             .corner_radius(0.0)
                             .desired_height(12.0)
-                            .fill(crate::theme::text_color(ui, crate::theme::MEMORY))
+                            .fill(crate::theme::text_color(ui, crate::theme::memory()))
                             .desired_width(ui.available_width())
                             .text(format!(
                                 "{} / {} ({})",

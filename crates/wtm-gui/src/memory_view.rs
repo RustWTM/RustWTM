@@ -29,13 +29,13 @@ fn parts(c: &Composition, ui: &Ui) -> Option<[Part; 4]> {
         Part {
             label: crate::i18n::tr("In use"),
             bytes: in_use,
-            color: crate::theme::MEMORY,
+            color: crate::theme::memory(),
             hint: crate::i18n::tr("Used by programs, drivers and Windows."),
         },
         Part {
             label: crate::i18n::tr("Modified"),
             bytes: modified,
-            color: crate::theme::MEMORY.gamma_multiply(0.65),
+            color: crate::theme::memory().gamma_multiply(0.65),
             hint: crate::i18n::tr(
                 "Changed data that must be written to disk before the memory can be reused.",
             ),
@@ -43,7 +43,7 @@ fn parts(c: &Composition, ui: &Ui) -> Option<[Part; 4]> {
         Part {
             label: crate::i18n::tr("Standby"),
             bytes: standby,
-            color: crate::theme::MEMORY.gamma_multiply(0.35),
+            color: crate::theme::memory().gamma_multiply(0.35),
             hint: crate::i18n::tr(
                 "Cached data that is not in active use and is given to programs as soon as they need it.",
             ),

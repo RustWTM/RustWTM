@@ -86,10 +86,10 @@ impl SensorsView {
 fn colour(kind: SensorKind) -> egui::Color32 {
     match kind {
         SensorKind::Temperature => crate::theme::ACCENT,
-        SensorKind::Fan | SensorKind::Control => crate::theme::CPU,
-        SensorKind::Power | SensorKind::Voltage => crate::theme::GOOD,
-        SensorKind::Clock => crate::theme::MEMORY,
-        SensorKind::Load => crate::theme::NET_RX,
+        SensorKind::Fan | SensorKind::Control => crate::theme::cpu(),
+        SensorKind::Power | SensorKind::Voltage => crate::theme::good(),
+        SensorKind::Clock => crate::theme::memory(),
+        SensorKind::Load => crate::theme::net_rx(),
     }
 }
 
@@ -130,9 +130,9 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                 crate::theme::text_color(
                     ui,
                     if fresh {
-                        crate::theme::GOOD
+                        crate::theme::good()
                     } else {
-                        crate::theme::BAD
+                        crate::theme::bad()
                     },
                 ),
                 {
@@ -160,7 +160,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
     }
     if !fresh && !report.sensors.is_empty() {
         ui.colored_label(
-            crate::theme::text_color(ui, crate::theme::WARN),
+            crate::theme::text_color(ui, crate::theme::warn()),
             crate::i18n::tr("Readings are stale. Software fan control cannot be applied."),
         );
     }
@@ -449,7 +449,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                                         }),
                                     ),
                                 )
-                                .color(crate::theme::CPU),
+                                .color(crate::theme::cpu()),
                             );
                         });
                         ui.horizontal_wrapped(|ui| {
@@ -493,7 +493,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
                 }
                 let valid = profile.validate(channel);
                 if let Err(e) = &valid {
-                    ui.colored_label(crate::theme::text_color(ui, crate::theme::WARN), e);
+                    ui.colored_label(crate::theme::text_color(ui, crate::theme::warn()), e);
                 }
                 let automatic = profile.mode == CoolingMode::Automatic;
                 let temperature_ready = profile.duty(report, unix_ms()).is_some();
@@ -558,7 +558,7 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
             ui.label(crate::i18n::format("Channel: {0}. This changes a physical fan's requested speed. Fan duty and measured RPM are different values.", &[name.to_string()]));
             ui.label(crate::i18n::tr("The selected temperature drives thermal protection. Missing/stale temperature requests hardware automatic mode. The provider attempts defaults when its control lease expires."));
             if !still_possible {
-                ui.colored_label(crate::theme::text_color(ui, crate::theme::WARN), crate::i18n::tr("The settings changed while this was open; it cannot be applied now."));
+                ui.colored_label(crate::theme::text_color(ui, crate::theme::warn()), crate::i18n::tr("The settings changed while this was open; it cannot be applied now."));
             }
             if ui.add_enabled(still_possible, egui::Button::new(crate::i18n::tr("Apply fan control"))).clicked() {commands.push(UiCommand::SetCooling{channel:channel.clone(),profile:profile.clone()});view.confirm=None;}
             if ui.button(crate::i18n::tr("Cancel")).clicked() {view.confirm=None;}

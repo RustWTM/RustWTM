@@ -70,7 +70,7 @@ impl View {
         if let Some(result) = &self.result {
             match result {
                 Err(e) => {
-                    crate::theme::colored(ui, crate::theme::WARN, e);
+                    crate::theme::colored(ui, crate::theme::warn(), e);
                 }
                 Ok(report) => {
                     crate::theme::card(ui, crate::i18n::tr("File owners"), |ui| {
@@ -86,7 +86,7 @@ impl View {
                             &[report.files_checked.to_string()],
                         ));
                         for warning in &report.warnings {
-                            crate::theme::colored(ui, crate::theme::WARN, warning);
+                            crate::theme::colored(ui, crate::theme::warn(), warning);
                         }
                         if report.lockers.is_empty() {
                             ui.label(crate::i18n::tr("No owners were reported. Protected processes, directories and mappings may not be reported by Windows."));

@@ -85,7 +85,7 @@ impl View {
         if let Some(result) = &self.frames {
             match result {
                 Err(e) => {
-                    crate::theme::colored(ui, crate::theme::WARN, e);
+                    crate::theme::colored(ui, crate::theme::warn(), e);
                 }
                 Ok(replay) if replay.frames.is_empty() => {
                     ui.weak(crate::i18n::tr("No recorded moments in this range."));
@@ -116,11 +116,11 @@ impl View {
                     });
                     let metric = self.metric;
                     let color = match metric {
-                        1 => crate::theme::MEMORY,
-                        2 => crate::theme::GPU,
-                        3 => crate::theme::DISK_READ,
-                        4 => crate::theme::NET_RX,
-                        _ => crate::theme::CPU,
+                        1 => crate::theme::memory(),
+                        2 => crate::theme::gpu(),
+                        3 => crate::theme::disk_read(),
+                        4 => crate::theme::net_rx(),
+                        _ => crate::theme::cpu(),
                     };
                     let percent = metric == 0 || metric == 2;
                     let mut segments = Vec::new();
@@ -224,7 +224,7 @@ impl View {
                             if f.partial {
                                 crate::theme::colored(
                                     ui,
-                                    crate::theme::WARN,
+                                    crate::theme::warn(),
                                     crate::i18n::tr("Contributor sampling was limited."),
                                 );
                             }

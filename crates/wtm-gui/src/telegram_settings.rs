@@ -4,7 +4,7 @@ use eframe::egui::{self, Ui};
 use wtm_policy::{TelegramConfig, parse_chats, token_looks_valid};
 
 use crate::backend::{Data, Mode, NO_TELEGRAM, Panel, ServiceProblem, UiCommand, service_problem};
-use crate::theme::{BAD, GOOD, WARN, icon};
+use crate::theme::{bad, good, icon, warn};
 
 /// The width of the token and chat ID fields.
 const FIELD_WIDTH: f32 = 300.0;
@@ -55,7 +55,7 @@ pub fn telegram(ui: &mut Ui, data: &Data, view: &mut TelegramView) -> Vec<UiComm
             Mode::Service { admin: false, .. } => {
                 ui.horizontal(|ui| {
                     ui.colored_label(
-                        crate::theme::text_color(ui, WARN),
+                        crate::theme::text_color(ui, warn()),
                         crate::i18n::tr("Setting up the bot needs administrator rights."),
                     );
                     if ui
@@ -77,7 +77,7 @@ pub fn telegram(ui: &mut Ui, data: &Data, view: &mut TelegramView) -> Vec<UiComm
                     .to_owned(),
                     problem => problem.describe(NO_TELEGRAM, error),
                 };
-                ui.colored_label(crate::theme::text_color(ui, WARN), warning);
+                ui.colored_label(crate::theme::text_color(ui, warn()), warning);
                 return;
             }
         }
@@ -91,7 +91,7 @@ pub fn telegram(ui: &mut Ui, data: &Data, view: &mut TelegramView) -> Vec<UiComm
                 return;
             }
             Some(Err(e)) => {
-                ui.colored_label(crate::theme::text_color(ui, BAD), e);
+                ui.colored_label(crate::theme::text_color(ui, bad()), e);
                 if ui.button(crate::i18n::tr("Retry")).clicked() {
                     commands.push(UiCommand::Load(Panel::Telegram));
                 }
@@ -206,7 +206,7 @@ pub fn telegram(ui: &mut Ui, data: &Data, view: &mut TelegramView) -> Vec<UiComm
         if !form.token.trim().is_empty() && !token_looks_valid(form.token.trim()) {
             crate::theme::colored(
                 ui,
-                WARN,
+                warn(),
                 crate::i18n::tr("This does not look like a bot token (123456789:ABC…)."),
             );
         }
@@ -249,25 +249,25 @@ pub fn telegram(ui: &mut Ui, data: &Data, view: &mut TelegramView) -> Vec<UiComm
             }
             match (&edited, &view.original) {
                 (Some(Err(e)), _) => {
-                    ui.colored_label(crate::theme::text_color(ui, BAD), format!("✖ {e}"));
+                    ui.colored_label(crate::theme::text_color(ui, bad()), format!("✖ {e}"));
                 }
                 (_, _) if dirty => {
                     ui.colored_label(
-                        crate::theme::text_color(ui, WARN),
+                        crate::theme::text_color(ui, warn()),
                         crate::i18n::tr("● unsaved changes"),
                     );
                 }
                 (_, Some(c)) if c.enabled && c.chats.is_empty() => {
                     crate::theme::colored(
                         ui,
-                        WARN,
+                        warn(),
                         crate::i18n::tr(
                             "On, but no chat is allowed yet: message the bot to get your ID.",
                         ),
                     );
                 }
                 (_, Some(c)) if c.enabled => {
-                    ui.colored_label(crate::theme::text_color(ui, GOOD), {
+                    ui.colored_label(crate::theme::text_color(ui, good()), {
                         let __wtm_i18n_0 = &(c.chats.len());
                         crate::i18n::format("✔ On for {0} chat(s)", &[format!("{}", __wtm_i18n_0)])
                     });

@@ -10,17 +10,54 @@ use eframe::egui::{
 
 /// The logo's orange.
 pub const ACCENT: Color32 = Color32::from_rgb(222, 120, 60);
-pub const CPU: Color32 = Color32::from_rgb(56, 139, 230);
-pub const MEMORY: Color32 = Color32::from_rgb(160, 108, 213);
-pub const GPU: Color32 = Color32::from_rgb(63, 185, 80);
-pub const NET_RX: Color32 = Color32::from_rgb(20, 170, 170);
-pub const NET_TX: Color32 = Color32::from_rgb(230, 150, 40);
-pub const DISK_READ: Color32 = Color32::from_rgb(90, 160, 60);
-pub const DISK_WRITE: Color32 = Color32::from_rgb(220, 90, 90);
 
-pub const GOOD: Color32 = Color32::from_rgb(80, 180, 100);
-pub const WARN: Color32 = Color32::from_rgb(230, 140, 40);
-pub const BAD: Color32 = Color32::from_rgb(220, 70, 70);
+thread_local! {
+    static FRAPPE_HUES: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Keeps [`cpu`], [`good`] and the other resource and state colours on the
+/// hues of `ctx`'s theme until it is dropped: Catppuccin Frappé's own, or
+/// the ones of the other themes. The window takes one for each frame.
+pub struct HueScope(bool, std::marker::PhantomData<std::rc::Rc<()>>);
+
+pub fn hue_scope(ctx: &egui::Context) -> HueScope {
+    HueScope(
+        FRAPPE_HUES.with(|c| c.replace(is_frappe(ctx))),
+        std::marker::PhantomData,
+    )
+}
+
+impl Drop for HueScope {
+    fn drop(&mut self) {
+        FRAPPE_HUES.with(|c| c.set(self.0));
+    }
+}
+
+macro_rules! hues {
+    ($($(#[$doc:meta])* $name:ident: $other:expr, $frappe:expr;)*) => {$(
+        $(#[$doc])*
+        pub fn $name() -> Color32 {
+            if FRAPPE_HUES.with(std::cell::Cell::get) {
+                $frappe
+            } else {
+                $other
+            }
+        }
+    )*};
+}
+
+hues! {
+    cpu: Color32::from_rgb(56, 139, 230), frappe::BLUE;
+    memory: Color32::from_rgb(160, 108, 213), frappe::MAUVE;
+    gpu: Color32::from_rgb(63, 185, 80), frappe::GREEN;
+    net_rx: Color32::from_rgb(20, 170, 170), frappe::TEAL;
+    net_tx: Color32::from_rgb(230, 150, 40), frappe::PEACH;
+    disk_read: Color32::from_rgb(90, 160, 60), frappe::SAPPHIRE;
+    disk_write: Color32::from_rgb(220, 90, 90), frappe::MAROON;
+    good: Color32::from_rgb(80, 180, 100), frappe::GREEN;
+    warn: Color32::from_rgb(230, 140, 40), frappe::YELLOW;
+    bad: Color32::from_rgb(220, 70, 70), frappe::RED;
+}
 
 /// Theme choice shown in Settings. OLED uses egui's dark mode with true-black
 /// surfaces so those pixels stay switched off on an OLED display. Catppuccin
@@ -86,6 +123,15 @@ pub fn is_frappe(ctx: &egui::Context) -> bool {
 mod frappe {
     use eframe::egui::Color32;
 
+    pub const RED: Color32 = Color32::from_rgb(0xE7, 0x82, 0x84);
+    pub const MAROON: Color32 = Color32::from_rgb(0xEA, 0x99, 0x9C);
+    pub const PEACH: Color32 = Color32::from_rgb(0xEF, 0x9F, 0x76);
+    pub const YELLOW: Color32 = Color32::from_rgb(0xE5, 0xC8, 0x90);
+    pub const GREEN: Color32 = Color32::from_rgb(0xA6, 0xD1, 0x89);
+    pub const TEAL: Color32 = Color32::from_rgb(0x81, 0xC8, 0xBE);
+    pub const SAPPHIRE: Color32 = Color32::from_rgb(0x85, 0xC1, 0xDC);
+    pub const BLUE: Color32 = Color32::from_rgb(0x8C, 0xAA, 0xEE);
+    pub const MAUVE: Color32 = Color32::from_rgb(0xCA, 0x9E, 0xE6);
     pub const TEXT: Color32 = Color32::from_rgb(0xC6, 0xD0, 0xF5);
     pub const SUBTEXT1: Color32 = Color32::from_rgb(0xB5, 0xBF, 0xE2);
     pub const OVERLAY0: Color32 = Color32::from_rgb(0x73, 0x79, 0x94);
@@ -400,11 +446,11 @@ pub fn text_color(ui: &Ui, color: Color32) -> Color32 {
 /// Green, orange from 60%, red from 90%.
 pub fn load_color(percent: f32) -> Color32 {
     if percent >= 90.0 {
-        BAD
+        bad()
     } else if percent >= 60.0 {
-        WARN
+        warn()
     } else {
-        GOOD
+        good()
     }
 }
 
@@ -2359,24 +2405,72 @@ mod tests {
                 assert_eq!(card_fill(ui), frappe::BASE);
                 assert_eq!(tile_fill(ui), frappe::MANTLE);
                 assert_eq!(chip_fill(ui), frappe::SURFACE1);
+                let dark_cpu = cpu();
+                let _hues = hue_scope(ui.ctx());
+                assert_eq!(cpu(), frappe::BLUE);
+                assert_eq!(bad(), frappe::RED);
+                assert_ne!(cpu(), dark_cpu);
                 // Small text in a resource or state colour stays readable on
-                // cards and striped rows.
+                // cards, striped rows and its own pill.
                 for color in [
-                    ACCENT, CPU, MEMORY, GPU, NET_RX, NET_TX, DISK_READ, DISK_WRITE, GOOD, WARN,
-                    BAD,
+                    ACCENT,
+                    cpu(),
+                    memory(),
+                    gpu(),
+                    net_rx(),
+                    net_tx(),
+                    disk_read(),
+                    disk_write(),
+                    good(),
+                    warn(),
+                    bad(),
                 ] {
                     let text = text_color(ui, color);
-                    for surface in [card_fill(ui), ui.visuals().faint_bg_color] {
+                    let pill = card_fill(ui).blend(color.gamma_multiply(0.16));
+                    for surface in [card_fill(ui), ui.visuals().faint_bg_color, pill] {
                         assert!(
                             contrast_ratio(text, surface) >= 4.5,
                             "{color:?} as text on {surface:?}"
                         );
                     }
                 }
+                // Each series of a chart, and each holder on the core tiles,
+                // keeps a hue of its own.
+                let series = [
+                    cpu(),
+                    memory(),
+                    gpu(),
+                    net_rx(),
+                    net_tx(),
+                    disk_read(),
+                    disk_write(),
+                ];
+                for (i, a) in series.iter().enumerate() {
+                    for b in &series[i + 1..] {
+                        assert_ne!(a, b);
+                    }
+                }
                 checked.set(true);
             });
         h.run();
         assert!(checked.get());
+    }
+
+    #[test]
+    fn other_themes_keep_their_hues_and_a_scope_restores_them() {
+        let ctx = egui::Context::default();
+        let dark = [cpu(), memory(), gpu(), good(), warn(), bad()];
+        AppTheme::Dark.apply(&ctx);
+        {
+            let _hues = hue_scope(&ctx);
+            assert_eq!([cpu(), memory(), gpu(), good(), warn(), bad()], dark);
+        }
+        AppTheme::Frappe.apply(&ctx);
+        {
+            let _hues = hue_scope(&ctx);
+            assert_eq!(memory(), frappe::MAUVE);
+        }
+        assert_eq!([cpu(), memory(), gpu(), good(), warn(), bad()], dark);
     }
 
     #[test]
@@ -2493,8 +2587,8 @@ mod tests {
                 .with_theme(theme)
                 .build_ui_state(
                     move |ui, rect: &mut Rect| {
-                        *rect =
-                            ring_gauge(ui, diameter, percent, CPU, &format!("{percent:.0}%")).rect;
+                        *rect = ring_gauge(ui, diameter, percent, cpu(), &format!("{percent:.0}%"))
+                            .rect;
                     },
                     Rect::NOTHING,
                 );
@@ -2546,13 +2640,13 @@ mod tests {
                                 ui.set_height(diameter + 12.0);
                                 ui.label(format!("{diameter:.0} pt"));
                                 for (percent, accent) in [
-                                    (0.0, CPU),
-                                    (1.0, CPU),
-                                    (42.0, CPU),
-                                    (50.0, MEMORY),
-                                    (70.0, WARN),
-                                    (99.0, BAD),
-                                    (100.0, GPU),
+                                    (0.0, cpu()),
+                                    (1.0, cpu()),
+                                    (42.0, cpu()),
+                                    (50.0, memory()),
+                                    (70.0, warn()),
+                                    (99.0, bad()),
+                                    (100.0, gpu()),
                                 ] {
                                     ring_gauge(
                                         ui,
@@ -2577,9 +2671,9 @@ mod tests {
 
     #[test]
     fn load_colours() {
-        assert_eq!(load_color(95.0), BAD);
-        assert_eq!(load_color(70.0), WARN);
-        assert_eq!(load_color(10.0), GOOD);
+        assert_eq!(load_color(95.0), bad());
+        assert_eq!(load_color(70.0), warn());
+        assert_eq!(load_color(10.0), good());
     }
 
     #[test]
@@ -2605,7 +2699,16 @@ mod tests {
                 .with_context_setup(apply)
                 .build_ui(|ui| {
                     for color in [
-                        CPU, MEMORY, GPU, NET_RX, NET_TX, DISK_READ, DISK_WRITE, GOOD, WARN, BAD,
+                        cpu(),
+                        memory(),
+                        gpu(),
+                        net_rx(),
+                        net_tx(),
+                        disk_read(),
+                        disk_write(),
+                        good(),
+                        warn(),
+                        bad(),
                     ] {
                         assert!(contrast(text_color(ui, color), ui.visuals().panel_fill) >= 4.5);
                         let card = if ui.visuals().dark_mode {
@@ -2802,7 +2905,7 @@ mod tests {
                         ui.label("inside");
                         let (rect, _) =
                             ui.allocate_exact_size(egui::vec2(100.0, 30.0), egui::Sense::hover());
-                        sparkline(ui.painter(), rect, &values, 100.0, 60, CPU);
+                        sparkline(ui.painter(), rect, &values, 100.0, 60, cpu());
                         // Too little data or no scale: nothing drawn.
                         sparkline(
                             ui.painter(),
@@ -2810,11 +2913,11 @@ mod tests {
                             &values.iter().take(1).copied().collect(),
                             100.0,
                             60,
-                            CPU,
+                            cpu(),
                         );
-                        sparkline(ui.painter(), rect, &values, 0.0, 60, CPU);
+                        sparkline(ui.painter(), rect, &values, 0.0, 60, cpu());
                         ring_gauge(ui, 100.0, 42.0, load_color(42.0), "42%");
-                        ring_gauge(ui, 100.0, 0.0, GOOD, "0%");
+                        ring_gauge(ui, 100.0, 0.0, good(), "0%");
                     });
                 });
             h.run();

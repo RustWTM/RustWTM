@@ -11,7 +11,7 @@ use wtm_policy::{KillEntry, remove_kill_entry, set_kill_entry};
 use crate::backend::{Data, Mode, Panel, UiCommand};
 use crate::processes::Intent;
 
-use crate::theme::{BAD, WARN, right};
+use crate::theme::{bad, right, warn};
 
 /// `KillEntry::label` in the window's language. The English label stays
 /// the key that running processes are matched by.
@@ -84,7 +84,7 @@ pub fn panic_dialog(ctx: &egui::Context, data: &Data, open: &mut bool, intents: 
         .frame(crate::theme::dialog_frame(ctx))
         .show(ctx, |ui| {
         ui.set_width(620.0);
-        ui.label(RichText::new(crate::i18n::tr("🚨 Panic: end the kill list")).size(22.0).color(crate::theme::text_color(ui, BAD)));
+        ui.label(RichText::new(crate::i18n::tr("🚨 Panic: end the kill list")).size(22.0).color(crate::theme::text_color(ui, bad())));
         if targets.is_empty() {
             ui.label(crate::i18n::tr("Nothing on the kill list is running right now."));
             if data.kill_list.is_empty() {
@@ -133,7 +133,7 @@ pub fn panic_dialog(ctx: &egui::Context, data: &Data, open: &mut bool, intents: 
                 .button(
                     RichText::new({ let __wtm_i18n_0 = &(targets.len()); crate::i18n::format("End {0} processes now", &[format!("{}", __wtm_i18n_0)]) })
                         .strong()
-                        .color(crate::theme::text_color(ui, BAD)),
+                        .color(crate::theme::text_color(ui, bad())),
                 )
                 .clicked()
             {
@@ -286,7 +286,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
     // white in the light theme.
     let mut panic_text = RichText::new(panic_label).strong();
     if !running.is_empty() {
-        panic_text = panic_text.color(crate::theme::text_color(ui, BAD));
+        panic_text = panic_text.color(crate::theme::text_color(ui, bad()));
     }
     if ui
         .add_enabled(!running.is_empty(), egui::Button::new(panic_text))
@@ -305,7 +305,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
             return commands;
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
             if ui.button(crate::i18n::tr("Retry")).clicked() {
                 commands.push(UiCommand::Load(Panel::Config));
             }
@@ -318,7 +318,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
     if let Err(e) = wtm_policy::Config::from_toml(text) {
         crate::theme::colored(
             ui,
-            BAD,
+            bad(),
             crate::i18n::format(
                 "The configuration is invalid ({0}); fix it in Settings.",
                 &[format!("{e}")],
@@ -337,7 +337,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
     if data.status.as_ref().is_some_and(|s| s.dry_run) {
         crate::theme::colored(
             ui,
-            WARN,
+            warn(),
             crate::i18n::tr(
                 "Monitoring only: automatic ends are only logged. The panic button always works.",
             ),
@@ -603,7 +603,7 @@ pub fn kill_tab(ui: &mut Ui, data: &Data, view: &mut KillView, panic: &mut bool)
             }
         });
         if let Some(e) = &view.error {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
     });
     commands

@@ -17,7 +17,7 @@ use wtm_core::{DriveKind, Volume};
 use crate::i18n::bytes as format_bytes;
 
 use crate::backend::Data;
-use crate::theme::{ACCENT, BAD, GOOD, WARN, card};
+use crate::theme::{ACCENT, bad, card, good, warn};
 
 /// How often the drive list is read again.
 const VOLUMES_EVERY: Duration = Duration::from_secs(10);
@@ -267,11 +267,11 @@ pub fn disks_tab(ui: &mut Ui, data: &Data, view: &mut DisksView) -> Option<Proce
 
 fn used_color(percent: f32) -> Color32 {
     if percent >= 90.0 {
-        BAD
+        bad()
     } else if percent >= 75.0 {
-        WARN
+        warn()
     } else {
-        GOOD
+        good()
     }
 }
 
@@ -646,14 +646,14 @@ fn analysis(ui: &mut Ui, view: &mut DisksView) {
         }
     });
     if let Some(e) = &view.error {
-        crate::theme::colored(ui, BAD, e);
+        crate::theme::colored(ui, bad(), e);
     }
     if let (Some(next), Some(scan)) = (&view.queued, &view.scan) {
         // A blocked read cannot be interrupted; until it returns, what
         // shows below is still the earlier folder.
         crate::theme::colored(
             ui,
-            crate::theme::WARN,
+            crate::theme::warn(),
             crate::i18n::format(
                 "{1} is analyzed as soon as the analysis of {0} has stopped.",
                 &[scan.path.display().to_string(), next.display().to_string()],
@@ -735,7 +735,7 @@ fn summary(ui: &mut Ui, r: &ScanResult) {
     if r.cancelled {
         crate::theme::colored(
             ui,
-            WARN,
+            warn(),
             crate::i18n::tr("Stopped early: the numbers cover only what was scanned."),
         );
     }
@@ -955,7 +955,7 @@ fn folders(
                                 }
                                 let mut name = RichText::new(&node.name);
                                 if node.denied {
-                                    name = name.color(crate::theme::text_color(ui, WARN));
+                                    name = name.color(crate::theme::text_color(ui, warn()));
                                 }
                                 let label = ui.add(
                                     egui::Label::new(name)
@@ -1749,9 +1749,9 @@ mod tests {
 
     #[test]
     fn colors_and_labels() {
-        assert_eq!(used_color(95.0), BAD);
-        assert_eq!(used_color(80.0), WARN);
-        assert_eq!(used_color(10.0), GOOD);
+        assert_eq!(used_color(95.0), bad());
+        assert_eq!(used_color(80.0), warn());
+        assert_eq!(used_color(10.0), good());
         assert_eq!(kind_label(DriveKind::Fixed), "Local disk");
     }
 }

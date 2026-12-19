@@ -240,7 +240,7 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
         }
     });
     if let Some(e) = &panel.error {
-        crate::theme::colored(ui, crate::theme::BAD, e);
+        crate::theme::colored(ui, crate::theme::bad(), e);
         return;
     }
     if !panel.read {

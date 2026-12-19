@@ -7,7 +7,7 @@ use wtm_core::control::{ProcessRef, TokenGroup, TokenPrivilege, TokenReport};
 
 use crate::backend::Data;
 use crate::processes::Intent;
-use crate::theme::{BAD, GOOD};
+use crate::theme::{bad, good};
 
 /// Draws the token of `sel` once it has been asked for; a report about
 /// another process is not shown.
@@ -27,7 +27,7 @@ pub fn show(ui: &mut Ui, data: &Data, sel: &ProcessRef, intents: &mut Vec<Intent
             });
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
         }
         Some(Ok(t)) => report_view(ui, t),
     }
@@ -121,7 +121,7 @@ fn privileges_grid(ui: &mut Ui, privileges: Vec<&TokenPrivilege>) {
                     name.on_hover_text(d);
                 }
                 if p.enabled() {
-                    crate::theme::colored(ui, GOOD, crate::i18n::tr("Enabled"));
+                    crate::theme::colored(ui, good(), crate::i18n::tr("Enabled"));
                 } else {
                     ui.weak(crate::i18n::tr("Disabled"));
                 }

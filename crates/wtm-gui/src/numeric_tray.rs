@@ -324,7 +324,7 @@ pub fn settings(ui: &mut Ui, prefs: &mut Preferences, data: &crate::backend::Dat
         .ctx()
         .data(|d| d.get_temp::<String>(egui::Id::unique("numeric-tray-error")))
     {
-        crate::theme::colored(ui, crate::theme::WARN, error);
+        crate::theme::colored(ui, crate::theme::warn(), error);
     }
     sensors
 }

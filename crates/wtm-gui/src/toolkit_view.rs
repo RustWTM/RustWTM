@@ -17,7 +17,7 @@ use crate::background::Task;
 use crate::context_actions::{copy, menu};
 use crate::i18n::bytes as format_bytes;
 use crate::sort::{Sort, header, text};
-use crate::theme::{ACCENT, BAD, CPU, GOOD, GPU, MEMORY, WARN, right};
+use crate::theme::{ACCENT, bad, cpu, good, gpu, memory, right, warn};
 
 /// Runs the Defender quick scan in the background and words the outcome for
 /// the UI, so a scan that never ran is not reported as a detected threat.
@@ -140,12 +140,12 @@ fn paint_stack_bar(ui: &mut Ui, height: f32, parts: &[(u64, Color32, &str)]) {
 fn category_color(id: &str) -> Color32 {
     match id {
         "temp" => ACCENT,
-        "logs" => CPU,
-        "shader" => GPU,
-        "thumbs" => GOOD,
-        "browser" => MEMORY,
-        "dev" => WARN,
-        "recycle" => BAD,
+        "logs" => cpu(),
+        "shader" => gpu(),
+        "thumbs" => good(),
+        "browser" => memory(),
+        "dev" => warn(),
+        "recycle" => bad(),
         _ => ACCENT,
     }
 }
@@ -397,7 +397,7 @@ impl View {
             "—".into()
         };
         let (risk_str, risk_col) = if !self.risk_scanned {
-            ("—".into(), CPU)
+            ("—".into(), cpu())
         } else {
             let susp = self
                 .findings
@@ -407,18 +407,18 @@ impl View {
             if susp > 0 {
                 (
                     crate::i18n::format_count("{0} alert", "{0} alerts", susp, &[susp.to_string()]),
-                    BAD,
+                    bad(),
                 )
             } else if !self.findings.is_empty() {
                 {
                     let n = self.findings.len();
                     (
                         crate::i18n::format_count("{0} note", "{0} notes", n, &[n.to_string()]),
-                        WARN,
+                        warn(),
                     )
                 }
             } else {
-                (crate::i18n::tr("Clean").to_owned(), GOOD)
+                (crate::i18n::tr("Clean").to_owned(), good())
             }
         };
 
@@ -444,8 +444,8 @@ impl View {
                     });
                 };
                 let stats = |ui: &mut Ui| {
-                    big_stat(ui, &avail_str, crate::i18n::tr("Available RAM"), MEMORY);
-                    big_stat(ui, &reclaim_str, crate::i18n::tr("Reclaimable"), GPU);
+                    big_stat(ui, &avail_str, crate::i18n::tr("Available RAM"), memory());
+                    big_stat(ui, &reclaim_str, crate::i18n::tr("Reclaimable"), gpu());
                     big_stat(ui, &tweaks_str, crate::i18n::tr("Active tweaks"), ACCENT);
                     big_stat(ui, &risk_str, crate::i18n::tr("Risk status"), risk_col);
                 };
@@ -474,7 +474,8 @@ impl View {
             let center = egui::pos2(rect.right() - radius - 18.0, rect.center().y);
             let alpha = if dark { 4 } else { 3 };
             let active_accent = crate::theme::accent(ui.ctx());
-            for (c_off, col, r_scale) in [(-radius * 0.5, MEMORY, 0.85), (0.0, active_accent, 1.0)]
+            for (c_off, col, r_scale) in
+                [(-radius * 0.5, memory(), 0.85), (0.0, active_accent, 1.0)]
             {
                 for k in 0..20 {
                     let r = radius * r_scale * (1.0 - k as f32 / 20.0);
@@ -630,11 +631,11 @@ impl View {
         let health_color = if !self.risk_scanned {
             ACCENT
         } else if susp_count > 0 {
-            BAD
+            bad()
         } else if unsig_count > 0 {
-            WARN
+            warn()
         } else {
-            GOOD
+            good()
         };
         let center = if self.risk_scanned {
             crate::i18n::percent(format!("{health_pct:.0}"))
@@ -651,12 +652,12 @@ impl View {
                         ui.horizontal_wrapped(|ui| {
                             pill(
                                 ui,
-                                BAD,
+                                bad(),
                                 &crate::i18n::format("{0} suspicious", &[susp_count.to_string()]),
                             );
                             pill(
                                 ui,
-                                WARN,
+                                warn(),
                                 &crate::i18n::format("{0} unsigned", &[unsig_count.to_string()]),
                             );
                         });
@@ -709,8 +710,8 @@ impl View {
             if let Some(status) = &self.risk_status {
                 ui.add_space(4.0);
                 match status {
-                    Ok(msg) => crate::theme::colored(ui, GOOD, crate::i18n::message(msg)),
-                    Err(err) => crate::theme::colored(ui, BAD, crate::i18n::message(err)),
+                    Ok(msg) => crate::theme::colored(ui, good(), crate::i18n::message(msg)),
+                    Err(err) => crate::theme::colored(ui, bad(), crate::i18n::message(err)),
                 };
             }
         });
@@ -727,7 +728,7 @@ impl View {
             return;
         }
         if self.risk_scanned && self.findings.is_empty() && !busy {
-            pill(ui, GOOD, crate::i18n::tr("No suspicious items found."));
+            pill(ui, good(), crate::i18n::tr("No suspicious items found."));
             return;
         }
 
@@ -807,9 +808,9 @@ impl View {
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
                                 let c = match f.level {
-                                    RiskLevel::Suspicious => BAD,
-                                    RiskLevel::Unsigned => WARN,
-                                    _ => GOOD,
+                                    RiskLevel::Suspicious => bad(),
+                                    RiskLevel::Unsigned => warn(),
+                                    _ => good(),
                                 };
                                 pill(ui, c, crate::i18n::tr(f.level.label()));
                             });
@@ -994,7 +995,7 @@ impl View {
                     });
                     if let Some(msg) = &self.cleanup_status {
                         ui.add_space(4.0);
-                        pill(ui, GOOD, msg);
+                        pill(ui, good(), msg);
                     }
                 });
             });
@@ -1134,7 +1135,7 @@ impl View {
                         ui,
                         82.0,
                         pct,
-                        MEMORY,
+                        memory(),
                         &crate::i18n::percent(format!("{pct:.0}")),
                     );
                     ui.add_space(10.0);
@@ -1180,7 +1181,7 @@ impl View {
                             &self.ram_history,
                             100.0,
                             60,
-                            crate::theme::text_color(ui, MEMORY),
+                            crate::theme::text_color(ui, memory()),
                         );
                     }
                 } else if ui
@@ -1210,7 +1211,7 @@ impl View {
                             ui,
                             68.0,
                             before_pct,
-                            WARN,
+                            warn(),
                             &crate::i18n::percent(format!("{before_pct:.0}")),
                         );
                         ui.vertical(|ui| {
@@ -1229,7 +1230,7 @@ impl View {
                             ui,
                             68.0,
                             after_pct,
-                            GOOD,
+                            good(),
                             &crate::i18n::percent(format!("{after_pct:.0}")),
                         );
                         ui.vertical(|ui| {
@@ -1256,7 +1257,7 @@ impl View {
                                 RichText::new(format_bytes(r.freed_bytes as f64))
                                     .size(16.0)
                                     .strong()
-                                    .color(crate::theme::text_color(ui, GOOD)),
+                                    .color(crate::theme::text_color(ui, good())),
                             );
                             ui.weak(format!(
                                 "{} trimmed · {} skipped",
@@ -1320,7 +1321,7 @@ impl View {
                                         mini_bar(
                                             ui,
                                             frac,
-                                            GOOD,
+                                            good(),
                                             &format!("-{}", format_bytes(d.freed_bytes as f64)),
                                         );
                                     });
@@ -1389,12 +1390,12 @@ impl View {
                 ui.label(crate::i18n::tr("Microsoft tasks"));
                 pill(
                     ui,
-                    GOOD,
+                    good(),
                     &crate::i18n::format("{0} enabled", &[enabled_count.to_string()]),
                 );
                 pill(
                     ui,
-                    WARN,
+                    warn(),
                     &crate::i18n::format("{0} disabled", &[disabled_count.to_string()]),
                 );
                 if busy {
@@ -1404,8 +1405,8 @@ impl View {
             if let Some(status) = &self.task_status {
                 ui.add_space(4.0);
                 match status {
-                    Ok(msg) => crate::theme::colored(ui, GOOD, crate::i18n::message(msg)),
-                    Err(err) => crate::theme::colored(ui, BAD, crate::i18n::message(err)),
+                    Ok(msg) => crate::theme::colored(ui, good(), crate::i18n::message(msg)),
+                    Err(err) => crate::theme::colored(ui, bad(), crate::i18n::message(err)),
                 };
             }
         });
@@ -1468,9 +1469,9 @@ impl View {
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
                                 if task.enabled {
-                                    pill(ui, GOOD, crate::i18n::tr("Enabled"));
+                                    pill(ui, good(), crate::i18n::tr("Enabled"));
                                 } else {
-                                    pill(ui, WARN, crate::i18n::tr("Disabled"));
+                                    pill(ui, warn(), crate::i18n::tr("Disabled"));
                                 }
                             });
                         });
@@ -1589,8 +1590,8 @@ impl View {
                     if let Some(status) = &self.tweak_status {
                         ui.add_space(4.0);
                         match status {
-                            Ok(msg) => pill(ui, GOOD, &crate::i18n::message(msg)),
-                            Err(err) => pill(ui, BAD, &crate::i18n::message(err)),
+                            Ok(msg) => pill(ui, good(), &crate::i18n::message(msg)),
+                            Err(err) => pill(ui, bad(), &crate::i18n::message(err)),
                         }
                     }
                 });
@@ -1665,7 +1666,7 @@ impl View {
                                                     )
                                                     .on_hover_text(crate::i18n::tr(&t.description));
                                                     if t.recommended {
-                                                        crate::theme::colored(ui, GOOD, "★");
+                                                        crate::theme::colored(ui, good(), "★");
                                                     }
                                                 });
                                             });
@@ -1890,7 +1891,7 @@ impl View {
         ui.add_space(6.0);
 
         if let Some(err) = &self.net_error {
-            crate::theme::colored(ui, BAD, err);
+            crate::theme::colored(ui, bad(), err);
         } else {
             let mut visible_adapters: Vec<&NetAdapterInfo> = self
                 .net_adapters
@@ -1917,7 +1918,7 @@ impl View {
                         let ci =
                             usize::from(cols[1].min_rect().height() < cols[0].min_rect().height());
                         let up = adapter.status.eq_ignore_ascii_case("Up");
-                        let accent = if up { GOOD } else { WARN };
+                        let accent = if up { good() } else { warn() };
                         let card_resp = egui::Frame::new()
                             .fill(crate::theme::card_fill(&cols[ci]))
                             .stroke(Stroke::new(
@@ -1941,7 +1942,7 @@ impl View {
                                     }
                                     pill(
                                         ui,
-                                        if adapter.dhcp_enabled { GOOD } else { ACCENT },
+                                        if adapter.dhcp_enabled { good() } else { ACCENT },
                                         crate::i18n::tr(if adapter.dhcp_enabled {
                                             "IP: DHCP"
                                         } else {
@@ -1950,7 +1951,7 @@ impl View {
                                     );
                                     pill(
                                         ui,
-                                        if adapter.dns_dhcp { GOOD } else { ACCENT },
+                                        if adapter.dns_dhcp { good() } else { ACCENT },
                                         crate::i18n::tr(if adapter.dns_dhcp {
                                             "DNS: Auto"
                                         } else {
@@ -2023,7 +2024,7 @@ impl View {
                         ui.monospace(crate::i18n::message(out));
                     }
                     Err(err) => {
-                        crate::theme::colored(ui, BAD, crate::i18n::message(err));
+                        crate::theme::colored(ui, bad(), crate::i18n::message(err));
                     }
                 };
             });

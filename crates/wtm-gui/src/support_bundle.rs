@@ -787,7 +787,7 @@ fn outcome(ui: &mut Ui, view: &View) {
         Some(Saved::Failed(e)) => {
             crate::theme::colored(
                 ui,
-                crate::theme::BAD,
+                crate::theme::bad(),
                 crate::i18n::format(
                     "Could not save the support bundle: {0}",
                     std::slice::from_ref(e),

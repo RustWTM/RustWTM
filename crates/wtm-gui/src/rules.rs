@@ -338,7 +338,7 @@ impl View {
                 if wtm_policy::rule_editor::destructive(rule) {
                     crate::theme::colored(
                         ui,
-                        crate::theme::WARN,
+                        crate::theme::warn(),
                         crate::i18n::tr(
                             "This rule can suspend or terminate matching programs. Review its scope carefully.",
                         ),
@@ -440,7 +440,7 @@ impl View {
             }
         }
         if let Some(e) = &self.error {
-            crate::theme::colored(ui, crate::theme::WARN, e);
+            crate::theme::colored(ui, crate::theme::warn(), e);
         }
         let mut command = None;
         if let Some((base, next, description)) = self.pending.clone() {

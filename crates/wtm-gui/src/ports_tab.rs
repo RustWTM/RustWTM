@@ -15,7 +15,7 @@ use wtm_ipc::Command;
 use crate::backend::Data;
 use crate::processes::Intent;
 use crate::sort::{Sort, header, num, text};
-use crate::theme::{BAD, GOOD, WARN, card};
+use crate::theme::{bad, card, good, warn};
 
 /// Categories whose ports usually speak HTTP, so "Open" makes sense.
 const BROWSABLE: [&str; 5] = [
@@ -120,15 +120,15 @@ fn end_intent(row: &PortRow<'_>, command: Command) -> Intent {
 fn exposure_label(ui: &mut Ui, exposure: Exposure) {
     let (color, hint) = match exposure {
         Exposure::ThisPc => (
-            GOOD,
+            good(),
             crate::i18n::tr("Only programs on this PC can connect"),
         ),
         Exposure::Network => (
-            WARN,
+            warn(),
             crate::i18n::tr("Reachable from one network this PC is on"),
         ),
         Exposure::AllNetworks => (
-            WARN,
+            warn(),
             crate::i18n::tr(
                 "Reachable from every network this PC is on, unless the firewall blocks it",
             ),
@@ -174,7 +174,7 @@ pub fn ports_tab(ui: &mut Ui, data: &Data, view: &mut PortsView, intents: &mut V
             return;
         }
         Some(Err(e)) => {
-            crate::theme::colored(ui, BAD, e);
+            crate::theme::colored(ui, bad(), e);
             return;
         }
         Some(Ok(c)) => c,
@@ -257,7 +257,7 @@ fn free_port_bar(
         let row = port.and_then(|p| all.iter().find(|r| r.port == p));
         match (port, row) {
             (None, _) if !view.free_input.trim().is_empty() => {
-                crate::theme::colored(ui, BAD, crate::i18n::tr("Not a port number"));
+                crate::theme::colored(ui, bad(), crate::i18n::tr("Not a port number"));
             }
             (None, _) => {
                 ui.weak(crate::i18n::tr(
@@ -267,7 +267,7 @@ fn free_port_bar(
             (Some(p), None) => {
                 crate::theme::colored(
                     ui,
-                    GOOD,
+                    good(),
                     crate::i18n::format("Port {0} is free.", &[format!("{}", p)]),
                 );
             }
@@ -281,7 +281,7 @@ fn free_port_bar(
                             RichText::new({
                                 crate::i18n::format("End what uses port {0}", &[format!("{}", p)])
                             })
-                            .color(crate::theme::text_color(ui, BAD)),
+                            .color(crate::theme::text_color(ui, bad())),
                         ),
                     )
                     .on_disabled_hover_text(blocked.clone().unwrap_or_default());
@@ -292,7 +292,7 @@ fn free_port_bar(
                 if let Some(why) = &blocked {
                     ui.weak(why);
                 } else if let Some(hint) = relay(row) {
-                    crate::theme::colored(ui, WARN, hint);
+                    crate::theme::colored(ui, warn(), hint);
                 }
             }
         }
@@ -399,7 +399,7 @@ fn known_ports(ui: &mut Ui, all: &[PortRow<'_>], view: &mut PortsView, intents: 
                         crate::theme::end_row(ui);
                         for (port, known, watched, row) in shown {
                             match row {
-                                Some(_) => crate::theme::colored(ui, GOOD, "●")
+                                Some(_) => crate::theme::colored(ui, good(), "●")
                                     .on_hover_text(crate::i18n::tr("In use")),
                                 None => ui.weak("○").on_hover_text(crate::i18n::tr("Free")),
                             };
@@ -485,7 +485,7 @@ fn known_ports(ui: &mut Ui, all: &[PortRow<'_>], view: &mut PortsView, intents: 
                                             blocked.is_none(),
                                             egui::Button::new(
                                                 RichText::new(crate::i18n::tr("End"))
-                                                    .color(crate::theme::text_color(ui, BAD)),
+                                                    .color(crate::theme::text_color(ui, bad())),
                                             )
                                             .small(),
                                         )
@@ -686,9 +686,9 @@ fn listening_table(
                         crate::theme::table_cell(ui, |ui| {
                             let proto = format!("{:?}", u.protocol).to_uppercase();
                             let col = if u.protocol == Protocol::Tcp {
-                                crate::theme::CPU
+                                crate::theme::cpu()
                             } else {
-                                crate::theme::MEMORY
+                                crate::theme::memory()
                             };
                             crate::theme::pill(ui, col, &proto);
                         })
@@ -811,7 +811,7 @@ fn port_menu(
                 std::slice::from_ref(&r),
             ));
         } else if let Some(hint) = ports::relay_hint(&p.name) {
-            crate::theme::colored(ui, WARN, hint);
+            crate::theme::colored(ui, warn(), hint);
         }
         if ui.button(crate::i18n::tr("Show in Processes")).clicked() {
             intents.push(Intent::Reveal(target.clone()));

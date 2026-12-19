@@ -14,7 +14,6 @@ use crate::inventory::{Item, field, memory_metadata};
 use crate::theme;
 
 /// Storage drawn in green, the board in the accent.
-const STORAGE: Color32 = theme::DISK_READ;
 const BOARD: Color32 = theme::ACCENT;
 
 #[derive(Debug, Default, Clone, PartialEq)]
@@ -292,28 +291,43 @@ fn hero(ui: &mut Ui, spec: &Spec) {
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 28.0;
                 if let Some(cores) = spec.cores() {
-                    big_stat(ui, &cores.to_string(), crate::i18n::tr("Cores"), theme::CPU);
+                    big_stat(
+                        ui,
+                        &cores.to_string(),
+                        crate::i18n::tr("Cores"),
+                        theme::cpu(),
+                    );
                 }
                 if let Some(threads) = spec.threads() {
                     big_stat(
                         ui,
                         &threads.to_string(),
                         crate::i18n::tr("Threads"),
-                        theme::CPU,
+                        theme::cpu(),
                     );
                 }
                 if let Some(total) = spec.memory_total() {
-                    big_stat(ui, &bytes(total), crate::i18n::tr("Memory"), theme::MEMORY);
+                    big_stat(
+                        ui,
+                        &bytes(total),
+                        crate::i18n::tr("Memory"),
+                        theme::memory(),
+                    );
                 }
                 if let Some(total) = spec.storage_total() {
-                    big_stat(ui, &bytes(total), crate::i18n::tr("Storage"), STORAGE);
+                    big_stat(
+                        ui,
+                        &bytes(total),
+                        crate::i18n::tr("Storage"),
+                        theme::disk_read(),
+                    );
                 }
                 if !spec.gpus.is_empty() {
                     big_stat(
                         ui,
                         &spec.gpus.len().to_string(),
                         crate::i18n::tr("Graphics"),
-                        theme::GPU,
+                        theme::gpu(),
                     );
                 }
             });
@@ -339,17 +353,17 @@ fn hero(ui: &mut Ui, spec: &Spec) {
             }
         };
         glow(
-            theme::MEMORY,
+            theme::memory(),
             center - vec2(radius * 0.55, 0.0),
             radius * 0.8,
             &mut shapes,
         );
-        glow(theme::CPU, center, radius, &mut shapes);
+        glow(theme::cpu(), center, radius, &mut shapes);
         let mut chip = Vec::new();
         chip_shapes(
             &mut chip,
             Rect::from_center_size(center, Vec2::splat(radius * 1.25)),
-            theme::text_color(ui, theme::CPU),
+            theme::text_color(ui, theme::cpu()),
         );
         shapes.extend(chip);
     }
@@ -452,25 +466,30 @@ fn cpu_card(ui: &mut Ui, cpu: &Cpu) {
     part_card(
         ui,
         crate::i18n::tr("Processor"),
-        theme::CPU,
+        theme::cpu(),
         chip_icon,
         |ui| {
             ui.label(RichText::new(&cpu.name).strong().size(15.0));
             ui.horizontal_wrapped(|ui| {
                 ui.spacing_mut().item_spacing.x = 20.0;
                 if let Some(cores) = cpu.cores {
-                    mid_stat(ui, &cores.to_string(), crate::i18n::tr("Cores"), theme::CPU);
+                    mid_stat(
+                        ui,
+                        &cores.to_string(),
+                        crate::i18n::tr("Cores"),
+                        theme::cpu(),
+                    );
                 }
                 if let Some(threads) = cpu.threads {
                     mid_stat(
                         ui,
                         &threads.to_string(),
                         crate::i18n::tr("Threads"),
-                        theme::CPU,
+                        theme::cpu(),
                     );
                 }
                 if let Some(mhz) = cpu.mhz {
-                    mid_stat(ui, &clock(mhz), crate::i18n::tr("Max clock"), theme::CPU);
+                    mid_stat(ui, &clock(mhz), crate::i18n::tr("Max clock"), theme::cpu());
                 }
             });
             if let Some(cores) = cpu.cores {
@@ -494,7 +513,7 @@ fn core_map(ui: &mut Ui, cores: u32, threads: u32) {
     let height = rows as f32 * (cell + gap) - gap;
     let (rect, response) =
         ui.allocate_exact_size(vec2(width, height.max(cell)), egui::Sense::hover());
-    let color = theme::text_color(ui, theme::CPU);
+    let color = theme::text_color(ui, theme::cpu());
     let painter = ui.painter();
     for i in 0..shown {
         let (row, col) = (i / per_row, i % per_row);
@@ -529,7 +548,7 @@ fn cache_bars(ui: &mut Ui, cpu: &Cpu) {
     let Some(largest) = caches.iter().map(|(_, s)| *s).max() else {
         return;
     };
-    let color = theme::text_color(ui, theme::CPU);
+    let color = theme::text_color(ui, theme::cpu());
     for (label, size) in caches {
         ui.horizontal(|ui| {
             ui.add_sized(
@@ -554,7 +573,7 @@ fn memory_card(ui: &mut Ui, spec: &Spec) {
     part_card(
         ui,
         crate::i18n::tr("Memory"),
-        theme::MEMORY,
+        theme::memory(),
         dimm_icon,
         |ui| {
             let kinds: Vec<&str> = spec.modules.iter().filter_map(|m| m.kind).collect();
@@ -566,18 +585,18 @@ fn memory_card(ui: &mut Ui, spec: &Spec) {
                         ui,
                         &bytes(total),
                         crate::i18n::tr("Capacity"),
-                        theme::MEMORY,
+                        theme::memory(),
                     );
                 }
                 if let Some(kind) = kinds.first() {
-                    mid_stat(ui, kind, crate::i18n::tr("Memory type"), theme::MEMORY);
+                    mid_stat(ui, kind, crate::i18n::tr("Memory type"), theme::memory());
                 }
                 if let Some(mhz) = speed {
                     mid_stat(
                         ui,
                         &format!("{mhz} MHz"),
                         crate::i18n::tr("Memory speed"),
-                        theme::MEMORY,
+                        theme::memory(),
                     );
                 }
             });
@@ -593,7 +612,7 @@ fn memory_card(ui: &mut Ui, spec: &Spec) {
 }
 
 fn memory_stick(ui: &mut Ui, m: &Dimm) {
-    let color = theme::text_color(ui, theme::MEMORY);
+    let color = theme::text_color(ui, theme::memory());
     let (rect, response) = ui.allocate_exact_size(vec2(132.0, 56.0), egui::Sense::hover());
     let painter = ui.painter();
     let board = Rect::from_min_size(rect.min, vec2(rect.width(), 40.0));
@@ -694,45 +713,51 @@ fn elide(painter: &egui::Painter, text: &str, font: &FontId, width: f32) -> Stri
 }
 
 fn storage_card(ui: &mut Ui, spec: &Spec) {
-    part_card(ui, crate::i18n::tr("Storage"), STORAGE, drive_icon, |ui| {
-        let largest = spec
-            .drives
-            .iter()
-            .filter_map(|d| d.bytes)
-            .max()
-            .unwrap_or(0);
-        let color = theme::text_color(ui, STORAGE);
-        for d in &spec.drives {
-            ui.horizontal(|ui| {
-                ui.label(RichText::new(&d.model).strong());
-                if let Some(size) = d.bytes {
-                    theme::right(ui, RichText::new(bytes(size)).strong().color(color));
+    part_card(
+        ui,
+        crate::i18n::tr("Storage"),
+        theme::disk_read(),
+        drive_icon,
+        |ui| {
+            let largest = spec
+                .drives
+                .iter()
+                .filter_map(|d| d.bytes)
+                .max()
+                .unwrap_or(0);
+            let color = theme::text_color(ui, theme::disk_read());
+            for d in &spec.drives {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new(&d.model).strong());
+                    if let Some(size) = d.bytes {
+                        theme::right(ui, RichText::new(bytes(size)).strong().color(color));
+                    }
+                });
+                // Drives side by side by size.
+                if let Some(size) = d.bytes.filter(|_| largest > 0) {
+                    let (rect, _) = ui
+                        .allocate_exact_size(vec2(ui.available_width(), 6.0), egui::Sense::hover());
+                    ui.painter().rect_filled(rect, 3.0, theme::track_color(ui));
+                    let share = (size as f32 / largest as f32).clamp(0.03, 1.0);
+                    ui.painter().rect_filled(
+                        Rect::from_min_size(rect.min, vec2(rect.width() * share, rect.height())),
+                        3.0,
+                        color,
+                    );
                 }
-            });
-            // Drives side by side by size.
-            if let Some(size) = d.bytes.filter(|_| largest > 0) {
-                let (rect, _) =
-                    ui.allocate_exact_size(vec2(ui.available_width(), 6.0), egui::Sense::hover());
-                ui.painter().rect_filled(rect, 3.0, theme::track_color(ui));
-                let share = (size as f32 / largest as f32).clamp(0.03, 1.0);
-                ui.painter().rect_filled(
-                    Rect::from_min_size(rect.min, vec2(rect.width() * share, rect.height())),
-                    3.0,
-                    color,
+                pills(
+                    ui,
+                    &[
+                        d.index
+                            .map(|i| crate::i18n::format("Disk {0}", &[i.to_string()]))
+                            .unwrap_or_default(),
+                        d.interface.clone(),
+                        firmware(&d.firmware),
+                    ],
                 );
             }
-            pills(
-                ui,
-                &[
-                    d.index
-                        .map(|i| crate::i18n::format("Disk {0}", &[i.to_string()]))
-                        .unwrap_or_default(),
-                    d.interface.clone(),
-                    firmware(&d.firmware),
-                ],
-            );
-        }
-    });
+        },
+    );
 }
 
 fn firmware(version: &str) -> String {
@@ -747,7 +772,7 @@ fn graphics_card(ui: &mut Ui, gpus: &[Gpu]) {
     part_card(
         ui,
         crate::i18n::tr("Graphics"),
-        theme::GPU,
+        theme::gpu(),
         gpu_icon,
         |ui| {
             for g in gpus {

@@ -15,15 +15,15 @@ use crate::backend::{Data, Mode, UiCommand};
 use crate::overview_layout::Card;
 use crate::processes::Intent;
 
-use crate::theme::{BAD, GOOD, WARN, load_color};
+use crate::theme::load_color;
 
 /// Half the machine is alarming; one full core is worth noticing. Less is
 /// ordinary text.
 fn app_color(cpu: f32, logical_cpus: u32) -> Option<Color32> {
     if cpu >= 50.0 {
-        Some(BAD)
+        Some(crate::theme::bad())
     } else if cpu >= 100.0 / logical_cpus.max(1) as f32 {
-        Some(WARN)
+        Some(crate::theme::warn())
     } else {
         None
     }
@@ -533,7 +533,6 @@ struct Bands {
 
 impl Bands {
     fn of(data: &Data, s: &wtm_core::SystemStats) -> Self {
-        use crate::theme::{DISK_READ, DISK_WRITE, MEMORY, NET_RX, NET_TX};
         let part = |label: &str, bytes: u64| format!("{label}: {}", format_bytes(bytes as f64));
         // In use, modified, standby and free pages, as the Memory page
         // draws them; without the page lists, what is in use of the total.
@@ -550,17 +549,17 @@ impl Bands {
                 Band::Stack(vec![
                     (
                         in_use as f64,
-                        MEMORY,
+                        crate::theme::memory(),
                         part(crate::i18n::tr("In use"), in_use),
                     ),
                     (
                         modified as f64,
-                        MEMORY.gamma_multiply(0.65),
+                        crate::theme::memory().gamma_multiply(0.65),
                         part(crate::i18n::tr("Modified"), modified),
                     ),
                     (
                         standby as f64,
-                        MEMORY.gamma_multiply(0.35),
+                        crate::theme::memory().gamma_multiply(0.35),
                         part(crate::i18n::tr("Standby"), standby),
                     ),
                     (
@@ -573,7 +572,7 @@ impl Bands {
             None if s.memory_total > 0 => Band::Stack(vec![
                 (
                     s.memory_used() as f64,
-                    MEMORY,
+                    crate::theme::memory(),
                     part(crate::i18n::tr("In use"), s.memory_used()),
                 ),
                 (
@@ -621,10 +620,10 @@ impl Bands {
         let disk = if disks.is_empty() {
             split(
                 s.io_read_rate,
-                DISK_READ,
+                crate::theme::disk_read(),
                 format!("{}: {}", crate::i18n::tr("Read"), rate(s.io_read_rate)),
                 s.io_write_rate,
-                DISK_WRITE,
+                crate::theme::disk_write(),
                 format!("{}: {}", crate::i18n::tr("Write"), rate(s.io_write_rate)),
             )
         } else {
@@ -644,10 +643,10 @@ impl Bands {
         let network = if adapters.is_empty() {
             split(
                 s.net_rx_rate,
-                NET_RX,
+                crate::theme::net_rx(),
                 format!("↓ {}", rate(s.net_rx_rate)),
                 s.net_tx_rate,
-                NET_TX,
+                crate::theme::net_tx(),
                 format!("↑ {}", rate(s.net_tx_rate)),
             )
         } else {
@@ -773,7 +772,11 @@ fn vital(ui: &mut Ui, v: &Vital) {
 /// beside it, or below it on a narrow window.
 fn hero(ui: &mut Ui, color: Color32, text: &str, vitals: &[Vital]) {
     tinted(ui, color, |ui| {
-        let glyph = if color == GOOD { "✔" } else { "!" };
+        let glyph = if color == crate::theme::good() {
+            "✔"
+        } else {
+            "!"
+        };
         let chips: f32 = vitals.iter().map(|v| vital_width(ui, v) + VITAL_GAP).sum();
         let disc_width = 40.0 + ui.spacing().item_spacing.x;
         let one_row = ui.available_width() - disc_width - chips >= 280.0;
@@ -852,7 +855,11 @@ fn vitals(data: &Data, s: &wtm_core::SystemStats) -> Vec<Vital> {
         out.push(Vital {
             label: crate::i18n::tr("Temperature"),
             value: format!("{} °C", crate::i18n::decimal(format!("{celsius:.0}"))),
-            color: (celsius >= 70.0).then_some(if celsius >= 85.0 { BAD } else { WARN }),
+            color: (celsius >= 70.0).then_some(if celsius >= 85.0 {
+                crate::theme::bad()
+            } else {
+                crate::theme::warn()
+            }),
             hint: Some(format!("{} · {}", sensor.device, sensor.name)),
         });
     }
@@ -986,12 +993,12 @@ fn verdict_of(
         })
     };
     Some(if s.cpu_percent >= 90.0 {
-        (BAD, {
+        (crate::theme::bad(), {
             let __wtm_i18n_0 = &(cpu_blame());
             crate::i18n::format("CPU is maxed out{0}", std::slice::from_ref(__wtm_i18n_0))
         })
     } else if mem >= 90.0 {
-        (BAD, {
+        (crate::theme::bad(), {
             let __wtm_i18n_0 = &(mem_blame());
             crate::i18n::format(
                 "Memory is almost full{0}",
@@ -999,12 +1006,12 @@ fn verdict_of(
             )
         })
     } else if s.cpu_percent >= 70.0 {
-        (WARN, {
+        (crate::theme::warn(), {
             let __wtm_i18n_0 = &(cpu_blame());
             crate::i18n::format("CPU is busy{0}", std::slice::from_ref(__wtm_i18n_0))
         })
     } else if mem >= 80.0 {
-        (WARN, {
+        (crate::theme::warn(), {
             let __wtm_i18n_0 = &(mem_blame());
             crate::i18n::format(
                 "Memory is getting full{0}",
@@ -1014,10 +1021,10 @@ fn verdict_of(
     } else {
         match swarms.len() {
             0 => (
-                GOOD,
+                crate::theme::good(),
                 crate::i18n::tr("Everything runs smoothly.").to_owned(),
             ),
-            1 => (WARN, {
+            1 => (crate::theme::warn(), {
                 let __wtm_i18n_0 = &(swarms[0].members.len());
                 let __wtm_i18n_1 = &(swarms[0].name);
                 crate::i18n::format(
@@ -1025,7 +1032,7 @@ fn verdict_of(
                     &[format!("{}", __wtm_i18n_0), __wtm_i18n_1.to_string()],
                 )
             }),
-            n => (WARN, {
+            n => (crate::theme::warn(), {
                 crate::i18n::format(
                     "{0} programs run hundreds of copies each; see below.",
                     &[format!("{}", n)],
@@ -1050,7 +1057,7 @@ fn not_responding(ui: &mut Ui, data: &Data, procs: &[ProcessInfo], intents: &mut
             continue;
         };
         ui.add_space(0.0);
-        tinted(ui, BAD, |ui| {
+        tinted(ui, crate::theme::bad(), |ui| {
             ui.horizontal(|ui| {
                 ui.label(
                     RichText::new(crate::i18n::format(
@@ -1058,7 +1065,7 @@ fn not_responding(ui: &mut Ui, data: &Data, procs: &[ProcessInfo], intents: &mut
                         &[p.name.clone(), title.clone()],
                     ))
                     .size(15.0)
-                    .color(crate::theme::text_color(ui, BAD)),
+                    .color(crate::theme::text_color(ui, crate::theme::bad())),
                 );
                 if ui
                     .button(crate::i18n::tr("Why?"))
@@ -1091,11 +1098,11 @@ fn swarms(
             "⚠ {0} copies of {1} are running",
             &[s.members.len().to_string(), s.name.to_string()],
         );
-        tinted(ui, WARN, |ui| {
+        tinted(ui, crate::theme::warn(), |ui| {
             ui.label(
                 RichText::new(&title)
                     .size(15.0)
-                    .color(crate::theme::text_color(ui, WARN)),
+                    .color(crate::theme::text_color(ui, crate::theme::warn())),
             );
             ui.label({ let __wtm_i18n_0 = &(s.parents_text()); let __wtm_i18n_1 = &(format_bytes(s.memory as f64)); let __wtm_i18n_2 = &(s.cpu_percent); crate::i18n::format("Started by {0}. Together {1} of memory and {2}% CPU. Usually a tool that keeps starting helpers and never waits for them.", &[__wtm_i18n_0.to_string(), __wtm_i18n_1.to_string(), crate::i18n::decimal(format!("{:.1}", __wtm_i18n_2))]) });
             ui.horizontal_wrapped(|ui| {
@@ -1106,7 +1113,7 @@ fn swarms(
                             let __wtm_i18n_0 = &(all.len());
                             crate::i18n::format("End all {0}", &[format!("{}", __wtm_i18n_0)])
                         })
-                        .color(crate::theme::text_color(ui, BAD)),
+                        .color(crate::theme::text_color(ui, crate::theme::bad())),
                     )
                     .clicked()
                 {
@@ -1199,7 +1206,6 @@ pub fn overview(
             0.0
         };
         let h = &data.history;
-        use crate::theme::{CPU, DISK_READ, DISK_WRITE, GPU, MEMORY, NET_RX, NET_TX};
         let Bands {
             memory,
             gpu,
@@ -1210,7 +1216,7 @@ pub fn overview(
             Stat {
                 resource: Resource::Cpu,
                 title: "CPU",
-                accent: CPU,
+                accent: crate::theme::cpu(),
                 ring: Some(s.cpu_percent),
                 value: String::new(),
                 detail: {
@@ -1218,13 +1224,13 @@ pub fn overview(
                     crate::i18n::format("{0} logical CPUs", &[format!("{}", __wtm_i18n_0)])
                 },
                 band: Band::Cores(&s.core_percent),
-                series: vec![(&h.cpu, CPU)],
+                series: vec![(&h.cpu, crate::theme::cpu())],
                 max: Some(100.0),
             },
             Stat {
                 resource: Resource::Memory,
                 title: crate::i18n::tr("Memory"),
-                accent: MEMORY,
+                accent: crate::theme::memory(),
                 ring: Some(mem),
                 value: String::new(),
                 detail: {
@@ -1236,18 +1242,18 @@ pub fn overview(
                     )
                 },
                 band: memory,
-                series: vec![(&h.memory, MEMORY)],
+                series: vec![(&h.memory, crate::theme::memory())],
                 max: Some(100.0),
             },
             Stat {
                 resource: Resource::Gpu,
                 title: "GPU",
-                accent: GPU,
+                accent: crate::theme::gpu(),
                 ring: Some(s.gpu_percent),
                 value: String::new(),
                 detail: crate::i18n::tr("busiest engine").into(),
                 band: gpu,
-                series: vec![(&h.gpu, GPU)],
+                series: vec![(&h.gpu, crate::theme::gpu())],
                 max: Some(100.0),
             },
             Stat {
@@ -1255,7 +1261,7 @@ pub fn overview(
                 // Every process's reads and writes, network and pipes too,
                 // as the Performance page of the same name.
                 title: crate::i18n::tr("Disk & I/O"),
-                accent: DISK_READ,
+                accent: crate::theme::disk_read(),
                 ring: None,
                 value: rate(s.io_read_rate + s.io_write_rate),
                 detail: {
@@ -1267,18 +1273,24 @@ pub fn overview(
                     )
                 },
                 band: disk,
-                series: vec![(&h.io_read, DISK_READ), (&h.io_write, DISK_WRITE)],
+                series: vec![
+                    (&h.io_read, crate::theme::disk_read()),
+                    (&h.io_write, crate::theme::disk_write()),
+                ],
                 max: None,
             },
             Stat {
                 resource: Resource::Network,
                 title: crate::i18n::tr("Network"),
-                accent: NET_RX,
+                accent: crate::theme::net_rx(),
                 ring: None,
                 value: rate(s.net_rx_rate + s.net_tx_rate),
                 detail: format!("↓ {} · ↑ {}", rate(s.net_rx_rate), rate(s.net_tx_rate)),
                 band: network,
-                series: vec![(&h.net_rx, NET_RX), (&h.net_tx, NET_TX)],
+                series: vec![
+                    (&h.net_rx, crate::theme::net_rx()),
+                    (&h.net_tx, crate::theme::net_tx()),
+                ],
                 max: None,
             },
         ];
@@ -1301,11 +1313,11 @@ pub fn overview(
         }
         if let Some(rescue) = data.status.as_ref().and_then(|s| s.rescue_core.as_ref()) {
             ui.add_space(0.0);
-            notice(ui, crate::theme::CPU, "⛨", &rescue_text(rescue));
+            notice(ui, crate::theme::cpu(), "⛨", &rescue_text(rescue));
         }
         if let Some(game) = data.status.as_ref().and_then(|s| s.game.as_ref()) {
             ui.add_space(0.0);
-            notice(ui, crate::theme::GPU, "▶", &game_text(game));
+            notice(ui, crate::theme::gpu(), "▶", &game_text(game));
         }
         not_responding(ui, data, &snap.processes, &mut intents);
         swarms(ui, data, &snap.processes, &swarm_list, &mut intents);
@@ -1377,7 +1389,7 @@ pub fn overview(
     let tk_parts: Vec<(&str, Color32)> = if avail_mem.is_empty() {
         Vec::new()
     } else {
-        vec![(&avail_mem, crate::theme::MEMORY)]
+        vec![(&avail_mem, crate::theme::memory())]
     };
     crate::theme::card_with(ui, crate::i18n::tr("System Toolkit"), &tk_parts, |ui| {
         ui.horizontal_wrapped(|ui| {
@@ -1449,7 +1461,7 @@ fn busiest_table(
                 });
                 let cpus = data.snapshot.as_ref().map_or(1, |s| s.system.logical_cpus);
                 let mut cpu = RichText::new(crate::i18n::percent(format!("{:.1}", a.cpu)));
-                let mut cpu_bar = crate::theme::CPU;
+                let mut cpu_bar = crate::theme::cpu();
                 if let Some(color) = app_color(a.cpu, cpus) {
                     cpu = cpu.color(crate::theme::text_color(ui, color));
                     cpu_bar = color;
@@ -1459,7 +1471,7 @@ fn busiest_table(
                     ui,
                     RichText::new(format_bytes(a.memory as f64)),
                     (a.memory as f64 / top_memory as f64) as f32,
-                    crate::theme::MEMORY,
+                    crate::theme::memory(),
                 );
                 crate::theme::right(ui, a.instances.len().to_string());
                 ui.horizontal(|ui| {
@@ -1579,8 +1591,8 @@ fn recent_actions(ui: &mut Ui, data: &Data) {
             }
             let color = match e.level {
                 wtm_ipc::EventLevel::Info => crate::theme::ACCENT,
-                wtm_ipc::EventLevel::Warn => WARN,
-                wtm_ipc::EventLevel::Error => BAD,
+                wtm_ipc::EventLevel::Warn => crate::theme::warn(),
+                wtm_ipc::EventLevel::Error => crate::theme::bad(),
             };
             painter.circle_filled(c, 6.0, crate::theme::card_fill(ui));
             painter.circle_filled(c, 4.0, color);
@@ -1605,7 +1617,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
         let error = data.service_error.as_deref().unwrap_or_default();
         let problem = crate::backend::service_problem(data.service_error.as_deref());
         if problem == crate::backend::ServiceProblem::Older {
-            crate::theme::colored(ui, WARN, {
+            crate::theme::colored(ui, crate::theme::warn(), {
                 let __wtm_i18n_0 = &(env!("CARGO_PKG_VERSION"));
                 crate::i18n::format(
                     "The installed RustWTM service is a different version ({0}), so nothing is limited automatically. Update it with the installer of version {1}.",
@@ -1619,7 +1631,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
         } else if problem == crate::backend::ServiceProblem::Newer {
             crate::theme::colored(
                 ui,
-                WARN,
+                crate::theme::warn(),
                 crate::i18n::format(
                     "The installed RustWTM service is newer than this window ({0}). Restart RustWTM to use it; if this window stays older, update it with the latest installer.",
                     &[error.to_string()],
@@ -1632,7 +1644,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
         } else if problem == crate::backend::ServiceProblem::Impostor {
             crate::theme::colored(
                 ui,
-                WARN,
+                crate::theme::warn(),
                 crate::i18n::tr(
                     "Another program answers in place of the RustWTM service, so RustWTM does not use it and nothing is limited automatically.",
                 ),
@@ -1640,7 +1652,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
         } else {
             crate::theme::colored(
                 ui,
-                WARN,
+                crate::theme::warn(),
                 crate::i18n::tr(
                     "The RustWTM service is not running, so nothing is limited automatically.",
                 ),
@@ -1659,7 +1671,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
     {
         crate::theme::colored(
             ui,
-            BAD,
+            crate::theme::bad(),
             crate::i18n::tr(
                 "The service could not load config.toml and keeps its previous or default settings; see Settings.",
             ),
@@ -1672,7 +1684,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
     };
     let Ok(config) = Config::from_toml(text) else {
         ui.colored_label(
-            crate::theme::text_color(ui, BAD),
+            crate::theme::text_color(ui, crate::theme::bad()),
             crate::i18n::tr("The configuration is invalid; fix it in Settings."),
         );
         return;
@@ -1682,7 +1694,7 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
         if config.dry_run {
             pill(
                 ui,
-                WARN,
+                crate::theme::warn(),
                 crate::i18n::tr("● Monitoring only — nothing is limited"),
             );
             let turn_on = ui.add_enabled(
@@ -1695,7 +1707,11 @@ fn protection(ui: &mut Ui, data: &Data, commands: &mut Vec<UiCommand>) {
                 commands.push(UiCommand::save_config(text, new));
             }
         } else {
-            pill(ui, GOOD, crate::i18n::tr("● Protection is on"));
+            pill(
+                ui,
+                crate::theme::good(),
+                crate::i18n::tr("● Protection is on"),
+            );
             if ui
                 .add_enabled(
                     admin,
@@ -1840,7 +1856,7 @@ mod tests {
         let stats = [Resource::Cpu, Resource::Memory].map(|resource| super::Stat {
             resource,
             title: "Resource",
-            accent: crate::theme::CPU,
+            accent: crate::theme::cpu(),
             ring: Some(0.0),
             value: "0%".into(),
             detail: String::new(),
@@ -1866,7 +1882,7 @@ mod tests {
         let stats = [super::Stat {
             resource: Resource::Cpu,
             title: "CPU",
-            accent: crate::theme::CPU,
+            accent: crate::theme::cpu(),
             ring: Some(42.0),
             value: String::new(),
             detail: String::new(),
@@ -2154,7 +2170,7 @@ mod tests {
                         ui,
                         rect,
                         &Band::Cores(&cores),
-                        crate::theme::CPU,
+                        crate::theme::cpu(),
                         Some(egui::pos2(x, 11.0)),
                     ));
                 }
@@ -2164,11 +2180,11 @@ mod tests {
                 ] {
                     for band in [
                         Band::Cores(&cores),
-                        Band::Stack(vec![(1.0, crate::theme::MEMORY, "x".into())]),
+                        Band::Stack(vec![(1.0, crate::theme::memory(), "x".into())]),
                         Band::Meters(vec![("3D".into(), 50.0)]),
                     ] {
                         assert!(
-                            paint_band(ui, empty, &band, crate::theme::CPU, Some(rect.center()))
+                            paint_band(ui, empty, &band, crate::theme::cpu(), Some(rect.center()))
                                 .is_none()
                         );
                     }
@@ -2189,8 +2205,8 @@ mod tests {
     #[test]
     fn colors_and_times() {
         assert_eq!(clock(0).len(), 8);
-        assert_eq!(app_color(60.0, 8), Some(BAD));
-        assert_eq!(app_color(20.0, 8), Some(WARN));
+        assert_eq!(app_color(60.0, 8), Some(crate::theme::bad()));
+        assert_eq!(app_color(20.0, 8), Some(crate::theme::warn()));
         assert_eq!(app_color(5.0, 8), None);
     }
 
@@ -2205,16 +2221,31 @@ mod tests {
         let gb = 1u64 << 30;
         // 16 GB in total.
         let cases = [
-            (42.0, 8 * gb, GOOD, "Everything runs smoothly."),
+            (
+                42.0,
+                8 * gb,
+                crate::theme::good(),
+                "Everything runs smoothly.",
+            ),
             (
                 95.0,
                 8 * gb,
-                BAD,
+                crate::theme::bad(),
                 "CPU is maxed out: alpha.exe uses 20% of it",
             ),
-            (75.0, 8 * gb, WARN, "CPU is busy: alpha.exe uses 20% of it"),
-            (10.0, gb, BAD, "Memory is almost full: "),
-            (10.0, 3 * gb, WARN, "Memory is getting full: "),
+            (
+                75.0,
+                8 * gb,
+                crate::theme::warn(),
+                "CPU is busy: alpha.exe uses 20% of it",
+            ),
+            (10.0, gb, crate::theme::bad(), "Memory is almost full: "),
+            (
+                10.0,
+                3 * gb,
+                crate::theme::warn(),
+                "Memory is getting full: ",
+            ),
         ];
         for (cpu, available, color, text) in cases {
             set(&mut d, cpu, available);
