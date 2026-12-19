@@ -2407,5 +2407,8 @@
   "Accent color": "Цвет акцента",
   "Choose a highlight color for controls and selections": "Выберите цвет акцента для элементов управления и выделения",
   "Windows accent": "Акцент Windows",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "Показывать значок в области уведомлений",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Без значка запустите RustWTM ещё раз или используйте глобальное сочетание клавиш, чтобы показать окно; числовые значки тоже скрываются.",
+  "Exit RustWTM": "Выйти из RustWTM"
 }

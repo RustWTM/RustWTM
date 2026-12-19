@@ -2407,5 +2407,8 @@
   "Accent color": "Rangi ya lafudhi",
   "Choose a highlight color for controls and selections": "Chagua rangi ya mwangaza kwa vidhibiti na chaguo",
   "Windows accent": "Rangi ya Windows",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "Onyesha aikoni ya trei",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Bila aikoni, anzisha RustWTM tena au tumia njia ya mkato ya jumla kuonyesha dirisha; aikoni za nambari pia hufichwa.",
+  "Exit RustWTM": "Funga RustWTM"
 }

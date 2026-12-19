@@ -360,6 +360,13 @@ impl Tray {
             let _ = self.icon.set_icon(icon());
         }
     }
+    /// Mirrors the Notifications option, which Settings can also change.
+    pub fn set_notifications(&mut self, on: bool) {
+        if self.notify.is_checked() != on {
+            self.notify.set_checked(on);
+        }
+    }
+
     pub fn temperature_active(&self) -> bool {
         self.numbers[2].is_some()
     }

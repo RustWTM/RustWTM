@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Run without a tray icon**: Settings → This window → *Show the tray icon*
+  turns the notification-area icon off (#28). Closing the window still keeps
+  RustWTM running when *Keep running in the tray* is on, and so does a start
+  at sign-in; starting RustWTM again or the global shortcut shows the window.
+  The number icons go with it. The same page now has the *Notifications*
+  switch and an *Exit* button, which were only in the tray menu. If Windows
+  refuses an icon that is turned on, closing still quits as before, so the
+  window cannot be lost.
+
 ## [0.42.3] - 2026-12-19
 
 [Release scope and validation](docs/0.42.3-review.md)

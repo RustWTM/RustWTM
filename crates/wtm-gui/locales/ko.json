@@ -2407,5 +2407,8 @@
   "Accent color": "강조 색",
   "Choose a highlight color for controls and selections": "컨트롤과 선택 항목의 강조 색을 선택합니다",
   "Windows accent": "Windows 강조 색",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "트레이 아이콘 표시",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "아이콘이 없으면 RustWTM을 다시 실행하거나 전역 바로 가기 키로 창을 표시합니다. 숫자 아이콘도 숨겨집니다.",
+  "Exit RustWTM": "RustWTM 종료"
 }

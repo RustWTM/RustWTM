@@ -2407,5 +2407,8 @@
   "Accent color": "యాక్సెంట్ రంగు",
   "Choose a highlight color for controls and selections": "నియంత్రణలు మరియు ఎంపికల కోసం హైలైట్ రంగును ఎంచుకోండి",
   "Windows accent": "Windows యాక్సెంట్",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "ట్రే చిహ్నాన్ని చూపించు",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "అది లేకుండా, విండోను చూపించడానికి RustWTM ను మళ్లీ తెరవండి లేదా గ్లోబల్ షార్ట్‌కట్ ఉపయోగించండి; సంఖ్య చిహ్నాలు కూడా దాచబడతాయి.",
+  "Exit RustWTM": "RustWTM నుండి నిష్క్రమించు"
 }

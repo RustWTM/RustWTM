@@ -2407,5 +2407,8 @@
   "Accent color": "アクセントカラー",
   "Choose a highlight color for controls and selections": "コントロールや選択項目の強調色を選択します",
   "Windows accent": "Windows のアクセント",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "タスク トレイにアイコンを表示する",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "アイコンがない場合は、RustWTM をもう一度起動するか、グローバル ショートカットでウィンドウを表示します。数値アイコンも非表示になります。",
+  "Exit RustWTM": "RustWTM を終了"
 }

@@ -2407,5 +2407,8 @@
   "Accent color": "Warna aksen",
   "Choose a highlight color for controls and selections": "Pilih warna sorotan untuk kontrol dan pilihan",
   "Windows accent": "Aksen Windows",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "Tampilkan ikon baki",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Tanpa ikon, jalankan RustWTM lagi atau gunakan pintasan global untuk menampilkan jendela; ikon angka juga disembunyikan.",
+  "Exit RustWTM": "Keluar dari RustWTM"
 }

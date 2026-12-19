@@ -2407,5 +2407,8 @@
   "Accent color": "輔色",
   "Choose a highlight color for controls and selections": "為控制項與選取項目選擇強調色彩",
   "Windows accent": "Windows 輔色",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "顯示系統匣圖示",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "不顯示圖示時，可再次啟動 RustWTM 或使用全域快速鍵來顯示視窗；數字圖示也會隱藏。",
+  "Exit RustWTM": "結束 RustWTM"
 }

@@ -2407,5 +2407,8 @@
   "Accent color": "Accentkleur",
   "Choose a highlight color for controls and selections": "Kies een accentkleur voor besturingselementen en selecties",
   "Windows accent": "Windows-accent",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "Pictogram in het systeemvak tonen",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Zonder pictogram start u RustWTM opnieuw of gebruikt u de globale sneltoets om het venster te tonen; cijferpictogrammen worden ook verborgen.",
+  "Exit RustWTM": "RustWTM afsluiten"
 }

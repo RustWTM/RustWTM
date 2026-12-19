@@ -14452,5 +14452,23 @@
     "de": "Catppuccin Frappé",
     "fr": "Catppuccin Frappé",
     "es": "Catppuccin Frappé"
+  },
+  "Show the tray icon": {
+    "tr": "Tepsi simgesini göster",
+    "de": "Symbol im Infobereich anzeigen",
+    "fr": "Afficher l'icône dans la zone de notification",
+    "es": "Mostrar el icono en la bandeja"
+  },
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": {
+    "tr": "Simge olmadan pencereyi göstermek için RustWTM'i yeniden açın veya genel kısayolu kullanın; sayı simgeleri de gizlenir.",
+    "de": "Ohne Symbol RustWTM erneut starten oder die globale Tastenkombination verwenden, um das Fenster anzuzeigen; Zahlensymbole werden ebenfalls ausgeblendet.",
+    "fr": "Sans elle, relancez RustWTM ou utilisez le raccourci global pour afficher la fenêtre ; les icônes numériques sont aussi masquées.",
+    "es": "Sin él, vuelva a iniciar RustWTM o use el atajo global para mostrar la ventana; los iconos numéricos también se ocultan."
+  },
+  "Exit RustWTM": {
+    "tr": "RustWTM'den çık",
+    "de": "RustWTM beenden",
+    "fr": "Quitter RustWTM",
+    "es": "Salir de RustWTM"
   }
 }

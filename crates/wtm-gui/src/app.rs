@@ -562,8 +562,17 @@ struct UiState {
     /// Desktop notifications for notable service events (tray menu).
     notifications: bool,
     tray_on_close: bool,
+    /// Show the notification-area icon. Without it, another start or the
+    /// global shortcut brings back a hidden window.
+    tray_icon: bool,
+    /// The `tray_icon` the icon was last created or removed for: a refused
+    /// icon is asked for again only after the option changes.
+    tray_applied: Option<bool>,
     #[cfg(test)]
     tray_available_for_test: bool,
+    /// How often a test asked for the icon.
+    #[cfg(test)]
+    tray_requests_for_test: usize,
     /// Start in the tray at sign-in; read from the registry when needed.
     autostart: Option<bool>,
     prefer_administrator: Option<bool>,
@@ -622,11 +631,16 @@ impl App {
         backend
             .notifications
             .store(state.notifications, std::sync::atomic::Ordering::Relaxed);
-        let tray = Tray::new(
-            &cc.egui_ctx,
-            backend.notifications.clone(),
-            backend.window.clone(),
-        );
+        let tray = if state.tray_icon {
+            Tray::new(
+                &cc.egui_ctx,
+                backend.notifications.clone(),
+                backend.window.clone(),
+            )
+        } else {
+            None
+        };
+        state.tray_applied = Some(state.tray_icon);
         let first_run = cc.storage.is_none_or(|s| s.get_string(PREFS_KEY).is_none());
         if !cfg!(test) {
             backend.send(UiCommand::ConfigureGuiStartup(
@@ -712,6 +726,7 @@ struct Prefs {
     /// The tray menu's Notifications check, which reset to on at every start.
     notifications: bool,
     tray_on_close: bool,
+    tray_icon: bool,
     check_updates: bool,
     /// A release the user chose to skip.
     skip_version: Option<String>,
@@ -819,6 +834,7 @@ impl UiState {
             container_alerts: self.container_alerts,
             notifications: self.notifications,
             tray_on_close: self.tray_on_close,
+            tray_icon: self.tray_icon,
             check_updates: self.check_updates,
             skip_version: self.skip_version.clone(),
             watched_ports: self.ports.watched.clone(),
@@ -878,6 +894,7 @@ impl UiState {
         self.alerts = prefs.alerts;
         self.container_alerts = prefs.container_alerts;
         self.tray_on_close = prefs.tray_on_close;
+        self.tray_icon = prefs.tray_icon;
         self.check_updates = prefs.check_updates;
         self.skip_version = prefs.skip_version;
         self.ports.watched = prefs.watched_ports;
@@ -958,8 +975,12 @@ impl Default for UiState {
             container_alerts: Default::default(),
             notifications: true,
             tray_on_close: true,
+            tray_icon: true,
+            tray_applied: Some(true),
             #[cfg(test)]
             tray_available_for_test: false,
+            #[cfg(test)]
+            tray_requests_for_test: 0,
             autostart: None,
             prefer_administrator: None,
             startup_serial: 0,
@@ -1005,8 +1026,9 @@ impl eframe::App for App {
         // eframe calls logic while hidden, without drawing an egui pass. Tray
         // updates and temperature refreshes must not depend on App::ui running.
         let _language = crate::i18n::scope(self.state.language);
+        self.sync_tray(ctx);
         let tray_available = self.tray_available();
-        if self.state.background_start && !tray_available {
+        if self.state.background_start && background_reveals(self.state.tray_icon, tray_available) {
             // Keep a background launch accessible if the tray icon failed.
             self.state.background_start = false;
             ctx.send_viewport_cmd(egui::ViewportCommand::Visible(true));
@@ -1015,8 +1037,11 @@ impl eframe::App for App {
         // window gets its close request in a pass that draws nothing, so the
         // request is handled here: in App::ui RustWTM quit instead.
         if ctx.input(|i| i.viewport().close_requested())
-            && self.state.tray_on_close
-            && tray_available
+            && close_hides(
+                self.state.tray_on_close,
+                self.state.tray_icon,
+                tray_available,
+            )
             && !crate::tray::exit_requested(ctx)
         {
             ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
@@ -1038,8 +1063,21 @@ impl eframe::App for App {
                 ctx,
                 &crate::numeric_tray::Preferences::default(),
             );
+            // Hidden without an icon, App::ui does not run: these passes keep
+            // the timers above (yield memory, the screen) going.
+            ctx.request_repaint_after(Duration::from_secs(crate::experience::cadence(
+                ctx,
+                self.backend
+                    .window
+                    .load(std::sync::atomic::Ordering::Relaxed),
+            )));
             return;
         };
+        tray.set_notifications(
+            self.backend
+                .notifications
+                .load(std::sync::atomic::Ordering::Relaxed),
+        );
         crate::numeric_tray::publish_interval(ctx, &self.state.numeric_tray);
         let interval = crate::numeric_tray::background_interval(ctx).unwrap_or_else(|| {
             crate::experience::cadence(
@@ -1996,10 +2034,26 @@ impl eframe::App for App {
                             crate::preferences::charts(ui, &mut state.charts)
                         }
                         crate::settings::Page::Window => {
+                            // The tray menu also toggles notifications.
+                            let notifications = &backend.notifications;
+                            state.notifications =
+                                notifications.load(std::sync::atomic::Ordering::Relaxed);
                             if let Some(command) = window_settings(ui, state, &data) {
                                 backend.send(command);
                             }
-                            if crate::numeric_tray::settings(ui, &mut state.numeric_tray, &data) {
+                            notifications
+                                .store(state.notifications, std::sync::atomic::Ordering::Relaxed);
+                            // Number icons live beside the tray icon.
+                            if ui
+                                .add_enabled_ui(state.tray_icon, |ui| {
+                                    crate::numeric_tray::settings(
+                                        ui,
+                                        &mut state.numeric_tray,
+                                        &data,
+                                    )
+                                })
+                                .inner
+                            {
                                 state.tab = Tab::Sensors;
                             }
                         }
@@ -2701,7 +2755,47 @@ impl eframe::App for App {
     }
 }
 
+/// Whether the close button hides the window instead of quitting. Without
+/// the icon by choice, another start or the global shortcut shows the window
+/// again; an icon the shell refused leaves the user no way back, so closing
+/// quits then.
+fn close_hides(on_close: bool, icon_wanted: bool, icon_available: bool) -> bool {
+    on_close && (icon_available || !icon_wanted)
+}
+
+/// Whether a start in the background must show the window: only when the
+/// icon is wanted but missing.
+fn background_reveals(icon_wanted: bool, icon_available: bool) -> bool {
+    icon_wanted && !icon_available
+}
+
 impl App {
+    /// Adds or removes the icon after the option changed.
+    fn sync_tray(&mut self, ctx: &egui::Context) {
+        if self.state.tray_applied == Some(self.state.tray_icon) {
+            return;
+        }
+        self.state.tray_applied = Some(self.state.tray_icon);
+        // Dropping the icon removes it, with its number icons.
+        self.tray = None;
+        if !self.state.tray_icon {
+            return;
+        }
+        #[cfg(test)]
+        {
+            let _ = ctx;
+            self.state.tray_requests_for_test += 1;
+        }
+        #[cfg(not(test))]
+        {
+            self.tray = Tray::new(
+                ctx,
+                self.backend.notifications.clone(),
+                self.backend.window.clone(),
+            );
+        }
+    }
+
     fn tray_available(&self) -> bool {
         self.tray.is_some() || {
             #[cfg(test)]
@@ -2937,10 +3031,37 @@ fn window_settings(ui: &mut Ui, state: &mut UiState, data: &Data) -> Option<UiCo
         crate::container_alerts::settings(ui, &mut state.container_alerts);
         crate::theme::option_switch(
             ui,
+            crate::theme::icon::MONITOR,
+            crate::i18n::tr("Show the tray icon"),
+            crate::i18n::tr(
+                "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.",
+            ),
+            &mut state.tray_icon,
+        );
+        crate::theme::option_switch(
+            ui,
             crate::theme::icon::MINIMIZE,
             crate::i18n::tr("Keep running in the tray when the window is closed"),
             "",
             &mut state.tray_on_close,
+        );
+        crate::theme::option_switch(
+            ui,
+            crate::theme::icon::BELL,
+            crate::i18n::tr("Notifications"),
+            "",
+            &mut state.notifications,
+        );
+        crate::theme::option_named_by_control(
+            ui,
+            crate::theme::icon::POWER,
+            crate::i18n::tr("Exit RustWTM"),
+            "",
+            |ui| {
+                if ui.button(crate::i18n::tr("Exit")).clicked() {
+                    crate::tray::request_exit(ui.ctx());
+                }
+            },
         );
         crate::theme::option_labelled(
             ui,
@@ -6362,10 +6483,19 @@ mod tests {
     /// Closes the window in a pass that draws nothing, as eframe does for a
     /// minimized window, and returns the viewport commands RustWTM sent.
     fn close_without_drawing(tray_available: bool) -> Vec<egui::ViewportCommand> {
+        close_without_drawing_with(true, tray_available)
+    }
+
+    fn close_without_drawing_with(
+        tray_icon: bool,
+        tray_available: bool,
+    ) -> Vec<egui::ViewportCommand> {
         let (backend, _rx) = Backend::offline(data());
         let mut app = App {
             backend,
             state: UiState {
+                tray_icon,
+                tray_applied: Some(tray_icon),
                 tray_available_for_test: tray_available,
                 check_updates: false,
                 ..Default::default()
@@ -6397,6 +6527,86 @@ mod tests {
         let commands = close_without_drawing(false);
         assert!(!commands.contains(&egui::ViewportCommand::CancelClose));
         assert!(!commands.contains(&egui::ViewportCommand::Visible(false)));
+    }
+
+    #[test]
+    fn closing_with_the_icon_turned_off_keeps_rustwtm_running() {
+        let commands = close_without_drawing_with(false, false);
+        assert!(commands.contains(&egui::ViewportCommand::CancelClose));
+        assert!(commands.contains(&egui::ViewportCommand::Visible(false)));
+    }
+
+    #[test]
+    fn the_close_button_and_a_background_start_follow_the_icon_option() {
+        // (keep running, icon wanted, icon available) → hides
+        for (on_close, wanted, available, hides) in [
+            (true, true, true, true),
+            (true, true, false, false),
+            (true, false, false, true),
+            (true, false, true, true),
+            (false, true, true, false),
+            (false, false, false, false),
+        ] {
+            assert_eq!(
+                close_hides(on_close, wanted, available),
+                hides,
+                "{on_close} {wanted} {available}"
+            );
+        }
+        assert!(background_reveals(true, false));
+        assert!(!background_reveals(true, true));
+        assert!(!background_reveals(false, false));
+    }
+
+    #[test]
+    fn a_background_start_without_the_icon_stays_hidden() {
+        use egui::ViewportCommand as Cmd;
+        let (mut app, ctx) = startup_fixture(true, false);
+        app.state.tray_icon = false;
+        app.state.tray_applied = Some(false);
+        let first = startup_paint(&mut app, &ctx, false);
+        assert!(first.contains(&Cmd::Visible(false)));
+        assert!(!first.contains(&Cmd::Visible(true)));
+    }
+
+    #[test]
+    fn the_icon_is_asked_for_only_when_its_option_changes() {
+        let (mut app, ctx) = startup_fixture(false, false);
+        let pass = |app: &mut App| {
+            let mut frame = eframe::Frame::_new_kittest();
+            let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| {
+                eframe::App::logic(app, ctx, &mut frame)
+            });
+        };
+        pass(&mut app);
+        assert_eq!(app.state.tray_requests_for_test, 0, "already applied");
+        app.state.tray_icon = false;
+        pass(&mut app);
+        assert_eq!(app.state.tray_requests_for_test, 0);
+        app.state.tray_icon = true;
+        // The shell refuses the icon in tests: it is not asked for again
+        // on every pass.
+        for _ in 0..3 {
+            pass(&mut app);
+        }
+        assert_eq!(app.state.tray_requests_for_test, 1);
+        assert!(app.tray.is_none());
+    }
+
+    #[test]
+    fn the_icon_option_is_kept_and_on_by_default() {
+        let mut state = UiState {
+            tray_icon: false,
+            ..Default::default()
+        };
+        let saved = state.prefs();
+        assert!(!saved.tray_icon);
+        state = UiState::default();
+        assert!(state.tray_icon);
+        state.apply(saved);
+        assert!(!state.tray_icon);
+        let older: Prefs = serde_json::from_str("{}").unwrap();
+        assert!(older.tray_icon, "saved before the option existed");
     }
 
     #[test]
@@ -6581,7 +6791,7 @@ mod tests {
             d.elevated = elevated;
             let mut h = Harness::builder()
                 .allow_missing_glyphs()
-                .with_size([1000.0, 700.0])
+                .with_size([1000.0, 900.0])
                 .build_ui_state(
                     |ui, s: &mut (UiState, Data, Option<UiCommand>)| {
                         if let Some(command) = window_settings(ui, &mut s.0, &s.1) {
@@ -10112,6 +10322,43 @@ o-such-folder",
             "the backend follows the setting"
         );
         assert!(st.autostart.is_some(), "read once from the registry");
+    }
+
+    #[test]
+    fn settings_turn_the_icon_and_notifications_off_and_exit() {
+        let (backend, _rx) = Backend::offline(data());
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1400.0, 900.0])
+            .build_eframe(|_| App {
+                backend,
+                state: UiState {
+                    tab: Tab::Settings,
+                    autostart: Some(false),
+                    prefer_administrator: Some(false),
+                    check_updates: false,
+                    ..Default::default()
+                },
+                tray: None,
+                frames: Default::default(),
+            });
+        h.run_steps(2);
+        h.get_by_label("Show the tray icon").click();
+        h.get_by_label("Notifications").click();
+        h.run_steps(2);
+        let app = h.state();
+        assert!(!app.state.tray_icon);
+        assert_eq!(app.state.tray_applied, Some(false), "the icon is removed");
+        assert!(
+            !app.backend
+                .notifications
+                .load(std::sync::atomic::Ordering::Relaxed),
+            "the tray menu and notifications follow the switch"
+        );
+        assert!(!crate::tray::exit_requested(&h.ctx));
+        h.get_by_label("Exit").click();
+        h.run_steps(1);
+        assert!(crate::tray::exit_requested(&h.ctx));
     }
 
     #[test]

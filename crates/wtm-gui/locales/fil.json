@@ -2407,5 +2407,8 @@
   "Accent color": "Kulay ng accent",
   "Choose a highlight color for controls and selections": "Pumili ng kulay ng highlight para sa mga kontrol at pinili",
   "Windows accent": "Accent ng Windows",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "Ipakita ang icon sa tray",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Kung wala ito, simulan muli ang RustWTM o gamitin ang global shortcut para ipakita ang window; nakatago rin ang mga number icon.",
+  "Exit RustWTM": "Lumabas sa RustWTM"
 }

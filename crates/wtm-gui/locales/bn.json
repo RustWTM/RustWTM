@@ -2407,5 +2407,8 @@
   "Accent color": "অ্যাকসেন্ট রঙ",
   "Choose a highlight color for controls and selections": "নিয়ন্ত্রণ ও নির্বাচনের জন্য একটি হাইলাইট রঙ বেছে নিন",
   "Windows accent": "Windows অ্যাকসেন্ট",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "ট্রে আইকন দেখান",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "এটি ছাড়া উইন্ডো দেখাতে RustWTM আবার চালু করুন বা গ্লোবাল শর্টকাট ব্যবহার করুন; সংখ্যার আইকনগুলিও লুকানো থাকবে।",
+  "Exit RustWTM": "RustWTM থেকে প্রস্থান করুন"
 }

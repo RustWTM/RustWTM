@@ -2407,5 +2407,8 @@
   "Accent color": "Cor de destaque",
   "Choose a highlight color for controls and selections": "Escolha uma cor de destaque para controles e seleções",
   "Windows accent": "Destaque do Windows",
-  "Catppuccin Frappé": "Catppuccin Frappé"
+  "Catppuccin Frappé": "Catppuccin Frappé",
+  "Show the tray icon": "Mostrar o ícone na bandeja",
+  "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Sem ele, inicie o RustWTM novamente ou use o atalho global para mostrar a janela; os ícones numéricos também ficam ocultos.",
+  "Exit RustWTM": "Sair do RustWTM"
 }
