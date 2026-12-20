@@ -227,9 +227,13 @@ impl Executor {
         let leftover: Vec<ProcessRef> = limiter
             .limited()
             .filter(|r| {
-                touched
-                    .get(&key(r))
-                    .is_none_or(|t| t.applied.limits() == Limits::default())
+                // A job whose caps failed to apply is kept for the retry,
+                // instead of a new job each time.
+                touched.get(&key(r)).is_none_or(|t| {
+                    t.applied.limits() == Limits::default()
+                        && Effective::fold(t.actions.values().flatten()).limits()
+                            == Limits::default()
+                })
             })
             .cloned()
             .collect();
@@ -335,6 +339,14 @@ impl Executor {
                 if list.is_empty() {
                     entry.actions.remove(&Source::Manual);
                 }
+            }
+            // Nothing asked for and nothing applied: not managed. A job a
+            // failed cap left is lifted on the next tick.
+            if entry.actions.is_empty()
+                && entry.pending_restores.is_empty()
+                && entry.applied == Effective::default()
+            {
+                self.touched.remove(&key(t));
             }
             r
         };
@@ -667,9 +679,8 @@ mod tests {
                 repeated.is_err(),
                 "failed controls must not become an apparent success on retry"
             );
-            assert_eq!(
-                executor.managed()[0].summary,
-                "none",
+            assert!(
+                executor.managed().is_empty(),
                 "refused controls must not be advertised as applied"
             );
         }
@@ -714,16 +725,21 @@ mod tests {
             name: "System".into(),
         };
         let mut e = Executor::new(false, EventLog::default());
-        for source in [Source::Manual, Source::Rule] {
-            let refused = e.execute(&Decision::Apply {
+        let refused = |e: &mut Executor, source| {
+            e.execute(&Decision::Apply {
                 source,
                 target: target.clone(),
                 action: Action::CpuCap(10.0),
                 reason: "refusal fixture".into(),
-            });
-            assert!(refused.is_err());
-        }
-        // The user was told the limit failed: nothing keeps it to retry.
+            })
+        };
+        assert!(refused(&mut e, Source::Manual).is_err());
+        // The user was told the limit failed: nothing keeps it to retry, and
+        // the process is not listed as managed.
+        assert!(e.managed().is_empty());
+        assert!(refused(&mut e, Source::Manual).is_err());
+        assert!(refused(&mut e, Source::Rule).is_err());
+        assert!(refused(&mut e, Source::Manual).is_err());
         assert_eq!(e.sources(&target), [Source::Rule]);
         assert_eq!(e.managed()[0].summary, "none");
     }
@@ -815,6 +831,41 @@ mod process_tests {
             )
             .unwrap();
         e.forget_exited(&HashSet::from([key(&t)]));
+        assert!(!e.limiter.is_limited(&t));
+    }
+
+    #[test]
+    fn a_job_whose_cap_failed_is_kept_for_the_retry() {
+        let (_child, t) = spawn();
+        let mut e = Executor::new(false, EventLog::default());
+        let cap = Limits {
+            cpu_percent: Some(50.0),
+            memory_bytes: None,
+        };
+        // As a cap that failed after the job was made leaves it: the job
+        // holds the process, the rule still asks, nothing counts as applied,
+        // and the retry waits.
+        e.limiter.apply(&t, cap).unwrap();
+        e.touched.insert(
+            key(&t),
+            Touched {
+                target: t.clone(),
+                original_priority: None,
+                original_eco: None,
+                original_io: None,
+                original_memory: None,
+                actions: HashMap::from([(Source::Rule, vec![Action::CpuCap(50.0)])]),
+                pending_restores: HashSet::new(),
+                applied: Effective::default(),
+                retry: Retry { wait: 2, gap: 2 },
+            },
+        );
+        e.forget_exited(&HashSet::from([key(&t)]));
+        assert!(e.limiter.is_limited(&t), "not lifted for a new job later");
+        e.forget_exited(&HashSet::from([key(&t)]));
+        e.forget_exited(&HashSet::from([key(&t)]));
+        assert_eq!(e.managed()[0].summary, "CPU ≤ 50.00%");
+        assert!(restore(&mut e, Source::Rule, &t).is_ok());
         assert!(!e.limiter.is_limited(&t));
     }
 
