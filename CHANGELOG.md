@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.42.4] - 2026-12-20
+
+[Release scope and validation](docs/0.42.4-review.md)
+
 ### Added
 
 - **Run without a tray icon**: Settings → This window → *Show the tray icon*
