@@ -16,6 +16,12 @@ All notable changes to this project are documented here. The format follows
   gap doubling up to 64 ticks while they keep failing; a later success is
   logged. A limit set by hand that failed is reported and dropped, so it
   does not take effect later.
+- **Ending stuck swarms after a clock correction**: when the clock was
+  slow as the service started (before time sync) and was corrected later,
+  copies started afterwards never counted as running long enough, so
+  `[swarm] end_after_mins` ended nothing until the service restarted. Ages
+  now follow each process from when RustWTM first saw it; setting the clock
+  forward still cannot make copies look old enough to end.
 
 ## [0.42.4] - 2026-12-20
 

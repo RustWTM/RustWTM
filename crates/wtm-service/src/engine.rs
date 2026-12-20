@@ -310,6 +310,7 @@ pub fn run(paths: &Paths, tx: Sender<EngineMsg>, rx: &Receiver<EngineMsg>) -> an
     let mut swarm_watch = wtm_policy::SwarmWatch::new();
     // Dry run: when each swarm's cleanup was last reported.
     let mut swarm_previewed: HashMap<String, Instant> = HashMap::new();
+    let mut ages = Ages::default();
     let mut executor = Executor::new(config.dry_run, shared.events.clone());
     let mut rescue = Rescue::new(
         config.reserve.clone(),
@@ -653,13 +654,17 @@ pub fn run(paths: &Paths, tx: Sender<EngineMsg>, rx: &Receiver<EngineMsg>) -> an
         }
 
         if config.swarm.end_after_mins > 0 {
+            let (wall, now) = (SystemTime::now(), Instant::now());
+            ages.update(&snap.processes, wall, now);
             end_stuck_swarms(
                 &config,
                 &snap.processes,
                 &shared,
                 &mut swarm_previewed,
-                steady_now(started),
+                &|p| ages.age(p, wall, now),
             );
+        } else {
+            ages.clear();
         }
 
         *shared
@@ -767,13 +772,48 @@ pub fn restore_saved_plan(file: &Path, say: &mut dyn FnMut(String)) {
 /// the engine; the rest follow on the next ticks.
 const SWARM_END_PER_TICK: usize = 100;
 
-/// The wall-clock time to judge process ages by, from `started` (the wall
-/// clock and the monotonic one at the engine's start): never later than the
-/// monotonic clock allows, so setting the clock forward cannot make every
-/// copy of a crowd look old enough to end. A clock set back only makes
-/// processes look younger.
-fn steady_now(started: (SystemTime, Instant)) -> SystemTime {
-    SystemTime::now().min(started.0 + started.1.elapsed())
+/// How long processes have run, to judge which copies of a crowd to end.
+///
+/// A process's age is its wall clock age when the engine first saw it plus
+/// the monotonic time since, and never more than its wall clock age now. So
+/// setting the clock forward cannot make every copy look old enough to end,
+/// a clock set back only makes them look younger, and a clock that was slow
+/// when the service started and is corrected later does not hold back the
+/// copies started after that.
+#[derive(Debug, Default)]
+struct Ages {
+    /// Per process: its wall clock age when first seen, and when that was.
+    seen: HashMap<(u32, i64), (Duration, Instant)>,
+}
+
+impl Ages {
+    /// Notes the processes not seen before and forgets the ones gone.
+    fn update(&mut self, procs: &[ProcessInfo], wall: SystemTime, now: Instant) {
+        if !self.seen.is_empty() {
+            let live: HashSet<(u32, i64)> = procs.iter().map(|p| (p.pid, p.create_time)).collect();
+            self.seen.retain(|k, _| live.contains(k));
+        }
+        for p in procs {
+            let Some(start) = p.start_time() else {
+                continue;
+            };
+            self.seen
+                .entry((p.pid, p.create_time))
+                .or_insert_with(|| (wall.duration_since(start).unwrap_or_default(), now));
+        }
+    }
+
+    /// The age of `p`; `None` before it was seen or when the wall clock
+    /// says it has not started yet.
+    fn age(&self, p: &ProcessInfo, wall: SystemTime, now: Instant) -> Option<Duration> {
+        let by_wall = wall.duration_since(p.start_time()?).ok()?;
+        let (at_sight, when) = self.seen.get(&(p.pid, p.create_time))?;
+        Some(by_wall.min(*at_sight + now.saturating_duration_since(*when)))
+    }
+
+    fn clear(&mut self) {
+        self.seen = HashMap::new();
+    }
 }
 
 /// Ends swarm copies that ran longer than `end_after_mins`, with what they
@@ -783,12 +823,17 @@ fn end_stuck_swarms(
     procs: &[ProcessInfo],
     shared: &Shared,
     previewed: &mut HashMap<String, Instant>,
-    now: SystemTime,
+    age_of: &dyn Fn(&ProcessInfo) -> Option<Duration>,
 ) {
     let age = Duration::from_secs(config.swarm.end_after_mins * 60);
     let mut budget = SWARM_END_PER_TICK;
     for swarm in wtm_policy::find_swarms(procs, &config.swarm) {
-        let stuck = swarm.older_than(age, now);
+        let stuck: Vec<&ProcessInfo> = swarm
+            .members
+            .iter()
+            .copied()
+            .filter(|p| age_of(p).is_some_and(|d| d > age))
+            .collect();
         // Not through the executor: its check for what no policy may end
         // is made here.
         if stuck.is_empty() || budget == 0 || wtm_core::automatic_end_blocked(&swarm.name).is_some()
@@ -1650,25 +1695,80 @@ mod tests {
 mod unit_tests {
     use super::*;
 
+    /// A process started at `start` by the wall clock.
+    fn started_at(pid: u32, start: SystemTime) -> ProcessInfo {
+        let since = start.duration_since(SystemTime::UNIX_EPOCH).unwrap();
+        let filetime = 116_444_736_000_000_000 + i64::try_from(since.as_nanos() / 100).unwrap();
+        ProcessInfo {
+            io: Default::default(),
+            cycle_percent: 0.0,
+            pid,
+            parent_pid: 1,
+            name: "copy.exe".into(),
+            cpu_percent: 0.0,
+            cpu_time: Duration::ZERO,
+            working_set: 0,
+            private_working_set: 0,
+            private_bytes: 0,
+            thread_count: 1,
+            handle_count: 1,
+            session_id: 1,
+            base_priority: 8,
+            gpu_percent: 0.0,
+            gpu_memory: 0,
+            io_read_rate: 0.0,
+            io_write_rate: 0.0,
+            net_rx_rate: 0.0,
+            net_tx_rate: 0.0,
+            suspended: false,
+            create_time: filetime,
+            memory: Default::default(),
+            gpu_detail: Default::default(),
+        }
+    }
+
+    /// The wall clock now, in whole seconds so file times keep it exactly.
+    fn wall_now() -> SystemTime {
+        let s = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        SystemTime::UNIX_EPOCH + Duration::from_secs(s)
+    }
+
     #[test]
-    fn process_ages_ignore_the_clock_set_forward() {
-        let now = SystemTime::now();
-        // Started an hour of wall clock ago, but only a second has passed.
-        let started = (
-            now - Duration::from_secs(3600),
-            Instant::now() - Duration::from_secs(1),
-        );
-        let steady = steady_now(started);
-        assert!(steady < now - Duration::from_secs(3000), "{steady:?}");
-        // Without a jump the wall clock is used.
-        let fair = (
-            now - Duration::from_secs(5),
-            Instant::now() - Duration::from_secs(5),
-        );
-        let d = SystemTime::now()
-            .duration_since(steady_now(fair))
-            .unwrap_or_default();
-        assert!(d < Duration::from_secs(1), "{d:?}");
+    fn ages_follow_a_slow_clock_that_is_corrected() {
+        let (w, i) = (wall_now(), Instant::now());
+        let secs = Duration::from_secs;
+        let mut ages = Ages::default();
+        // The service starts with the clock 3 hours slow.
+        let slow = w - secs(3 * 3600);
+        ages.update(&[], slow, i);
+        // Time sync corrects it; a copy starts at the right time 5 s later.
+        let copy = started_at(500, w + secs(5));
+        ages.update(std::slice::from_ref(&copy), w + secs(5), i + secs(5));
+        // 20 s after the start it has run 15 s.
+        let age = ages.age(&copy, w + secs(20), i + secs(20));
+        assert_eq!(age, Some(secs(15)));
+    }
+
+    #[test]
+    fn ages_ignore_the_clock_set_forward_or_back() {
+        let (w, i) = (wall_now(), Instant::now());
+        let secs = Duration::from_secs;
+        let mut ages = Ages::default();
+        let copy = started_at(500, w - secs(10));
+        ages.update(std::slice::from_ref(&copy), w, i);
+        // Set an hour forward a second later: 11 s, not an hour.
+        let forward = ages.age(&copy, w + secs(3601), i + secs(1));
+        assert_eq!(forward, Some(secs(11)));
+        // Set back before the copy started: no age to judge by.
+        assert_eq!(ages.age(&copy, w - secs(60), i + secs(2)), None);
+        // Set back a little: the younger wall clock age counts.
+        assert_eq!(ages.age(&copy, w - secs(5), i + secs(3)), Some(secs(5)));
+        // A copy that exited is forgotten; one not seen yet has no age.
+        ages.update(&[], w, i + secs(4));
+        assert_eq!(ages.age(&copy, w, i + secs(4)), None);
     }
 
     #[test]
@@ -1775,14 +1875,24 @@ mod unit_tests {
                 .unwrap();
         let shared = Shared::default();
         let mut previewed = HashMap::new();
-        let later = SystemTime::now() + Duration::from_secs(120);
+        // Ages by the wall clock at `at`.
+        let at = |at: SystemTime| {
+            move |p: &ProcessInfo| p.start_time().and_then(|t| at.duration_since(t).ok())
+        };
+        let later = at(SystemTime::now() + Duration::from_secs(120));
 
         // Young copies are left alone.
-        end_stuck_swarms(&config, &procs, &shared, &mut previewed, SystemTime::now());
+        end_stuck_swarms(
+            &config,
+            &procs,
+            &shared,
+            &mut previewed,
+            &at(SystemTime::now()),
+        );
         assert!(shared.events.after(0).is_empty());
 
-        end_stuck_swarms(&config, &procs, &shared, &mut previewed, later);
-        end_stuck_swarms(&config, &procs, &shared, &mut previewed, later);
+        end_stuck_swarms(&config, &procs, &shared, &mut previewed, &later);
+        end_stuck_swarms(&config, &procs, &shared, &mut previewed, &later);
         let events = shared.events.after(0);
         let previews: Vec<_> = events
             .iter()
@@ -1796,7 +1906,7 @@ mod unit_tests {
         );
 
         config.dry_run = false;
-        end_stuck_swarms(&config, &procs, &shared, &mut previewed, later);
+        end_stuck_swarms(&config, &procs, &shared, &mut previewed, &later);
         let ended = shared
             .events
             .after(0)
