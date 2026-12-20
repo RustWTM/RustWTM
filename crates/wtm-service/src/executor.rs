@@ -52,6 +52,19 @@ impl Effective {
         e
     }
 
+    /// Whether the field `action` sets is the same in `self` and `other`.
+    fn same_for(&self, other: &Self, action: &Action) -> bool {
+        match action {
+            Action::Priority(_) => self.priority == other.priority,
+            Action::EcoQos => self.eco_qos == other.eco_qos,
+            Action::IoPriority(_) => self.io == other.io,
+            Action::MemoryPriority(_) => self.memory_priority == other.memory_priority,
+            Action::CpuCap(_) | Action::MemoryCapMb(_) => self.limits() == other.limits(),
+            Action::Suspend => self.suspended == other.suspended,
+            Action::Kill | Action::TrimMemory | Action::CpuCapRelative(_) => true,
+        }
+    }
+
     fn limits(&self) -> Limits {
         Limits {
             cpu_percent: self.cpu_cap,
@@ -100,6 +113,28 @@ struct Touched {
     actions: HashMap<Source, Vec<Action>>,
     pending_restores: HashSet<Source>,
     applied: Effective,
+    retry: Retry,
+}
+
+/// When a setting that failed to apply is tried again. A source may ask
+/// only once (a rule fires once per process), so the live ticks retry it;
+/// the gap doubles while it keeps failing, so a process that always refuses
+/// costs little.
+#[derive(Debug, Default)]
+struct Retry {
+    /// Ticks to skip before the next try.
+    wait: u32,
+    /// The last gap, doubled after each failure.
+    gap: u32,
+}
+
+impl Retry {
+    const MAX_GAP: u32 = 64;
+
+    fn failed(&mut self) {
+        self.gap = (self.gap * 2).clamp(1, Self::MAX_GAP);
+        self.wait = self.gap;
+    }
 }
 
 #[derive(Debug)]
@@ -158,17 +193,32 @@ impl Executor {
     /// Drops processes that are not in `live` (the running ones).
     pub fn forget_exited(&mut self, live: &HashSet<Key>) {
         let Self {
-            limiter, touched, ..
+            limiter,
+            touched,
+            events,
+            ..
         } = self;
         touched.retain(|k, t| {
             let alive = live.contains(k);
             if !alive {
                 limiter.forget(&t.target);
-            } else if !t.pending_restores.is_empty()
-                && reconcile(limiter, t).is_ok()
-                && t.actions.is_empty()
-            {
-                return false;
+            } else if !t.pending_restores.is_empty() {
+                if reconcile(limiter, t).is_ok() && t.actions.is_empty() {
+                    return false;
+                }
+            } else if t.applied != Effective::fold(t.actions.values().flatten()) {
+                // A setting that failed to apply: no source may ask again.
+                if t.retry.wait > 0 {
+                    t.retry.wait -= 1;
+                } else if reconcile(limiter, t).is_ok() {
+                    t.retry = Retry::default();
+                    events.info(
+                        Some(&t.target),
+                        format!("applied on retry: {}", t.applied.summary()),
+                    );
+                } else {
+                    t.retry.failed();
+                }
             }
             alive
         });
@@ -264,13 +314,29 @@ impl Executor {
                 actions: HashMap::new(),
                 pending_restores: HashSet::new(),
                 applied: Effective::default(),
+                retry: Retry::default(),
             });
             notable |= source == Source::Governor && !entry.actions.contains_key(&source);
             // A newer action of the same kind from the same source replaces the old one.
             let list = entry.actions.entry(source).or_default();
             list.retain(|a| discriminant(a) != discriminant(&action));
             list.push(action);
-            reconcile(&mut self.limiter, entry)
+            let r = reconcile(&mut self.limiter, entry);
+            // The user is told a change by hand failed: it must not take
+            // effect later, when a tick retries what is still unapplied.
+            if r.is_err()
+                && source == Source::Manual
+                && !entry
+                    .applied
+                    .same_for(&Effective::fold(entry.actions.values().flatten()), &action)
+                && let Some(list) = entry.actions.get_mut(&Source::Manual)
+            {
+                list.retain(|a| *a != action);
+                if list.is_empty() {
+                    entry.actions.remove(&Source::Manual);
+                }
+            }
+            r
         };
 
         match &result {
@@ -541,6 +607,7 @@ mod tests {
                     priority: Some(PriorityLevel::Idle),
                     ..Effective::default()
                 },
+                retry: Retry::default(),
             },
         );
         let restore = Decision::Restore {
@@ -606,6 +673,59 @@ mod tests {
                 "refused controls must not be advertised as applied"
             );
         }
+    }
+
+    #[test]
+    fn a_setting_that_keeps_failing_is_retried_less_and_less_often() {
+        // A protected target refuses every control without changing it.
+        let target = ProcessRef {
+            pid: 4,
+            create_time: 0,
+            name: "System".into(),
+        };
+        let mut e = Executor::new(false, EventLog::default());
+        let refused = e.execute(&Decision::Apply {
+            source: Source::Rule,
+            target: target.clone(),
+            action: Action::Priority(PriorityLevel::Idle),
+            reason: "refusal fixture".into(),
+        });
+        assert!(refused.is_err());
+        let live = HashSet::from([key(&target)]);
+        let mut tries = Vec::new();
+        for tick in 1..=200 {
+            // A tick tries when nothing is left to wait.
+            if e.touched[&key(&target)].retry.wait == 0 {
+                tries.push(tick);
+            }
+            e.forget_exited(&live);
+        }
+        // Gaps of 1, 2, 4 ... ticks, never more than 64.
+        assert_eq!(tries, [1, 3, 6, 11, 20, 37, 70, 135, 200]);
+        assert_eq!(e.touched[&key(&target)].retry.gap, Retry::MAX_GAP);
+        assert_eq!(e.managed()[0].summary, "none", "still not applied");
+    }
+
+    #[test]
+    fn a_change_by_hand_that_failed_is_not_retried_but_a_rule_is() {
+        let target = ProcessRef {
+            pid: 4,
+            create_time: 0,
+            name: "System".into(),
+        };
+        let mut e = Executor::new(false, EventLog::default());
+        for source in [Source::Manual, Source::Rule] {
+            let refused = e.execute(&Decision::Apply {
+                source,
+                target: target.clone(),
+                action: Action::CpuCap(10.0),
+                reason: "refusal fixture".into(),
+            });
+            assert!(refused.is_err());
+        }
+        // The user was told the limit failed: nothing keeps it to retry.
+        assert_eq!(e.sources(&target), [Source::Rule]);
+        assert_eq!(e.managed()[0].summary, "none");
     }
 
     #[test]
@@ -696,6 +816,39 @@ mod process_tests {
             .unwrap();
         e.forget_exited(&HashSet::from([key(&t)]));
         assert!(!e.limiter.is_limited(&t));
+    }
+
+    #[test]
+    fn a_rule_action_that_failed_is_applied_on_a_later_tick() {
+        let (_child, t) = spawn();
+        let mut e = Executor::new(false, EventLog::default());
+        // As a failed apply leaves it: the rule asked once (it does not ask
+        // again for this process) and nothing was applied.
+        e.touched.insert(
+            key(&t),
+            Touched {
+                target: t.clone(),
+                original_priority: None,
+                original_eco: None,
+                original_io: None,
+                original_memory: None,
+                actions: HashMap::from([(
+                    Source::Rule,
+                    vec![Action::Priority(PriorityLevel::Idle)],
+                )]),
+                pending_restores: HashSet::new(),
+                applied: Effective::default(),
+                retry: Retry::default(),
+            },
+        );
+        assert_ne!(priority(&t), Some(PriorityClass::Idle));
+        e.forget_exited(&HashSet::from([key(&t)]));
+        assert_eq!(priority(&t), Some(PriorityClass::Idle));
+        assert_eq!(e.managed()[0].summary, "Idle");
+        // The original was read on the retry, so a rollback returns to it.
+        assert!(e.touched[&key(&t)].original_priority.is_some());
+        assert!(restore(&mut e, Source::Rule, &t).is_ok());
+        assert_ne!(priority(&t), Some(PriorityClass::Idle));
     }
 
     #[test]

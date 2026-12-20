@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Rule actions that failed**: a rule acts once per process, so a setting
+  Windows refused at that moment (a priority, efficiency mode, a cap) stayed
+  unapplied for as long as the process ran, while the rule counted as done.
+  Settings that an automatic source (rules, the governor, insights, game
+  mode) still asks for are now tried again on the following ticks, with the
+  gap doubling up to 64 ticks while they keep failing; a later success is
+  logged. A limit set by hand that failed is reported and dropped, so it
+  does not take effect later.
+
 ## [0.42.4] - 2026-12-20
 
 [Release scope and validation](docs/0.42.4-review.md)
