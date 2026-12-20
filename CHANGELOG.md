@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.42.5] - 2026-12-20
+
+[Release scope and validation](docs/0.42.5-review.md)
+
 ### Fixed
 
 - **Rule actions that failed**: a rule acts once per process, so a setting
