@@ -92,6 +92,53 @@ jobs:
       - name: Website package publication controls
         run: python scripts/ci/test-publish-website-media.py
 
+  arm64:
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_TARGET: aarch64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - name: Build native Windows ARM64 binaries
+        shell: pwsh
+        run: |
+          rustup target add $env:CARGO_BUILD_TARGET
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --locked --release --workspace
+
+      - name: Test the hardware reader
+        run: cargo test --locked --release -p wtm-core --lib hardware::tests
+
+      - name: Build and sample the ARM64 hardware provider
+        shell: pwsh
+        run: |
+          $bin = "target/$env:CARGO_BUILD_TARGET/release"
+          ./scripts/build-hardware.ps1 -RuntimeIdentifier win-arm64 -OutputDir "$bin/hardware"
+          $report = & "$bin/wtm.exe" sensors --json | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          # A hosted VM need not expose power meters or thermal zones.
+          if ($report.provider -notlike '*Windows performance counters*' -or $report.sampled_at_ms -le 0) {
+            throw 'The CLI did not receive an ARM64 hardware report.'
+          }
+
+      - name: Stage portable build for testing
+        shell: pwsh
+        run: |
+          $bin = "target/$env:CARGO_BUILD_TARGET/release"
+          $stage = New-Item -ItemType Directory -Path dist/arm64 -Force
+          Copy-Item "$bin/rustwtm.exe", "$bin/wtm.exe", "$bin/wtm-service.exe", LICENSE, README.md $stage
+          Copy-Item "$bin/hardware" $stage -Recurse
+
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: rustwtm-aarch64-pc-windows-msvc
+          path: dist/arm64/
+          if-no-files-found: error
+          retention-days: 7
+
   coverage:
     runs-on: windows-latest
     steps:
