@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text.Json;
 using LibreHardwareMonitor.Hardware;
@@ -25,12 +26,16 @@ internal static class Program
         // The library opens its PawnIO modules once, in Open: a driver
         // installed later is only used after the helper starts again.
         bool pawnIo = admin && PawnIoInstalled();
-        var computer = new Computer { IsCpuEnabled = true, IsGpuEnabled = true,
-            IsMotherboardEnabled = admin, IsStorageEnabled = true, IsControllerEnabled = admin };
+        bool arm64 = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+        var computer = CreateComputer(admin, arm64);
+        using var windowsCpu = arm64 ? new WindowsCpu() : null;
         int exitCode = 0;
         try
         {
             computer.Open();
+            // Rate counters need two samples, including for a one-shot CLI read.
+            // Wait only on startup, before accepting any control leases.
+            if (windowsCpu != null) await Task.Delay(1000);
             using var watchdog = new Timer(_ => { lock (Gate) Leases.Expire(); }, null, 500, 500);
             while (await ReadLineBounded() is { } line)
             {
@@ -45,7 +50,7 @@ internal static class Program
                     {
                         switch (root.GetProperty("op").GetString())
                         {
-                            case "sample": report = Sample(computer, writable, admin, pawnIo); break;
+                            case "sample": report = Sample(computer, windowsCpu, writable, admin, pawnIo); break;
                             case "restore_all":
                                 if (!Leases.RestoreAll()) throw new InvalidOperationException("Some fan defaults could not be restored");
                                 break;
@@ -92,6 +97,19 @@ internal static class Program
         return exitCode;
     }
 
+    internal static Computer CreateComputer(bool admin, bool arm64) => new()
+    {
+        // LibreHardwareMonitor 0.9.6 throws in CpuId on Snapdragon during
+        // Open(), before it can return any readings from other devices.
+        IsCpuEnabled = !arm64,
+        IsBatteryEnabled = arm64,
+        IsMemoryEnabled = arm64,
+        IsGpuEnabled = true,
+        IsStorageEnabled = true,
+        IsMotherboardEnabled = admin,
+        IsControllerEnabled = admin
+    };
+
     internal static void ValidateDuty(float value, float min, float max)
     {
         if (!float.IsFinite(value) || !float.IsFinite(min) || !float.IsFinite(max) || min < 30 || max > 100 || min > max || value < min || value > max)
@@ -133,7 +151,7 @@ internal static class Program
         return null;
     }
 
-    private static Report Sample(Computer computer, bool writable, bool admin, bool pawnIo)
+    private static Report Sample(Computer computer, WindowsCpu? windowsCpu, bool writable, bool admin, bool pawnIo)
     {
         var readings = new List<Reading>(); var channels = new List<Channel>();
         var errors = new List<string>();
@@ -165,8 +183,16 @@ internal static class Program
             foreach (var child in hardware.SubHardware) Visit(child);
         }
         foreach (var hardware in computer.Hardware) Visit(hardware);
-        string notice = Notice(admin, pawnIo);
+        string provider = "LibreHardwareMonitor 0.9.6";
+        string notice;
+        if (windowsCpu != null)
+        {
+            provider += " + Windows performance counters";
+            windowsCpu.Sample(readings);
+            notice = WindowsCpu.Notice(readings);
+        }
+        else notice = Notice(admin, pawnIo);
         if (errors.Count != 0) notice = (notice + " " + string.Join("; ", errors.Take(5))).TrimStart();
-        return new("LibreHardwareMonitor 0.9.6", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), readings, channels, notice);
+        return new(provider, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), readings, channels, notice);
     }
 }

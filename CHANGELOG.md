@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The optional hardware helper now builds for Windows ARM64 with
+  `-RuntimeIdentifier win-arm64`. It reads CPU clocks, load, cluster power
+  and thermal zones from Windows where available, avoiding a CPU detection
+  failure on Snapdragon. It also reports battery and memory sensors.
+
 ## [0.42.5] - 2026-12-20
 
 [Release scope and validation](docs/0.42.5-review.md)

@@ -131,8 +131,33 @@ internal sealed class Leases(Func<long> clock)
         Check(Program.ReadingValue(LibreHardwareMonitor.Hardware.HardwareType.Cpu, LibreHardwareMonitor.Hardware.SensorType.Clock, 0, false) is null);
         Check(Program.ReadingValue(LibreHardwareMonitor.Hardware.HardwareType.Cpu, LibreHardwareMonitor.Hardware.SensorType.Load, 0, false) == 0);
         Check(Program.ReadingValue(LibreHardwareMonitor.Hardware.HardwareType.Cpu, LibreHardwareMonitor.Hardware.SensorType.Temperature, 66.4f, true) == 66.4f);
-        Check(Program.Notice(true, false).Contains("PawnIO") && Program.Notice(false, false).Contains("administrator") && Program.Notice(true, true) == "");
-        Console.WriteLine("PASS: lease deadlines, renewal, expiry, rollback retry, shutdown, duty bounds, unavailable readings and driver notices");
+        var arm = Program.CreateComputer(admin: false, arm64: true);
+        Check(!arm.IsCpuEnabled && arm.IsBatteryEnabled && arm.IsMemoryEnabled);
+        var x64 = Program.CreateComputer(admin: false, arm64: false);
+        Check(x64.IsCpuEnabled && !x64.IsBatteryEnabled && !x64.IsMemoryEnabled);
+        Check(Program.Notice(true, false).Contains("PawnIO"));
+        Check(Program.Notice(false, false).Contains("administrator"));
+        Check(Program.Notice(true, true) == "");
+        TestWindowsCounters();
+        Console.WriteLine("PASS: lease deadlines, renewal, expiry, rollback retry, shutdown, duty bounds, unavailable readings, driver notices and Windows counters");
+    }
+
+    private static void TestWindowsCounters()
+    {
+        static void Check(bool condition) { if (!condition) throw new Exception("Windows counter assertion failed"); }
+        var clock = WindowsCpu.ConvertReading(WindowsCpu.Counter.Frequency, "1,3", 2450);
+        Check(clock is { Kind: "clock", Value: 2450, Id: "/windows/cpu/clock/1,3" });
+        Check(WindowsCpu.ConvertReading(WindowsCpu.Counter.Frequency, "0,_Total", 1800) is null);
+        Check(WindowsCpu.ConvertReading(WindowsCpu.Counter.Load, "_Total", 0) is { Value: 0 });
+        Check(WindowsCpu.ConvertReading(WindowsCpu.Counter.Load, "_Total", double.NaN) is null);
+        Check(WindowsCpu.ConvertReading(WindowsCpu.Counter.Power, "cpu_cluster_1", 1250) is { Kind: "power", Value: 1.25f });
+        Check(WindowsCpu.ConvertReading(WindowsCpu.Counter.Power, "SYS", 9000) is null);
+        Check(WindowsCpu.ConvertReading(WindowsCpu.Counter.Power, "CPU_CLUSTER_", 200) is null);
+        var zone = WindowsCpu.ConvertReading(WindowsCpu.Counter.Temperature, "TZ0", 3164);
+        Check(zone is { Kind: "temperature", Value: 43.25f, Device: "Thermal zones (ACPI)" });
+        Check(WindowsCpu.ConvertReading(WindowsCpu.Counter.Temperature, "TZ00", 0) is null);
+        Check(WindowsCpu.Notice([clock!]) == "" && WindowsCpu.Notice([clock!, zone!]).Contains("firmware"));
+        Check(WindowsCpu.Notice([]).Contains("no CPU"));
     }
 
     private static void TestFailedWriteRestoration()

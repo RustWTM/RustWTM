@@ -1,12 +1,14 @@
 param(
     [string]$OutputDir = 'target/debug/hardware',
-    [switch]$FrameworkDependent
+    [switch]$FrameworkDependent,
+    [ValidateSet('win-x64', 'win-arm64')]
+    [string]$RuntimeIdentifier = 'win-x64'
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $project = Join-Path $root 'hardware/Wtm.Hardware/Wtm.Hardware.csproj'
 $output = if ([IO.Path]::IsPathRooted($OutputDir)) { $OutputDir } else { Join-Path $root $OutputDir }
-dotnet publish $project -c Release -r win-x64 --self-contained ($FrameworkDependent.IsPresent -eq $false).ToString().ToLowerInvariant() -p:RestoreLockedMode=true -o $output
+dotnet publish $project -c Release -r $RuntimeIdentifier --self-contained ($FrameworkDependent.IsPresent -eq $false).ToString().ToLowerInvariant() -p:RestoreLockedMode=true -o $output
 if ($LASTEXITCODE -ne 0) { throw 'Hardware provider build failed.' }
 $notices = @('RustWTM hardware provider: LibreHardwareMonitorLib 0.9.6 (MPL-2.0).',
     'Unmodified upstream library. Source: https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/tree/3d331e3370efb858411f19511373eff65a218701',
@@ -36,7 +38,7 @@ foreach ($group in $lock.dependencies.PSObject.Properties) {
         }
     }
 }
-$runtime = Join-Path $packageRoot 'microsoft.netcore.app.runtime.win-x64/8.0.31'
+$runtime = Join-Path $packageRoot "microsoft.netcore.app.runtime.$RuntimeIdentifier/8.0.31"
 foreach ($name in 'LICENSE.TXT', 'THIRD-PARTY-NOTICES.TXT') {
     $file = Join-Path $runtime $name
     if (Test-Path -LiteralPath $file) { $notices += "`n--- .NET $name ---`n"; $notices += Get-Content -LiteralPath $file -Raw }
