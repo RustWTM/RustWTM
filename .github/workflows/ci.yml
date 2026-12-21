@@ -109,8 +109,10 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           cargo build --locked --release --workspace
 
-      - name: Test the hardware reader
-        run: cargo test --locked --release -p wtm-core --lib hardware::tests
+      - name: Test hardware readings and memory map labels
+        run: >-
+          cargo test --locked --release -p wtm-core -p wtm-sys --lib --
+          hardware::tests memory_map::tests::names_its_own_heaps_stacks_peb_and_tebs
 
       - name: Build and sample the ARM64 hardware provider
         shell: pwsh
