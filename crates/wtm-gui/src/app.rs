@@ -713,6 +713,7 @@ struct Prefs {
     process_heat: bool,
     process_stripes: bool,
     process_descriptions: bool,
+    process_marks: bool,
     process_hold_sorting: bool,
     process_hide_system: bool,
     process_hide_idle: bool,
@@ -823,6 +824,7 @@ impl UiState {
             process_heat: p.heat,
             process_stripes: p.stripes,
             process_descriptions: p.descriptive_names,
+            process_marks: p.marks,
             process_hold_sorting: p.hold_sorting,
             process_hide_system: p.hide_system,
             process_hide_idle: p.hide_idle,
@@ -887,6 +889,7 @@ impl UiState {
         p.heat = prefs.process_heat;
         p.stripes = prefs.process_stripes;
         p.descriptive_names = prefs.process_descriptions;
+        p.marks = prefs.process_marks;
         p.hold_sorting = prefs.process_hold_sorting;
         p.hide_system = prefs.process_hide_system;
         p.hide_idle = prefs.process_hide_idle;
@@ -1192,6 +1195,7 @@ impl eframe::App for App {
         }
         data.alert_watch.settings = state.alerts;
         data.container_alerts.set_settings(state.container_alerts);
+        data.mark_programs = state.processes.marks;
         // Freeing memory may start from the status bar on any page, or from
         // the tray while the window is hidden.
         if let Some(result) = state.toolkit.poll_memory() {
@@ -1790,6 +1794,7 @@ impl eframe::App for App {
                                 gpu_order: &gpu_order,
                                 gui_objects: &data.gui_objects,
                                 publishers: &data.publishers,
+                                trust: &data.trust,
                                 process_states: &data.process_states,
                             };
                             // GDI and USER objects, I/O priority and

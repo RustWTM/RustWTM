@@ -2416,5 +2416,11 @@
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "లైవ్ రీడింగ్‌లతో ఉన్న చిన్న విండో, RustWTM ట్రేలో ఉన్నప్పుడు కూడా తెరిచే ఉంటుంది. ఎక్కడికైనా లాగండి; RustWTM తెరవడానికి డబుల్-క్లిక్ చేయండి.",
   "Readings in one row": "ఒకే వరుసలో రీడింగ్‌లు",
   "Monitor above other windows": "ఇతర విండోల పైన మానిటర్",
-  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: ఈ {1} ప్రాసెస్‌లు: {2}? పునఃప్రారంభించే వరకు అవి స్పందించవు మరియు ఏ పనీ చేయవు."
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: ఈ {1} ప్రాసెస్‌లు: {2}? పునఃప్రారంభించే వరకు అవి స్పందించవు మరియు ఏ పనీ చేయవు.",
+  "32-bit": "32-బిట్",
+  "Changed after signing": "సంతకం తర్వాత మార్చబడింది",
+  "The program file does not match its digital signature: it was changed after it was signed.": "ప్రోగ్రామ్ ఫైల్ దాని డిజిటల్ సంతకంతో సరిపోలడం లేదు: సంతకం చేసిన తర్వాత అది మార్చబడింది.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "ప్రోగ్రామ్ ఫైల్‌కు డిజిటల్ సంతకం లేదు. చాలా చిన్న లేదా సొంతంగా రూపొందించిన ప్రోగ్రామ్‌లకు అది ఉండదు; అది మాత్రమే హానికరమని అర్థం కాదు.",
+  "Mark 32-bit and unsigned programs": "32-బిట్ మరియు సంతకం లేని ప్రోగ్రామ్‌లను గుర్తించు",
+  "Signatures are checked on this PC, without going online.": "సంతకాలు ఆన్‌లైన్‌కు వెళ్లకుండా ఈ PC లోనే తనిఖీ చేయబడతాయి."
 }

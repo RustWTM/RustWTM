@@ -2416,5 +2416,11 @@
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "RustWTM がトレイにある間も開いたままの、リアルタイムの値を示す小さなウィンドウです。好きな場所にドラッグできます。ダブルクリックで RustWTM を開きます。",
   "Readings in one row": "値を 1 行に並べる",
   "Monitor above other windows": "モニターを他のウィンドウの手前に表示",
-  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "次の {1} 個のプロセスに対して「{0}」を実行しますか: {2}? 再開するまで応答しなくなり、処理も行われません。"
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "次の {1} 個のプロセスに対して「{0}」を実行しますか: {2}? 再開するまで応答しなくなり、処理も行われません。",
+  "32-bit": "32 ビット",
+  "Changed after signing": "署名後に変更",
+  "The program file does not match its digital signature: it was changed after it was signed.": "プログラム ファイルがデジタル署名と一致しません。署名後に変更されています。",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "プログラム ファイルにデジタル署名がありません。小規模なプログラムや自作のプログラムには署名がないことも多く、それだけで有害とは限りません。",
+  "Mark 32-bit and unsigned programs": "32 ビットと未署名のプログラムに印を付ける",
+  "Signatures are checked on this PC, without going online.": "署名はオンラインに接続せず、この PC 上で確認します。"
 }

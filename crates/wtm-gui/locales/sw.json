@@ -2416,5 +2416,11 @@
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Dirisha dogo lenye vipimo vya moja kwa moja linalobaki wazi RustWTM ikiwa kwenye trei. Liburute popote; bofya mara mbili ili kufungua RustWTM.",
   "Readings in one row": "Vipimo katika safu moja",
   "Monitor above other windows": "Kifuatiliaji juu ya madirisha mengine",
-  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} michakato hii {1}: {2}? Itaacha kuitikia na haitafanya kazi yoyote hadi iendelezwe."
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} michakato hii {1}: {2}? Itaacha kuitikia na haitafanya kazi yoyote hadi iendelezwe.",
+  "32-bit": "Biti 32",
+  "Changed after signing": "Imebadilishwa baada ya kutiwa saini",
+  "The program file does not match its digital signature: it was changed after it was signed.": "Faili ya programu hailingani na saini yake ya kidijitali: ilibadilishwa baada ya kutiwa saini.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "Faili ya programu haina saini ya kidijitali. Programu nyingi ndogo au za kujitengenezea hazina; hilo pekee halimaanishi ni hatari.",
+  "Mark 32-bit and unsigned programs": "Weka alama kwenye programu za biti 32 na zisizo na saini",
+  "Signatures are checked on this PC, without going online.": "Saini hukaguliwa kwenye PC hii, bila kwenda mtandaoni."
 }

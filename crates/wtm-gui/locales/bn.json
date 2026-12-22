@@ -2416,5 +2416,11 @@
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "লাইভ রিডিংসহ একটি ছোট উইন্ডো, যা RustWTM ট্রেতে থাকলেও খোলা থাকে। যেকোনো জায়গায় টেনে নিন; RustWTM খুলতে ডাবল-ক্লিক করুন।",
   "Readings in one row": "এক সারিতে রিডিং",
   "Monitor above other windows": "অন্য উইন্ডোর উপরে মনিটর",
-  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "এই {1}টি প্রসেস: {2} — {0}? পুনরায় চালু না হওয়া পর্যন্ত এগুলো সাড়া দেবে না এবং কোনো কাজ করবে না।"
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "এই {1}টি প্রসেস: {2} — {0}? পুনরায় চালু না হওয়া পর্যন্ত এগুলো সাড়া দেবে না এবং কোনো কাজ করবে না।",
+  "32-bit": "৩২-বিট",
+  "Changed after signing": "স্বাক্ষরের পরে পরিবর্তিত",
+  "The program file does not match its digital signature: it was changed after it was signed.": "প্রোগ্রাম ফাইলটি এর ডিজিটাল স্বাক্ষরের সঙ্গে মেলে না: স্বাক্ষরের পরে এটি পরিবর্তন করা হয়েছে।",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "প্রোগ্রাম ফাইলটির কোনো ডিজিটাল স্বাক্ষর নেই। অনেক ছোট বা নিজে তৈরি প্রোগ্রামে এটি থাকে না; শুধু এতে ক্ষতিকর বোঝায় না।",
+  "Mark 32-bit and unsigned programs": "৩২-বিট ও স্বাক্ষরহীন প্রোগ্রাম চিহ্নিত করুন",
+  "Signatures are checked on this PC, without going online.": "স্বাক্ষর এই পিসিতেই, অনলাইনে না গিয়ে যাচাই করা হয়।"
 }

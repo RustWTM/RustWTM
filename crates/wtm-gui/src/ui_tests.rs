@@ -2511,6 +2511,11 @@ fn extra_with<'a>(
                 std::sync::LazyLock::new(Default::default);
             &EMPTY
         },
+        trust: {
+            static EMPTY: std::sync::LazyLock<crate::program_marks::Trust> =
+                std::sync::LazyLock::new(Default::default);
+            &EMPTY
+        },
         process_states: {
             static EMPTY: std::sync::LazyLock<crate::backend::ProcessStates> =
                 std::sync::LazyLock::new(Default::default);
@@ -3384,4 +3389,79 @@ fn shift_and_the_arrow_keys_grow_and_shrink_the_selection() {
     count(&mut h, Key::ArrowUp, None);
     // Past the anchor it grows the other way.
     count(&mut h, Key::ArrowUp, Some("2 selected"));
+}
+
+#[test]
+fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
+    use wtm_core::control::{Architecture, ProcessFacts};
+    use wtm_sys::modules::FileTrust;
+    let snap = snapshot();
+    let paths: crate::backend::CommandLines = snap
+        .processes
+        .iter()
+        .map(|p| ((p.pid, p.create_time), format!(r"C:\Apps\{}", p.name)))
+        .collect();
+    let trust: crate::program_marks::Trust = [
+        ("alpha.exe", FileTrust::Unsigned),
+        ("alpha-child.exe", FileTrust::Altered),
+        // Neither is a finding about the program.
+        ("beta.exe", FileTrust::Unknown),
+        ("System", FileTrust::Signed),
+    ]
+    .into_iter()
+    .map(|(name, trust)| (format!(r"C:\Apps\{name}"), ((1, None), trust)))
+    .collect();
+    let facts: crate::backend::FactsMap = snap
+        .processes
+        .iter()
+        .map(|p| {
+            let x86 = p.pid == 200;
+            let facts = ProcessFacts {
+                architecture: Some(if x86 {
+                    Architecture::X86
+                } else {
+                    Architecture::X64
+                }),
+                ..Default::default()
+            };
+            ((p.pid, p.create_time), facts)
+        })
+        .collect();
+    for mode in [
+        crate::processes::ViewMode::List,
+        crate::processes::ViewMode::Apps,
+    ] {
+        let mut view = ProcessView::default();
+        view.mode = mode;
+        let (snap, paths, trust, facts) =
+            (snap.clone(), paths.clone(), trust.clone(), facts.clone());
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1300.0, 700.0])
+            .build_ui_state(
+                move |ui, view: &mut ProcessView| {
+                    let managed = ManagedMap::new();
+                    let mut extra = extra(&managed);
+                    extra.image_paths = &paths;
+                    extra.trust = &trust;
+                    extra.facts = &facts;
+                    let _ = view.ui(ui, &snap, &extra);
+                },
+                view,
+            );
+        h.run();
+        let count = |h: &Harness<'_, ProcessView>, label: &str| h.query_all_by_label(label).count();
+        for label in ["Unsigned", "Changed after signing", "32-bit"] {
+            assert_eq!(count(&h, label), 1, "{label} in {mode:?}");
+        }
+        // Beside the name, inside its column, also when the name is cut short.
+        let mark = h.get_by_label("Changed after signing").rect();
+        let pid = h.get_by_label("PID").rect();
+        assert!(mark.max.x <= pid.max.x, "{mark:?} {pid:?}");
+        h.state_mut().marks = false;
+        h.run();
+        for label in ["Unsigned", "Changed after signing", "32-bit"] {
+            assert_eq!(count(&h, label), 0, "{label} turned off");
+        }
+    }
 }

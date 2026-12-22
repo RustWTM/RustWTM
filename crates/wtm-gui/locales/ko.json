@@ -2416,5 +2416,11 @@
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "RustWTM이 트레이에 있는 동안에도 열려 있는, 실시간 수치를 보여 주는 작은 창입니다. 원하는 곳으로 끌어다 놓고, 두 번 클릭하면 RustWTM이 열립니다.",
   "Readings in one row": "수치를 한 줄로 표시",
   "Monitor above other windows": "모니터를 다른 창 위에 표시",
-  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: 이 프로세스 {1}개({2})? 다시 시작할 때까지 응답하지 않고 아무 작업도 하지 않습니다."
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: 이 프로세스 {1}개({2})? 다시 시작할 때까지 응답하지 않고 아무 작업도 하지 않습니다.",
+  "32-bit": "32비트",
+  "Changed after signing": "서명 후 변경됨",
+  "The program file does not match its digital signature: it was changed after it was signed.": "프로그램 파일이 디지털 서명과 일치하지 않습니다. 서명된 후에 변경되었습니다.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "프로그램 파일에 디지털 서명이 없습니다. 작은 프로그램이나 직접 만든 프로그램에는 없는 경우가 많으며, 그것만으로 해롭다는 뜻은 아닙니다.",
+  "Mark 32-bit and unsigned programs": "32비트 및 서명되지 않은 프로그램 표시",
+  "Signatures are checked on this PC, without going online.": "서명은 온라인에 연결하지 않고 이 PC에서 확인합니다."
 }

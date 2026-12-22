@@ -7,8 +7,8 @@ use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::AsRawHandle;
 
 use windows::Win32::Foundation::{
-    ERROR_BAD_LENGTH, HANDLE, HWND, TRUST_E_NOSIGNATURE, TRUST_E_PROVIDER_UNKNOWN,
-    TRUST_E_SUBJECT_FORM_UNKNOWN,
+    ERROR_BAD_LENGTH, HANDLE, HWND, TRUST_E_BAD_DIGEST, TRUST_E_NOSIGNATURE,
+    TRUST_E_PROVIDER_UNKNOWN, TRUST_E_SUBJECT_FORM_UNKNOWN,
 };
 use windows::Win32::Security::Cryptography::Catalog::{
     CATALOG_INFO, CryptCATAdminAcquireContext2, CryptCATAdminCalcHashFromFileHandle2,
@@ -147,6 +147,55 @@ pub fn signature(path: &str) -> Signature {
             Some(Verdict::NoSignature) | None => Signature::Unsigned,
         },
     }
+}
+
+/// What a file's signature says beyond doubt, offline.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileTrust {
+    Signed,
+    Unsigned,
+    /// Its contents are not the ones that were signed.
+    Altered,
+    /// Cannot be told: the file cannot be read, its certificates cannot be
+    /// followed offline, or its app package carries the signature.
+    Unknown,
+}
+
+/// Like [`signature`], but keeps "cannot tell" apart from "unsigned" and
+/// from a bad signature.
+pub fn file_trust(path: &str) -> FileTrust {
+    if File::open(path).is_err() {
+        return FileTrust::Unknown;
+    }
+    let wide = to_wide(path);
+    let embedded = verify_embedded(&wide);
+    let catalog = match embedded {
+        Verdict::NoSignature => verify_catalog(path, &wide),
+        _ => None,
+    };
+    trust_of(&embedded, catalog.as_ref(), in_app_package(path))
+}
+
+fn trust_of(embedded: &Verdict, catalog: Option<&Verdict>, packaged: bool) -> FileTrust {
+    match (embedded, catalog) {
+        (Verdict::Trusted(_), _) | (_, Some(Verdict::Trusted(_))) => FileTrust::Signed,
+        (Verdict::Failed(code), _) if *code == TRUST_E_BAD_DIGEST => FileTrust::Altered,
+        (Verdict::NoSignature, Some(Verdict::NoSignature)) if !packaged => FileTrust::Unsigned,
+        _ => FileTrust::Unknown,
+    }
+}
+
+/// Whether `path` is in a folder where Windows installs app packages:
+/// `WindowsApps` in Program Files, or at the root of another drive. Windows
+/// checks those files against the package's own signature.
+fn in_app_package(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    let Some(rest) = lower.get(1..).and_then(|p| p.strip_prefix(r":\")) else {
+        return false;
+    };
+    rest.strip_prefix(r"program files\")
+        .unwrap_or(rest)
+        .starts_with(r"windowsapps\")
 }
 
 /// Who signed a file inside it (not through a catalog), offline.
@@ -482,6 +531,44 @@ mod tests {
     fn member_tag_is_upper_hex() {
         assert_eq!(hex_upper(&[0x00, 0xab, 0x7f]), "00AB7F");
         assert_eq!(hex_upper(&[]), "");
+    }
+
+    #[test]
+    fn only_certain_verdicts_are_called_unsigned_or_altered() {
+        let bad = Verdict::Failed(TRUST_E_BAD_DIGEST);
+        // CERT_E_CHAINING: an intermediate certificate is not on this PC.
+        let chain = Verdict::Failed(HRESULT(0x800B_010A_u32 as i32));
+        let none = Verdict::NoSignature;
+        let good = Verdict::Trusted(None);
+        assert_eq!(trust_of(&good, None, false), FileTrust::Signed);
+        assert_eq!(trust_of(&none, Some(&good), false), FileTrust::Signed);
+        assert_eq!(trust_of(&none, Some(&none), false), FileTrust::Unsigned);
+        assert_eq!(trust_of(&none, Some(&none), true), FileTrust::Unknown);
+        assert_eq!(trust_of(&none, None, false), FileTrust::Unknown);
+        assert_eq!(trust_of(&none, Some(&chain), false), FileTrust::Unknown);
+        assert_eq!(trust_of(&bad, None, false), FileTrust::Altered);
+        assert_eq!(trust_of(&chain, None, false), FileTrust::Unknown);
+    }
+
+    #[test]
+    fn app_packages_are_known_by_their_install_folder_only() {
+        assert!(in_app_package(
+            r"C:\Program Files\WindowsApps\Some.App_1\app.exe"
+        ));
+        assert!(in_app_package(r"D:\WindowsApps\Some.App_1\app.exe"));
+        // Anyone can create a folder of that name elsewhere.
+        assert!(!in_app_package(r"C:\Users\me\WindowsApps\app.exe"));
+        assert!(!in_app_package(r"C:\Program Files\App\app.exe"));
+        assert!(!in_app_package(""));
+    }
+
+    #[test]
+    fn real_files_are_told_apart() {
+        assert_eq!(file_trust(&system32("kernel32.dll")), FileTrust::Signed);
+        // This test program is built here and signed by nobody.
+        let me = std::env::current_exe().unwrap();
+        assert_eq!(file_trust(&me.to_string_lossy()), FileTrust::Unsigned);
+        assert_eq!(file_trust(r"C:\no\such\file.exe"), FileTrust::Unknown);
     }
 
     #[test]

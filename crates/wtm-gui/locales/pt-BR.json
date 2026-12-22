@@ -2416,5 +2416,11 @@
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Uma pequena janela com leituras ao vivo que permanece aberta enquanto o RustWTM está na bandeja. Arraste-a para qualquer lugar; clique duas vezes nela para abrir o RustWTM.",
   "Readings in one row": "Leituras em uma linha",
   "Monitor above other windows": "Monitor acima das outras janelas",
-  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} estes {1} processos: {2}? Eles param de responder e não fazem nada até serem retomados."
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} estes {1} processos: {2}? Eles param de responder e não fazem nada até serem retomados.",
+  "32-bit": "32 bits",
+  "Changed after signing": "Alterado após a assinatura",
+  "The program file does not match its digital signature: it was changed after it was signed.": "O arquivo do programa não corresponde à assinatura digital: foi alterado depois de assinado.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "O arquivo do programa não tem assinatura digital. Muitos programas pequenos ou compilados pelo próprio usuário não têm; isso por si só não indica perigo.",
+  "Mark 32-bit and unsigned programs": "Marcar programas de 32 bits e não assinados",
+  "Signatures are checked on this PC, without going online.": "As assinaturas são verificadas neste PC, sem acessar a internet."
 }

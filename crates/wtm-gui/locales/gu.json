@@ -2416,5 +2416,11 @@
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "લાઇવ રીડિંગ સાથેની નાની વિન્ડો, જે RustWTM ટ્રેમાં હોય ત્યારે પણ ખુલ્લી રહે છે. તેને ગમે ત્યાં ખેંચો; RustWTM ખોલવા માટે ડબલ-ક્લિક કરો.",
   "Readings in one row": "એક હરોળમાં રીડિંગ",
   "Monitor above other windows": "અન્ય વિન્ડોની ઉપર મોનિટર",
-  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "આ {1} પ્રોસેસ {0}: {2}? ફરી શરૂ ન થાય ત્યાં સુધી તે પ્રતિસાદ આપશે નહીં અને કોઈ કામ કરશે નહીં."
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "આ {1} પ્રોસેસ {0}: {2}? ફરી શરૂ ન થાય ત્યાં સુધી તે પ્રતિસાદ આપશે નહીં અને કોઈ કામ કરશે નહીં.",
+  "32-bit": "32-બિટ",
+  "Changed after signing": "સહી પછી બદલાયેલ",
+  "The program file does not match its digital signature: it was changed after it was signed.": "પ્રોગ્રામ ફાઇલ તેની ડિજિટલ સહી સાથે મેળ ખાતી નથી: સહી થયા પછી તે બદલવામાં આવી છે.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "પ્રોગ્રામ ફાઇલમાં ડિજિટલ સહી નથી. ઘણા નાના અથવા જાતે બનાવેલા પ્રોગ્રામમાં તે હોતી નથી; માત્ર આથી નુકસાનકારક ગણાય નહીં.",
+  "Mark 32-bit and unsigned programs": "32-બિટ અને સહી વિનાના પ્રોગ્રામ ચિહ્નિત કરો",
+  "Signatures are checked on this PC, without going online.": "સહીઓ આ PC પર, ઑનલાઇન ગયા વિના તપાસાય છે."
 }

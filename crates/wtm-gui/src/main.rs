@@ -55,6 +55,7 @@ mod power_controls;
 mod preferences;
 mod process_columns;
 mod processes;
+mod program_marks;
 mod release_notes;
 mod resource_strip;
 mod rules;

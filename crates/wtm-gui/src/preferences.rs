@@ -203,6 +203,13 @@ pub fn processes(
     );
     option_switch(
         ui,
+        icon::LIST,
+        crate::i18n::tr("Mark 32-bit and unsigned programs"),
+        crate::i18n::tr("Signatures are checked on this PC, without going online."),
+        &mut view.marks,
+    );
+    option_switch(
+        ui,
         icon::CHART,
         crate::i18n::tr("Heat map"),
         "",

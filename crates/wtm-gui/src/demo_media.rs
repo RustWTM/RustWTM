@@ -361,6 +361,34 @@ pub(super) fn data() -> Data {
             (path_of(p.name), Some(Arc::new(icon(p.color, shape))))
         })
         .collect::<HashMap<_, _>>();
+    // One of each mark; everything else is signed.
+    d.trust = PROGRAMS
+        .iter()
+        .map(|p| {
+            let trust = match p.name {
+                "cargo.exe" | "rustc.exe" => wtm_sys::modules::FileTrust::Unsigned,
+                _ => wtm_sys::modules::FileTrust::Signed,
+            };
+            (path_of(p.name), ((1, None), trust))
+        })
+        .collect();
+    d.facts = snap
+        .processes
+        .iter()
+        .map(|p| {
+            use wtm_core::control::{Architecture, ProcessFacts};
+            let old = p.name == "music.exe";
+            let facts = ProcessFacts {
+                architecture: Some(if old {
+                    Architecture::X86
+                } else {
+                    Architecture::X64
+                }),
+                ..Default::default()
+            };
+            ((p.pid, p.create_time), facts)
+        })
+        .collect();
     d.history = history();
     d.events.push_back(wtm_ipc::Event {
         id: 1,

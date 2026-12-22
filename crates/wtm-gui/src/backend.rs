@@ -435,6 +435,10 @@ pub struct Data {
     /// The company in each image's version resource (Task Manager's
     /// Publisher), read with the description.
     pub publishers: std::collections::HashMap<String, Option<String>>,
+    /// Mark 32-bit and unsigned programs, as the window's setting says.
+    pub mark_programs: bool,
+    /// What each image's digital signature says, while they are marked.
+    pub trust: crate::program_marks::Trust,
     /// File version per image path; `None` when the file has none.
     pub versions: std::collections::HashMap<String, Option<String>>,
     /// Facts per process instance, read once with this window's own rights.
@@ -830,6 +834,7 @@ impl Backend {
             controls: None,
             sampler_paused: false,
             facts: crate::device_facts::Collector::default(),
+            program_marks: Default::default(),
         };
         let worker = std::thread::Builder::new()
             .name("backend".into())
@@ -892,6 +897,7 @@ struct CpuObservation {
 }
 
 struct Worker {
+    program_marks: crate::program_marks::Checker,
     local_hardware: Option<wtm_core::hardware::LocalHardware>,
     /// When startup impact was last read.
     startup_impact_at: Option<Instant>,
@@ -1125,6 +1131,7 @@ impl Worker {
                         self.load(Panel::Config);
                     }
                     refresh_icons(&self.data);
+                    self.program_marks.refresh(&self.data, &self.ctx);
                     refresh_gui_objects(&self.data);
                     self.threads.refresh(&self.data);
                     self.sampler_paused = true;
@@ -1158,6 +1165,7 @@ impl Worker {
         publish_local(&mut data, sample);
         drop(data);
         refresh_icons(&self.data);
+        self.program_marks.refresh(&self.data, &self.ctx);
         refresh_gui_objects(&self.data);
         self.threads.refresh(&self.data);
     }
@@ -3448,6 +3456,7 @@ mod tests {
             controls: None,
             sampler_paused: false,
             facts: crate::device_facts::Collector::default(),
+            program_marks: Default::default(),
         }
     }
 

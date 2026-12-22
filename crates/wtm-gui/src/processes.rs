@@ -289,6 +289,7 @@ pub struct Extra<'a> {
     pub gui_objects: &'a crate::backend::GuiObjects,
     /// Company per image path.
     pub publishers: &'a HashMap<String, Option<String>>,
+    pub trust: &'a crate::program_marks::Trust,
     /// I/O priority and efficiency mode, while one of their columns is shown.
     pub process_states: &'a crate::backend::ProcessStates,
 }
@@ -389,6 +390,20 @@ impl Extra<'_> {
         self.image_path(p)
             .and_then(|path| self.versions.get(path)?.as_deref())
             .unwrap_or("")
+    }
+
+    fn marks(&self, p: &ProcessInfo) -> crate::program_marks::Marks {
+        use wtm_sys::modules::FileTrust;
+        let trust = self
+            .image_path(p)
+            .and_then(|path| self.trust.get(path))
+            .map(|(_, trust)| *trust);
+        let architecture = self.facts(p).and_then(|f| f.architecture);
+        crate::program_marks::Marks {
+            x86: architecture == Some(wtm_core::control::Architecture::X86),
+            unsigned: trust == Some(FileTrust::Unsigned),
+            altered: trust == Some(FileTrust::Altered),
+        }
     }
 
     fn architecture(&self, p: &ProcessInfo) -> String {
@@ -809,6 +824,8 @@ pub struct ProcessView {
     pub heat: bool,
     pub stripes: bool,
     pub descriptive_names: bool,
+    /// Mark 32-bit, unsigned and altered programs beside their names.
+    pub marks: bool,
     fit_widths: bool,
     reset_widths: bool,
     pub hold_sorting: bool,
@@ -926,6 +943,7 @@ impl Default for ProcessView {
             heat: true,
             stripes: false,
             descriptive_names: true,
+            marks: true,
             fit_widths: false,
             reset_widths: false,
             hold_sorting: true,
@@ -1033,6 +1051,10 @@ impl ProcessView {
         ui.checkbox(
             &mut self.descriptive_names,
             crate::i18n::tr("Show process descriptions"),
+        );
+        ui.checkbox(
+            &mut self.marks,
+            crate::i18n::tr("Mark 32-bit and unsigned programs"),
         );
         crate::theme::TableLines::controls(ui);
     }
@@ -2402,13 +2424,29 @@ impl ProcessView {
                                                 RichText::new(format!("  {}", services_summary(hosted))).weak().small()
                                                     .append_to(&mut job, ui.style(), egui::FontSelection::Default, Align::Center);
                                             }
+                                            let members = group.map(|g| g.members.as_slice());
+                                            let marks = if !self.marks {
+                                                Default::default()
+                                            } else if let Some(members) = members {
+                                                members
+                                                    .iter()
+                                                    .map(|&i| extra.marks(&snap.processes[i]))
+                                                    .fold(Default::default(), crate::program_marks::Marks::or)
+                                            } else {
+                                                extra.marks(p)
+                                            };
                                             let label = egui::Label::new(job);
                                             let label = if ui.is_sizing_pass() { label.extend() } else { label.truncate() };
-                                            ui.add(label);
+                                            let room = (ui.available_width() - marks.width(ui)).max(40.0);
+                                            ui.scope(|ui| {
+                                                if !ui.is_sizing_pass() {
+                                                    ui.set_max_width(room);
+                                                }
+                                                ui.add(label);
+                                            });
                                             // `p` is a group row's oldest member alone: the row is
                                             // suspended when every member is, and not responding
                                             // when any member's window is (only windows hang).
-                                            let members = group.map(|g| g.members.as_slice());
                                             let procs = &snap.processes;
                                             let suspended = agreed(members, procs, p, |q| Some(q.suspended)) == Some(true);
                                             let hung = members.map_or(extra.hung.contains_key(&p.pid), |m| m.iter().any(|&i| extra.hung.contains_key(&procs[i].pid)));
@@ -2433,6 +2471,7 @@ impl ProcessView {
                                                     .small(),
                                                 );
                                             }
+                                            marks.show(ui);
                                         }
                                         Col::Pid => right(ui, p.pid.to_string()),
                                         Col::Cpu => right(ui, crate::i18n::percent(format!("{:.1}", p.cpu_percent))),
@@ -3770,6 +3809,7 @@ mod tests {
             services: Box::leak(Box::default()),
             gui_objects: Box::leak(Box::default()),
             publishers: Box::leak(Box::default()),
+            trust: Box::leak(Box::default()),
             process_states: Box::leak(Box::default()),
             gpu_order: &[],
         }

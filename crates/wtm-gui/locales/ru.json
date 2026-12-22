@@ -2416,5 +2416,11 @@
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Небольшое окно с текущими показаниями, которое остаётся открытым, пока RustWTM находится в области уведомлений. Перетащите его куда угодно; двойной щелчок открывает RustWTM.",
   "Readings in one row": "Показания в одну строку",
   "Monitor above other windows": "Монитор поверх других окон",
-  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} — эти процессы ({1}): {2}? Они перестанут отвечать и не будут работать, пока их не возобновят."
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} — эти процессы ({1}): {2}? Они перестанут отвечать и не будут работать, пока их не возобновят.",
+  "32-bit": "32-разрядный",
+  "Changed after signing": "Изменён после подписания",
+  "The program file does not match its digital signature: it was changed after it was signed.": "Файл программы не соответствует своей цифровой подписи: он был изменён после подписания.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "У файла программы нет цифровой подписи. Её нет у многих небольших и самостоятельно собранных программ; само по себе это не означает угрозу.",
+  "Mark 32-bit and unsigned programs": "Отмечать 32-разрядные и неподписанные программы",
+  "Signatures are checked on this PC, without going online.": "Подписи проверяются на этом компьютере, без подключения к интернету."
 }

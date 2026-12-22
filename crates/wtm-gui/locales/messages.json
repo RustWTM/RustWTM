@@ -14506,5 +14506,41 @@
     "de": "{0} diese {1} Prozesse: {2}? Sie reagieren nicht mehr und arbeiten nicht, bis sie fortgesetzt werden.",
     "fr": "{0} ces {1} processus : {2} ? Ils cessent de répondre et ne font rien jusqu'à leur reprise.",
     "es": "¿{0} estos {1} procesos: {2}? Dejan de responder y no hacen nada hasta que se reanuden."
+  },
+  "32-bit": {
+    "tr": "32 bit",
+    "de": "32-Bit",
+    "fr": "32 bits",
+    "es": "32 bits"
+  },
+  "Changed after signing": {
+    "tr": "İmzadan sonra değişmiş",
+    "de": "Nach dem Signieren geändert",
+    "fr": "Modifié après signature",
+    "es": "Modificado tras la firma"
+  },
+  "The program file does not match its digital signature: it was changed after it was signed.": {
+    "tr": "Program dosyası dijital imzasıyla eşleşmiyor: imzalandıktan sonra değiştirilmiş.",
+    "de": "Die Programmdatei passt nicht zu ihrer digitalen Signatur: Sie wurde nach dem Signieren geändert.",
+    "fr": "Le fichier du programme ne correspond pas à sa signature numérique : il a été modifié après avoir été signé.",
+    "es": "El archivo del programa no coincide con su firma digital: se modificó después de firmarse."
+  },
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": {
+    "tr": "Program dosyasının dijital imzası yok. Birçok küçük veya kendi derlenen programda imza bulunmaz; bu tek başına zararlı olduğu anlamına gelmez.",
+    "de": "Die Programmdatei hat keine digitale Signatur. Viele kleine oder selbst erstellte Programme haben keine; das allein bedeutet keine Gefahr.",
+    "fr": "Le fichier du programme n'a pas de signature numérique. Beaucoup de petits programmes ou de programmes compilés soi-même n'en ont pas ; cela seul n'indique pas un danger.",
+    "es": "El archivo del programa no tiene firma digital. Muchos programas pequeños o compilados por uno mismo no la tienen; eso por sí solo no indica peligro."
+  },
+  "Mark 32-bit and unsigned programs": {
+    "tr": "32 bit ve imzasız programları işaretle",
+    "de": "32-Bit- und unsignierte Programme kennzeichnen",
+    "fr": "Signaler les programmes 32 bits et non signés",
+    "es": "Marcar los programas de 32 bits y sin firmar"
+  },
+  "Signatures are checked on this PC, without going online.": {
+    "tr": "İmzalar bu bilgisayarda, internete bağlanmadan denetlenir.",
+    "de": "Signaturen werden auf diesem PC geprüft, ohne Onlinezugriff.",
+    "fr": "Les signatures sont vérifiées sur ce PC, sans connexion.",
+    "es": "Las firmas se comprueban en este PC, sin conectarse a Internet."
   }
 }
