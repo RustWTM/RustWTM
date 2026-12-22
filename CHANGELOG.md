@@ -32,6 +32,14 @@ All notable changes to this project are documented here. The format follows
   Manager, and Turkish and Simplified Chinese versions. Release screenshots of
   Overview, Processes and Performance show a lifelike, made-up PC.
 
+### Fixed
+
+- **Programs whose folder leads to another computer**: reading a running
+  program's icon and version opened its path as it was. A folder replaced by
+  a link to another computer after the start would have sent that computer
+  this account's sign-in. Links are now looked at first, and such a file is
+  not opened. Programs started from a network drive keep their icons.
+
 ## [0.42.5] - 2026-12-20
 
 [Release scope and validation](docs/0.42.5-review.md)

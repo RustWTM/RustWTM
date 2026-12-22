@@ -2362,7 +2362,7 @@ impl Worker {
                     .map(|e| {
                         let publisher =
                             wtm_core::startup::executable(&e.command, |v| std::env::var(v).ok())
-                                .filter(|path| wtm_sys::volumes::on_fixed_drive(path))
+                                .filter(|path| wtm_sys::volumes::stays_on_fixed_drives(path))
                                 .and_then(|path| wtm_sys::image_metadata::company(&path));
                         (e.command.clone(), publisher)
                     })
@@ -3098,6 +3098,14 @@ fn refresh_gui_objects(data: &Mutex<Data>) {
         .collect();
 }
 
+/// Whether to open a running program's file. One started from a network drive
+/// is read as before: Windows was there already. A local path that now leads
+/// to another computer is not.
+fn readable(path: &str) -> bool {
+    use wtm_sys::volumes::{on_fixed_drive, stays_on_fixed_drives};
+    !on_fixed_drive(path) || stays_on_fixed_drives(path)
+}
+
 /// Extracts the icons of image paths seen for the first time. Runs without
 /// holding the data lock: icon extraction touches the disk.
 fn refresh_icons(data: &Mutex<Data>) {
@@ -3138,7 +3146,8 @@ fn refresh_icons(data: &Mutex<Data>) {
     let found: Vec<_> = missing_icons
         .into_iter()
         .map(|p| {
-            let icon = wtm_core::small_icon(&p).map(Arc::new);
+            let icon = readable(&p).then(|| wtm_core::small_icon(&p)).flatten();
+            let icon = icon.map(Arc::new);
             (p, icon)
         })
         .collect();
@@ -3146,7 +3155,11 @@ fn refresh_icons(data: &Mutex<Data>) {
     let (descriptions, versions): (Vec<_>, Vec<_>) = missing_descriptions
         .into_iter()
         .map(|path: String| {
-            let m = wtm_sys::image_metadata::metadata(&path);
+            let m = if readable(&path) {
+                wtm_sys::image_metadata::metadata(&path)
+            } else {
+                Default::default()
+            };
             publishers.push((path.clone(), m.company));
             ((path.clone(), m.description), (path, m.version))
         })

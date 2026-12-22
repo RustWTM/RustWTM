@@ -215,7 +215,7 @@ pub fn in_signed_package(full_name: &str, path: &str) -> bool {
         GetPackagePathByFullName, GetStagedPackageOrigin, PackageOrigin,
     };
     // Before the path is resolved: a network drive can stall for long.
-    if !crate::volumes::on_fixed_drive(path) {
+    if !crate::volumes::stays_on_fixed_drives(path) {
         return false;
     }
     let name = to_wide(full_name);

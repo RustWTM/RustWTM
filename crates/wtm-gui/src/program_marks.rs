@@ -59,7 +59,7 @@ impl Checker {
                 check(
                     pending,
                     &stop,
-                    wtm_sys::volumes::on_fixed_drive,
+                    wtm_sys::volumes::stays_on_fixed_drives,
                     wtm_sys::modules::file_trust,
                     &tx,
                 );
