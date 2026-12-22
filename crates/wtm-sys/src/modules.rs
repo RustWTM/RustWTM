@@ -202,52 +202,120 @@ fn trust_of(embedded: &Verdict, catalog: Option<&Verdict>) -> FileTrust {
     }
 }
 
-/// Which file a result belongs to. The change time and the file's identity
-/// come from the file system: a program that replaces or rewrites a file can
-/// set its size and modification time back, but not these.
+/// Which state of which file a result belongs to.
+///
+/// The update sequence number is the file's latest entry in its volume's
+/// change journal. Every write, rename and change of its times gives it a
+/// higher one, and only an administrator can touch the journal. File times
+/// cannot stand in for it: any program that may write a file can set them
+/// all back, the change time included.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct FileStamp {
-    pub size: u64,
-    pub modified: i64,
-    pub changed: i64,
+    pub usn: i64,
+    pub file: u64,
     pub volume: u64,
-    pub id: [u8; 16],
 }
 
-/// `None` when the file cannot be opened or its times cannot be read.
+/// `None` when the file cannot be opened, or its volume keeps no journal:
+/// nothing then tells whether it is still the same file.
 pub fn file_stamp(path: &str) -> Option<FileStamp> {
     use windows::Win32::Storage::FileSystem::{
-        FILE_BASIC_INFO, FILE_ID_INFO, FileBasicInfo, FileIdInfo, GetFileInformationByHandleEx,
+        FILE_ID_INFO, FileIdInfo, GetFileInformationByHandleEx,
     };
+    use windows::Win32::System::IO::DeviceIoControl;
+    use windows::Win32::System::Ioctl::{FSCTL_READ_FILE_USN_DATA, USN_RECORD_V2};
     let file = File::open(path).ok()?;
     let handle = HANDLE(file.as_raw_handle());
-    let mut basic = FILE_BASIC_INFO::default();
+    // The record with the longest file name (255 characters), aligned for it.
+    let mut record = [0u64; 80];
+    let mut returned = 0;
     let mut id = FILE_ID_INFO::default();
-    // SAFETY: the handle is open for both calls, and each buffer is the
-    // structure its information class fills, with that structure's size.
+    // SAFETY: the handle is open for both calls; `record` and `id` are
+    // writable for the sizes given.
     unsafe {
-        GetFileInformationByHandleEx(
+        DeviceIoControl(
             handle,
-            FileBasicInfo,
-            (&raw mut basic).cast(),
-            size_of::<FILE_BASIC_INFO>() as u32,
+            FSCTL_READ_FILE_USN_DATA,
+            None,
+            0,
+            Some(record.as_mut_ptr().cast()),
+            size_of_val(&record) as u32,
+            Some(&mut returned),
+            None,
         )
         .ok()?;
-        // Not every file system has 128-bit identities; the times still tell.
-        let _ = GetFileInformationByHandleEx(
+        GetFileInformationByHandleEx(
             handle,
             FileIdInfo,
             (&raw mut id).cast(),
             size_of::<FILE_ID_INFO>() as u32,
-        );
+        )
+        .ok()?;
     }
-    Some(FileStamp {
-        size: file.metadata().ok()?.len(),
-        modified: basic.LastWriteTime,
-        changed: basic.ChangeTime,
+    if (returned as usize) < size_of::<USN_RECORD_V2>() {
+        return None;
+    }
+    // SAFETY: Windows filled at least one whole record of this version (the
+    // one it returns without an input buffer), and `record` is aligned to 8.
+    let record = unsafe { &*record.as_ptr().cast::<USN_RECORD_V2>() };
+    // Zero: the journal is off, or has nothing on this file.
+    (record.MajorVersion == 2 && record.Usn != 0).then_some(FileStamp {
+        usn: record.Usn,
+        file: record.FileReferenceNumber,
         volume: id.VolumeSerialNumber,
-        id: id.FileId.Identifier,
     })
+}
+
+/// Whether the file at `path` was installed by the app package
+/// `full_name`, and the package came signed. Windows then checks the file
+/// against the package, which only it can write to.
+///
+/// A package's name alone says less: a package may run programs from a
+/// folder outside it, and in developer mode an unsigned one can be
+/// registered from any folder.
+pub fn in_signed_package(full_name: &str, path: &str) -> bool {
+    use windows::Win32::Foundation::ERROR_SUCCESS;
+    use windows::Win32::Storage::Packaging::Appx::{
+        GetPackagePathByFullName, GetStagedPackageOrigin, PackageOrigin,
+    };
+    let name = to_wide(full_name);
+    let mut origin = PackageOrigin::default();
+    // SAFETY: `name` ends in NUL; `origin` is valid for the call.
+    let known = unsafe { GetStagedPackageOrigin(PCWSTR(name.as_ptr()), &mut origin) };
+    if known != ERROR_SUCCESS || !signed_origin(origin) {
+        return false;
+    }
+    let mut folder = [0u16; 1024];
+    let mut len = folder.len() as u32;
+    // SAFETY: `name` ends in NUL; `folder` is writable for `len` characters.
+    let found = unsafe {
+        GetPackagePathByFullName(
+            PCWSTR(name.as_ptr()),
+            &mut len,
+            Some(windows::core::PWSTR(folder.as_mut_ptr())),
+        )
+    };
+    // Resolved, since an app moved to another drive is reached by a link.
+    let resolved = |p: &str| std::fs::canonicalize(p).ok();
+    found == ERROR_SUCCESS
+        && match (resolved(&from_wide(&folder)), resolved(path)) {
+            (Some(folder), Some(file)) => file.starts_with(folder),
+            _ => false,
+        }
+}
+
+fn signed_origin(origin: windows::Win32::Storage::Packaging::Appx::PackageOrigin) -> bool {
+    use windows::Win32::Storage::Packaging::Appx::{
+        PackageOrigin_DeveloperSigned, PackageOrigin_Inbox, PackageOrigin_LineOfBusiness,
+        PackageOrigin_Store,
+    };
+    [
+        PackageOrigin_Inbox,
+        PackageOrigin_Store,
+        PackageOrigin_DeveloperSigned,
+        PackageOrigin_LineOfBusiness,
+    ]
+    .contains(&origin)
 }
 
 /// Who signed a file inside it (not through a catalog), offline.
@@ -613,23 +681,75 @@ mod tests {
     }
 
     #[test]
-    fn a_rewritten_file_gets_another_stamp_even_with_its_old_time_and_size() {
+    fn a_rewritten_file_gets_another_stamp_even_with_all_its_times_set_back() {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows::Win32::Storage::FileSystem::{
+            FILE_BASIC_INFO, FILE_GENERIC_READ, FILE_GENERIC_WRITE, FileBasicInfo,
+            GetFileInformationByHandleEx, SetFileInformationByHandle,
+        };
         let path = std::env::temp_dir().join(format!("wtm-stamp-{}", std::process::id()));
         let name = path.to_string_lossy().into_owned();
+        let open = || {
+            File::options()
+                .access_mode(FILE_GENERIC_READ.0 | FILE_GENERIC_WRITE.0)
+                .open(&path)
+                .unwrap()
+        };
+        let times = || {
+            let file = open();
+            let mut info = FILE_BASIC_INFO::default();
+            // SAFETY: the handle is open and `info` has the size given.
+            unsafe {
+                GetFileInformationByHandleEx(
+                    HANDLE(file.as_raw_handle()),
+                    FileBasicInfo,
+                    (&raw mut info).cast(),
+                    size_of::<FILE_BASIC_INFO>() as u32,
+                )
+            }
+            .unwrap();
+            info
+        };
         std::fs::write(&path, b"first").unwrap();
-        let before = file_stamp(&name).unwrap();
-        assert_eq!(file_stamp(&name), Some(before), "stable while unchanged");
-        let time = std::fs::metadata(&path).unwrap().modified().unwrap();
+        let (before, original) = (file_stamp(&name), times());
+        assert_eq!(file_stamp(&name), before, "stable while unchanged");
         std::thread::sleep(std::time::Duration::from_millis(30));
         std::fs::write(&path, b"other").unwrap();
-        let file = File::options().write(true).open(&path).unwrap();
-        file.set_modified(time).unwrap();
+        let file = open();
+        // SAFETY: as above; the call only reads `original`.
+        unsafe {
+            SetFileInformationByHandle(
+                HANDLE(file.as_raw_handle()),
+                FileBasicInfo,
+                (&raw const original).cast(),
+                size_of::<FILE_BASIC_INFO>() as u32,
+            )
+        }
+        .unwrap();
         drop(file);
-        let after = file_stamp(&name).unwrap();
+        let (after, forged) = (file_stamp(&name), times());
         std::fs::remove_file(&path).unwrap();
-        assert_eq!((after.size, after.modified), (before.size, before.modified));
-        assert_ne!(after, before);
-        assert_eq!(file_stamp(&name), None);
+        assert_eq!(
+            forged.ChangeTime, original.ChangeTime,
+            "control: the change time can be set back"
+        );
+        // Without a journal there is no stamp, and so nothing to reuse.
+        assert!(before.is_none() || after != before, "{before:?} {after:?}");
+        assert_eq!(file_stamp(&name), None, "gone");
+    }
+
+    #[test]
+    fn only_packages_that_came_signed_vouch_for_their_files() {
+        use windows::Win32::Storage::Packaging::Appx::PackageOrigin;
+        // Unknown, unsigned, inbox, store, developer unsigned, developer
+        // signed, line of business.
+        let signed: Vec<_> = (0..7).map(|n| signed_origin(PackageOrigin(n))).collect();
+        assert_eq!(signed, [false, false, true, true, false, true, true]);
+        let me = std::env::current_exe().unwrap();
+        assert!(!in_signed_package(
+            "No.Such.Package_1.0.0.0_x64__abc",
+            &me.to_string_lossy()
+        ));
     }
 
     #[test]

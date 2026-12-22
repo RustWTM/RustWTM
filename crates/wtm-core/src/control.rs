@@ -720,6 +720,9 @@ pub struct ProcessFacts {
     /// The package a packaged (Store) app runs from; `None` for ordinary
     /// programs and when it cannot be read.
     pub package_name: Option<String>,
+    /// Its program file belongs to that package, and the package came
+    /// signed: Windows checks the file against the package.
+    pub signed_package: bool,
 }
 
 /// Opens the process once for its account, elevation, architecture,
@@ -729,6 +732,11 @@ pub struct ProcessFacts {
 pub fn facts(target: &ProcessRef) -> ControlResult<ProcessFacts> {
     let h = open_verified(target, Access::QUERY_INFORMATION)
         .or_else(|_| open_verified(target, Access::QUERY))?;
+    let package_name = h.package_full_name().ok().flatten();
+    let signed_package = package_name.as_ref().is_some_and(|name| {
+        h.image_path()
+            .is_ok_and(|path| wtm_sys::modules::in_signed_package(name, &path))
+    });
     Ok(ProcessFacts {
         user: h.user().ok(),
         elevated: h.elevated().ok(),
@@ -737,7 +745,8 @@ pub fn facts(target: &ProcessRef) -> ControlResult<ProcessFacts> {
         uac_virtualization: h.uac_virtualization().ok(),
         dep: h.dep_enabled().ok(),
         stack_protection: h.stack_protection().ok(),
-        package_name: h.package_full_name().ok().flatten(),
+        package_name,
+        signed_package,
     })
 }
 

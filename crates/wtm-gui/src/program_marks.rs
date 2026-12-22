@@ -14,8 +14,9 @@ use wtm_sys::modules::{FileStamp, FileTrust};
 use crate::backend::Data;
 
 /// Results per image path, each with the file it belongs to: an updated or
-/// replaced program is checked again when it next starts.
-pub type Trust = HashMap<String, (FileStamp, FileTrust)>;
+/// replaced program is checked again when it next starts. Without a stamp the
+/// result holds for the processes running now, and each new one is checked.
+pub type Trust = HashMap<String, (Option<FileStamp>, FileTrust)>;
 
 /// Results kept, so that a program started again and again (a compiler) is
 /// not read each time.
@@ -46,7 +47,7 @@ impl Checker {
             .name("signatures".into())
             .spawn(move || {
                 let _ = wtm_core::control::enter_background_mode();
-                check(&pending, &data, stamp, wtm_sys::modules::file_trust);
+                check(&pending, &data, wtm_sys::modules::file_stamp, trust);
                 busy.store(false, Ordering::Release);
                 ctx.request_repaint();
             });
@@ -80,33 +81,31 @@ impl Checker {
     }
 }
 
-/// `None` for a file that is not on a local fixed drive or cannot be read.
-fn stamp(path: &str) -> Option<FileStamp> {
-    wtm_sys::volumes::on_fixed_drive(path)
-        .then(|| wtm_sys::modules::file_stamp(path))
-        .flatten()
+/// `None` for a file on a network or removable drive, which may not answer.
+fn trust(path: &str) -> Option<FileTrust> {
+    wtm_sys::volumes::on_fixed_drive(path).then(|| wtm_sys::modules::file_trust(path))
 }
 
 fn check(
     paths: &[String],
     data: &Mutex<Data>,
     stamp: impl Fn(&str) -> Option<FileStamp>,
-    trust: impl Fn(&str) -> FileTrust,
+    trust: impl Fn(&str) -> Option<FileTrust>,
 ) {
     let lock = || data.lock().unwrap_or_else(PoisonError::into_inner);
     for path in paths {
-        let Some(now) = stamp(path) else {
-            lock().trust.remove(path);
-            continue;
-        };
-        if lock().trust.get(path).is_some_and(|(at, _)| *at == now) {
+        // Before the file is read: a change meanwhile then shows next time.
+        let now = stamp(path);
+        if now.is_some() && lock().trust.get(path).is_some_and(|(at, _)| *at == now) {
             continue;
         }
         if !lock().mark_programs {
             return;
         }
-        let found = trust(path);
-        lock().trust.insert(path.clone(), (now, found));
+        match trust(path) {
+            Some(found) => lock().trust.insert(path.clone(), (now, found)),
+            None => lock().trust.remove(path),
+        };
     }
 }
 
@@ -230,13 +229,13 @@ mod tests {
     fn a_file_is_read_again_only_after_it_changed() {
         let data = Mutex::new(running(&["a.exe"]));
         let reads = RefCell::new(0);
-        let run = |size: Option<u64>, result: FileTrust| {
+        let run = |usn: Option<i64>, result: Option<FileTrust>| {
             check(
                 &["a.exe".to_owned()],
                 &data,
                 |_| {
-                    size.map(|size| FileStamp {
-                        size,
+                    usn.map(|usn| FileStamp {
+                        usn,
                         ..Default::default()
                     })
                 },
@@ -247,13 +246,17 @@ mod tests {
             );
             data.lock().unwrap().trust.get("a.exe").map(|t| t.1)
         };
-        assert_eq!(run(Some(1), FileTrust::Unsigned), Some(FileTrust::Unsigned));
-        assert_eq!(run(Some(1), FileTrust::Signed), Some(FileTrust::Unsigned));
+        let (signed, unsigned) = (Some(FileTrust::Signed), Some(FileTrust::Unsigned));
+        assert_eq!(run(Some(1), unsigned), unsigned);
+        assert_eq!(run(Some(1), signed), unsigned);
         assert_eq!(*reads.borrow(), 1);
-        assert_eq!(run(Some(2), FileTrust::Signed), Some(FileTrust::Signed));
+        assert_eq!(run(Some(2), signed), signed);
         assert_eq!(*reads.borrow(), 2);
-        // Gone or unreadable: no result rather than an old one.
-        assert_eq!(run(None, FileTrust::Signed), None);
-        assert_eq!(*reads.borrow(), 2);
+        // Nothing tells whether it is the same file: read every time.
+        assert_eq!(run(None, unsigned), unsigned);
+        assert_eq!(run(None, signed), signed);
+        assert_eq!(*reads.borrow(), 4);
+        // Cannot be judged now: no result rather than an old one.
+        assert_eq!(run(None, None), None);
     }
 }

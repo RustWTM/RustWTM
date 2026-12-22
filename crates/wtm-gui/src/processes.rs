@@ -401,9 +401,9 @@ impl Extra<'_> {
         let architecture = self.facts(p).and_then(|f| f.architecture);
         crate::program_marks::Marks {
             x86: architecture == Some(wtm_core::control::Architecture::X86),
-            // Windows vouches for the files of an app package as a whole. The
-            // process's own package identity says so; a folder's name does not.
-            unsigned: trust == Some(FileTrust::Unsigned) && self.package_name(p).is_empty(),
+            // Windows vouches for the files of a signed app package as a whole.
+            unsigned: trust == Some(FileTrust::Unsigned)
+                && !self.facts(p).is_some_and(|f| f.signed_package),
             untrusted: trust == Some(FileTrust::Untrusted),
             altered: trust == Some(FileTrust::Altered),
         }

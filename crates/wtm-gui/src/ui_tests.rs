@@ -3419,7 +3419,11 @@ fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
         .map(|p| {
             let x86 = p.pid == 200;
             let facts = ProcessFacts {
-                package_name: (p.pid == 0).then(|| "Example.App_1.0_x64__abc".into()),
+                // alpha.exe only claims a package, as one outside its folder.
+                package_name: [0, 100]
+                    .contains(&p.pid)
+                    .then(|| "Example.App_1.0_x64__abc".into()),
+                signed_package: p.pid == 0,
                 architecture: Some(if x86 {
                     Architecture::X86
                 } else {
