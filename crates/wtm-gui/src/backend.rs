@@ -1131,7 +1131,7 @@ impl Worker {
                         self.load(Panel::Config);
                     }
                     refresh_icons(&self.data);
-                    self.program_marks.refresh(&self.data, &self.ctx);
+                    self.program_marks.refresh(&self.data);
                     refresh_gui_objects(&self.data);
                     self.threads.refresh(&self.data);
                     self.sampler_paused = true;
@@ -1165,7 +1165,7 @@ impl Worker {
         publish_local(&mut data, sample);
         drop(data);
         refresh_icons(&self.data);
-        self.program_marks.refresh(&self.data, &self.ctx);
+        self.program_marks.refresh(&self.data);
         refresh_gui_objects(&self.data);
         self.threads.refresh(&self.data);
     }

@@ -369,7 +369,7 @@ pub(super) fn data() -> Data {
                 "cargo.exe" | "rustc.exe" => wtm_sys::modules::FileTrust::Unsigned,
                 _ => wtm_sys::modules::FileTrust::Signed,
             };
-            (path_of(p.name), (Default::default(), trust))
+            (path_of(p.name), trust)
         })
         .collect();
     d.facts = snap

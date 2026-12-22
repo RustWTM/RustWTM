@@ -3411,7 +3411,7 @@ fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
         ("System Idle Process", FileTrust::Unsigned),
     ]
     .into_iter()
-    .map(|(name, trust)| (format!(r"C:\Apps\{name}"), (Default::default(), trust)))
+    .map(|(name, trust)| (format!(r"C:\Apps\{name}"), trust))
     .collect();
     let facts: crate::backend::FactsMap = snap
         .processes

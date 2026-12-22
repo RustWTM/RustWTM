@@ -2,78 +2,99 @@
 //! by nobody this PC trusts, and changed after signing.
 //!
 //! Signatures are checked offline on one background thread at the lowest
-//! priority, once per file: the whole file has to be read and hashed.
+//! priority, as the whole file has to be read and hashed. Each new process has
+//! its file checked again: nothing cheaper proves that it is unchanged (its
+//! times can be set back, and writes through a mapping leave no trace in the
+//! change journal).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use eframe::egui::{self, RichText, Ui};
-use wtm_sys::modules::{FileStamp, FileTrust};
+use wtm_sys::modules::FileTrust;
 
 use crate::backend::Data;
 
-/// Results per image path, each with the file it belongs to: an updated or
-/// replaced program is checked again when it next starts. Without a stamp the
-/// result holds for the processes running now, and each new one is checked.
-pub type Trust = HashMap<String, (Option<FileStamp>, FileTrust)>;
-
-/// Results kept, so that a program started again and again (a compiler) is
-/// not read each time.
-const KEPT: usize = 1024;
+/// Results per image path of the running programs.
+pub type Trust = HashMap<String, FileTrust>;
 
 /// Finds programs that newly run and has their files checked.
+///
+/// The checking thread runs only when nothing else wants the processor, so it
+/// must never hold a lock the window waits for: on a busy PC it could be
+/// stopped while holding it. It sends results and shares nothing but `stop`.
 #[derive(Default)]
 pub struct Checker {
     /// Processes that ran at the last look. Not their paths: a file may be
     /// replaced while another copy of it still runs.
     live: HashSet<(u32, i64)>,
-    busy: Arc<AtomicBool>,
+    /// The results of the running thread; closed when it is done.
+    results: Option<Receiver<(String, FileTrust)>>,
+    stop: Arc<AtomicBool>,
 }
 
 impl Checker {
     /// Call after each sample. Starts at most one thread at a time.
-    pub fn refresh(&mut self, data: &Arc<Mutex<Data>>, ctx: &egui::Context) {
-        if self.busy.load(Ordering::Acquire) {
-            return;
-        }
-        let pending = self.pending(&mut data.lock().unwrap_or_else(PoisonError::into_inner));
+    pub fn refresh(&mut self, data: &Mutex<Data>) {
+        let pending = {
+            let mut data = data.lock().unwrap_or_else(PoisonError::into_inner);
+            self.stop.store(!data.mark_programs, Ordering::Relaxed);
+            self.collect(&mut data);
+            if self.results.is_some() {
+                return;
+            }
+            self.pending(&mut data)
+        };
         if pending.is_empty() {
             return;
         }
-        self.busy.store(true, Ordering::Release);
-        let (data, ctx, busy) = (data.clone(), ctx.clone(), self.busy.clone());
+        let (tx, rx) = mpsc::channel();
+        let stop = self.stop.clone();
         let started = std::thread::Builder::new()
             .name("signatures".into())
             .spawn(move || {
                 let _ = wtm_core::control::enter_background_mode();
                 check(
-                    &pending,
-                    &data,
+                    pending,
+                    &stop,
                     wtm_sys::volumes::on_fixed_drive,
-                    wtm_sys::modules::file_stamp,
                     wtm_sys::modules::file_trust,
+                    &tx,
                 );
-                busy.store(false, Ordering::Release);
-                ctx.request_repaint();
             });
-        if started.is_err() {
+        match started {
+            Ok(_) => self.results = Some(rx),
             // Tried again with the next sample.
-            self.live.clear();
-            self.busy.store(false, Ordering::Release);
+            Err(_) => self.live.clear(),
         }
+    }
+
+    /// Takes over the results that are ready.
+    fn collect(&mut self, data: &mut Data) {
+        let Some(results) = &self.results else { return };
+        loop {
+            match results.try_recv() {
+                Ok((path, trust)) => {
+                    data.trust.insert(path, trust);
+                }
+                Err(TryRecvError::Empty) => return,
+                Err(TryRecvError::Disconnected) => break,
+            }
+        }
+        self.results = None;
     }
 
     /// The programs of the processes that started since the last look.
     fn pending(&mut self, data: &mut Data) -> Vec<String> {
         if !data.mark_programs {
             self.live.clear();
+            data.trust.clear();
             return Vec::new();
         }
-        if data.trust.len() > KEPT {
-            let running: HashSet<&String> = data.image_paths.values().collect();
-            data.trust.retain(|path, _| running.contains(path));
-        }
+        let running: HashSet<&String> = data.image_paths.values().collect();
+        data.trust.retain(|path, _| running.contains(path));
         let mut pending: Vec<_> = data
             .image_paths
             .iter()
@@ -89,30 +110,26 @@ impl Checker {
 
 /// `local` is asked before a file is touched: opening one on a network or
 /// removable drive can stall, and a server named in the path would be sent
-/// this account's sign-in.
+/// this account's sign-in. Such files get [`FileTrust::Unknown`].
 fn check(
-    paths: &[String],
-    data: &Mutex<Data>,
+    paths: Vec<String>,
+    stop: &AtomicBool,
     local: impl Fn(&str) -> bool,
-    stamp: impl Fn(&str) -> Option<FileStamp>,
     trust: impl Fn(&str) -> FileTrust,
+    results: &Sender<(String, FileTrust)>,
 ) {
-    let lock = || data.lock().unwrap_or_else(PoisonError::into_inner);
     for path in paths {
-        if !local(path) {
-            lock().trust.remove(path);
-            continue;
-        }
-        // Before the file is read: a change meanwhile then shows next time.
-        let now = stamp(path);
-        if now.is_some() && lock().trust.get(path).is_some_and(|(at, _)| *at == now) {
-            continue;
-        }
-        if !lock().mark_programs {
+        if stop.load(Ordering::Relaxed) {
             return;
         }
-        let found = trust(path);
-        lock().trust.insert(path.clone(), (now, found));
+        let found = if local(&path) {
+            trust(&path)
+        } else {
+            FileTrust::Unknown
+        };
+        if results.send((path, found)).is_err() {
+            return;
+        }
     }
 }
 
@@ -197,7 +214,6 @@ impl Marks {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::RefCell;
 
     fn running(paths: &[&str]) -> Data {
         Data {
@@ -233,57 +249,52 @@ mod tests {
     }
 
     #[test]
-    fn a_file_is_read_again_only_after_it_changed() {
-        let data = Mutex::new(running(&["a.exe"]));
-        let reads = RefCell::new(0);
-        let run = |usn: Option<i64>, result: FileTrust| {
-            check(
-                &["a.exe".to_owned()],
-                &data,
-                |_| true,
-                |_| {
-                    usn.map(|usn| FileStamp {
-                        usn,
-                        ..Default::default()
-                    })
-                },
-                |_| {
-                    *reads.borrow_mut() += 1;
-                    result
-                },
-            );
-            data.lock().unwrap().trust.get("a.exe").map(|t| t.1)
+    fn results_arrive_without_the_checking_thread_touching_the_data() {
+        let mut checker = Checker::default();
+        let mut data = running(&["a.exe", "b.exe"]);
+        let (tx, rx) = mpsc::channel();
+        checker.results = Some(rx);
+        tx.send(("a.exe".into(), FileTrust::Altered)).unwrap();
+        checker.collect(&mut data);
+        assert_eq!(data.trust.get("a.exe"), Some(&FileTrust::Altered));
+        assert!(checker.results.is_some(), "still checking");
+        // A later check of the same file replaces the result.
+        tx.send(("a.exe".into(), FileTrust::Signed)).unwrap();
+        drop(tx);
+        checker.collect(&mut data);
+        assert_eq!(data.trust.get("a.exe"), Some(&FileTrust::Signed));
+        assert!(checker.results.is_none(), "done");
+        // Forgotten with the last process that runs it.
+        data.image_paths.clear();
+        checker.pending(&mut data);
+        assert!(data.trust.is_empty());
+    }
+
+    #[test]
+    fn turning_the_marks_off_stops_a_check_that_is_under_way() {
+        let stop = AtomicBool::new(false);
+        let (tx, rx) = mpsc::channel();
+        let paths = vec!["a.exe".to_owned(), "b.exe".to_owned()];
+        let trust = |_: &str| {
+            stop.store(true, Ordering::Relaxed);
+            FileTrust::Signed
         };
-        let (signed, unsigned) = (FileTrust::Signed, FileTrust::Unsigned);
-        assert_eq!(run(Some(1), unsigned), Some(unsigned));
-        assert_eq!(run(Some(1), signed), Some(unsigned));
-        assert_eq!(*reads.borrow(), 1);
-        assert_eq!(run(Some(2), signed), Some(signed));
-        assert_eq!(*reads.borrow(), 2);
-        // Nothing tells whether it is the same file: read every time.
-        assert_eq!(run(None, unsigned), Some(unsigned));
-        assert_eq!(run(None, signed), Some(signed));
-        assert_eq!(*reads.borrow(), 4);
+        check(paths, &stop, |_| true, trust, &tx);
+        assert_eq!(rx.try_iter().count(), 1);
     }
 
     #[test]
     fn a_file_on_a_network_or_removable_drive_is_never_opened() {
+        let (tx, rx) = mpsc::channel();
         let path = r"\\server\share\a.exe".to_owned();
-        let mut running = running(&[&path]);
-        running
-            .trust
-            .insert(path.clone(), (None, FileTrust::Unsigned));
-        let data = Mutex::new(running);
+        let stop = AtomicBool::new(false);
         check(
-            std::slice::from_ref(&path),
-            &data,
+            vec![path.clone()],
+            &stop,
             |_| false,
-            |_| panic!("opened for its stamp"),
-            |_| panic!("opened for its signature"),
+            |_| panic!("opened"),
+            &tx,
         );
-        assert!(
-            data.lock().unwrap().trust.is_empty(),
-            "no old result either"
-        );
+        assert_eq!(rx.try_recv(), Ok((path, FileTrust::Unknown)));
     }
 }

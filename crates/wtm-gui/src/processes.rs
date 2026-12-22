@@ -397,7 +397,7 @@ impl Extra<'_> {
         let trust = self
             .image_path(p)
             .and_then(|path| self.trust.get(path))
-            .map(|(_, trust)| *trust);
+            .copied();
         let architecture = self.facts(p).and_then(|f| f.architecture);
         crate::program_marks::Marks {
             x86: architecture == Some(wtm_core::control::Architecture::X86),
