@@ -47,7 +47,13 @@ impl Checker {
             .name("signatures".into())
             .spawn(move || {
                 let _ = wtm_core::control::enter_background_mode();
-                check(&pending, &data, wtm_sys::modules::file_stamp, trust);
+                check(
+                    &pending,
+                    &data,
+                    wtm_sys::volumes::on_fixed_drive,
+                    wtm_sys::modules::file_stamp,
+                    wtm_sys::modules::file_trust,
+                );
                 busy.store(false, Ordering::Release);
                 ctx.request_repaint();
             });
@@ -81,19 +87,22 @@ impl Checker {
     }
 }
 
-/// `None` for a file on a network or removable drive, which may not answer.
-fn trust(path: &str) -> Option<FileTrust> {
-    wtm_sys::volumes::on_fixed_drive(path).then(|| wtm_sys::modules::file_trust(path))
-}
-
+/// `local` is asked before a file is touched: opening one on a network or
+/// removable drive can stall, and a server named in the path would be sent
+/// this account's sign-in.
 fn check(
     paths: &[String],
     data: &Mutex<Data>,
+    local: impl Fn(&str) -> bool,
     stamp: impl Fn(&str) -> Option<FileStamp>,
-    trust: impl Fn(&str) -> Option<FileTrust>,
+    trust: impl Fn(&str) -> FileTrust,
 ) {
     let lock = || data.lock().unwrap_or_else(PoisonError::into_inner);
     for path in paths {
+        if !local(path) {
+            lock().trust.remove(path);
+            continue;
+        }
         // Before the file is read: a change meanwhile then shows next time.
         let now = stamp(path);
         if now.is_some() && lock().trust.get(path).is_some_and(|(at, _)| *at == now) {
@@ -102,10 +111,8 @@ fn check(
         if !lock().mark_programs {
             return;
         }
-        match trust(path) {
-            Some(found) => lock().trust.insert(path.clone(), (now, found)),
-            None => lock().trust.remove(path),
-        };
+        let found = trust(path);
+        lock().trust.insert(path.clone(), (now, found));
     }
 }
 
@@ -229,10 +236,11 @@ mod tests {
     fn a_file_is_read_again_only_after_it_changed() {
         let data = Mutex::new(running(&["a.exe"]));
         let reads = RefCell::new(0);
-        let run = |usn: Option<i64>, result: Option<FileTrust>| {
+        let run = |usn: Option<i64>, result: FileTrust| {
             check(
                 &["a.exe".to_owned()],
                 &data,
+                |_| true,
                 |_| {
                     usn.map(|usn| FileStamp {
                         usn,
@@ -246,17 +254,36 @@ mod tests {
             );
             data.lock().unwrap().trust.get("a.exe").map(|t| t.1)
         };
-        let (signed, unsigned) = (Some(FileTrust::Signed), Some(FileTrust::Unsigned));
-        assert_eq!(run(Some(1), unsigned), unsigned);
-        assert_eq!(run(Some(1), signed), unsigned);
+        let (signed, unsigned) = (FileTrust::Signed, FileTrust::Unsigned);
+        assert_eq!(run(Some(1), unsigned), Some(unsigned));
+        assert_eq!(run(Some(1), signed), Some(unsigned));
         assert_eq!(*reads.borrow(), 1);
-        assert_eq!(run(Some(2), signed), signed);
+        assert_eq!(run(Some(2), signed), Some(signed));
         assert_eq!(*reads.borrow(), 2);
         // Nothing tells whether it is the same file: read every time.
-        assert_eq!(run(None, unsigned), unsigned);
-        assert_eq!(run(None, signed), signed);
+        assert_eq!(run(None, unsigned), Some(unsigned));
+        assert_eq!(run(None, signed), Some(signed));
         assert_eq!(*reads.borrow(), 4);
-        // Cannot be judged now: no result rather than an old one.
-        assert_eq!(run(None, None), None);
+    }
+
+    #[test]
+    fn a_file_on_a_network_or_removable_drive_is_never_opened() {
+        let path = r"\\server\share\a.exe".to_owned();
+        let mut running = running(&[&path]);
+        running
+            .trust
+            .insert(path.clone(), (None, FileTrust::Unsigned));
+        let data = Mutex::new(running);
+        check(
+            std::slice::from_ref(&path),
+            &data,
+            |_| false,
+            |_| panic!("opened for its stamp"),
+            |_| panic!("opened for its signature"),
+        );
+        assert!(
+            data.lock().unwrap().trust.is_empty(),
+            "no old result either"
+        );
     }
 }

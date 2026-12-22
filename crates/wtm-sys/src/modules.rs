@@ -205,10 +205,10 @@ fn trust_of(embedded: &Verdict, catalog: Option<&Verdict>) -> FileTrust {
 /// Which state of which file a result belongs to.
 ///
 /// The update sequence number is the file's latest entry in its volume's
-/// change journal. Every write, rename and change of its times gives it a
-/// higher one, and only an administrator can touch the journal. File times
-/// cannot stand in for it: any program that may write a file can set them
-/// all back, the change time included.
+/// change journal: opening the file and changing it, renaming it or setting
+/// its times gives it a higher one, and only an administrator can touch the
+/// journal. File times cannot stand in for it: any program that may write a
+/// file can set them all back, the change time included.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct FileStamp {
     pub usn: i64,
@@ -216,15 +216,22 @@ pub struct FileStamp {
     pub volume: u64,
 }
 
-/// `None` when the file cannot be opened, or its volume keeps no journal:
-/// nothing then tells whether it is still the same file.
+/// `None` when nothing tells whether it is still the same file: it cannot be
+/// opened, its volume keeps no journal, or a program has it open for writing
+/// (further writes through one handle are not journaled until it closes).
 pub fn file_stamp(path: &str) -> Option<FileStamp> {
+    use std::os::windows::fs::OpenOptionsExt as _;
     use windows::Win32::Storage::FileSystem::{
-        FILE_ID_INFO, FileIdInfo, GetFileInformationByHandleEx,
+        FILE_ID_INFO, FILE_SHARE_DELETE, FILE_SHARE_READ, FileIdInfo, GetFileInformationByHandleEx,
     };
     use windows::Win32::System::IO::DeviceIoControl;
     use windows::Win32::System::Ioctl::{FSCTL_READ_FILE_USN_DATA, USN_RECORD_V2};
-    let file = File::open(path).ok()?;
+    // Not shared for writing, so opening fails while a writer has it open.
+    let file = File::options()
+        .read(true)
+        .share_mode((FILE_SHARE_READ | FILE_SHARE_DELETE).0)
+        .open(path)
+        .ok()?;
     let handle = HANDLE(file.as_raw_handle());
     // The record with the longest file name (255 characters), aligned for it.
     let mut record = [0u64; 80];
@@ -278,6 +285,10 @@ pub fn in_signed_package(full_name: &str, path: &str) -> bool {
     use windows::Win32::Storage::Packaging::Appx::{
         GetPackagePathByFullName, GetStagedPackageOrigin, PackageOrigin,
     };
+    // Before the path is resolved: a network drive can stall for long.
+    if !crate::volumes::on_fixed_drive(path) {
+        return false;
+    }
     let name = to_wide(full_name);
     let mut origin = PackageOrigin::default();
     // SAFETY: `name` ends in NUL; `origin` is valid for the call.
@@ -728,6 +739,10 @@ mod tests {
         .unwrap();
         drop(file);
         let (after, forged) = (file_stamp(&name), times());
+        let writer = File::options().write(true).open(&path).unwrap();
+        assert_eq!(file_stamp(&name), None, "someone may be writing it");
+        drop(writer);
+        assert_eq!(file_stamp(&name), after);
         std::fs::remove_file(&path).unwrap();
         assert_eq!(
             forged.ChangeTime, original.ChangeTime,
