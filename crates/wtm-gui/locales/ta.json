@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "டெஸ்க்டாப் மானிட்டரைக் காட்டு",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "நேரடி அளவீடுகளைக் காட்டும் சிறிய சாளரம்; RustWTM ட்ரேயில் இருக்கும்போதும் திறந்தே இருக்கும். எங்கு வேண்டுமானாலும் இழுக்கவும்; RustWTM-ஐத் திறக்க இருமுறை கிளிக் செய்யவும்.",
   "Readings in one row": "அளவீடுகள் ஒரே வரிசையில்",
-  "Monitor above other windows": "பிற சாளரங்களுக்கு மேல் மானிட்டர்"
+  "Monitor above other windows": "பிற சாளரங்களுக்கு மேல் மானிட்டர்",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "இந்த {1} செயல்முறைகள்: {2} — {0}? மீண்டும் தொடரும் வரை அவை பதிலளிக்காது, எந்த வேலையும் செய்யாது."
 }

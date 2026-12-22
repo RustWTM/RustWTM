@@ -797,6 +797,8 @@ pub struct ProcessView {
     pub sort: Col,
     pub descending: bool,
     pub selected: Option<ProcessRef>,
+    /// The other rows picked with Ctrl or Shift.
+    multi: Option<Multi>,
     /// Columns the user turned on or off (Name is always shown).
     pub visible: HashSet<Col>,
     pub column_order: Vec<Col>,
@@ -915,6 +917,7 @@ impl Default for ProcessView {
             sort: Col::Cpu,
             descending: true,
             selected: None,
+            multi: None,
             visible: COLUMNS.iter().filter(|c| c.4).map(|c| c.0).collect(),
             column_order: crate::process_columns::default_order(),
             column_editor: None,
@@ -1545,10 +1548,25 @@ enum End {
     Now,
 }
 
+/// Several selected rows. Holds only while `primary` is the selected process:
+/// selecting another one, from any page, ends it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct Multi {
+    primary: (u32, i64),
+    /// Where a Shift range starts.
+    anchor: (u32, i64),
+    /// Every selected process, `primary` included.
+    keys: HashSet<(u32, i64)>,
+}
+
 /// The list keys pressed this frame.
 #[derive(Default)]
 struct ListKeys {
     step: Option<Step>,
+    /// Shift is held: the step extends the selection.
+    extend: bool,
+    /// Ctrl+A.
+    all: bool,
     end: Option<End>,
     details: bool,
     focus_search: bool,
@@ -1573,7 +1591,7 @@ impl ListKeys {
             (egui::Key::End, Step::Last),
         ]
         .into_iter()
-        .find(|(key, _)| plain && !m.shift && pressed(*key))
+        .find(|(key, _)| plain && pressed(*key))
         .map(|(_, step)| step);
         let end = if plain && pressed(egui::Key::Delete) {
             Some(if m.shift { End::Now } else { End::Ask })
@@ -1584,6 +1602,8 @@ impl ListKeys {
         };
         let mut keys = Self {
             step,
+            extend: m.shift,
+            all: m.command && !m.alt && !m.shift && pressed(egui::Key::A),
             end,
             details: plain && !m.shift && pressed(egui::Key::Enter),
             ..Self::default()
@@ -1601,6 +1621,10 @@ impl ListKeys {
         }
         keys
     }
+}
+
+fn process_key(p: &ProcessInfo) -> (u32, i64) {
+    (p.pid, p.create_time)
 }
 
 /// The process rows of the table, without app and user group headings.
@@ -1650,9 +1674,12 @@ fn right_aligned(col: Col) -> bool {
 impl ProcessView {
     /// List keys, ignored while a text field (the search), a menu or a
     /// dialog has the keyboard:
-    /// - Up/Down, Page Up/Down, Home/End move the selection.
+    /// - Up/Down, Page Up/Down, Home/End move the selection; with Shift
+    ///   they extend it.
+    /// - Ctrl+A selects every listed process.
     /// - Enter shows the selected process's details.
-    /// - Delete or Alt+E ask to end it; Shift+Delete ends it without asking.
+    /// - Delete or Alt+E ask to end it; Shift+Delete ends it without asking,
+    ///   unless several are selected.
     /// - `/` moves to the search; typing a letter or digit starts a search
     ///   with it.
     fn keyboard(&mut self, ui: &Ui, rows: &[Row], all: &[ProcessInfo], intents: &mut Vec<Intent>) {
@@ -1668,6 +1695,14 @@ impl ProcessView {
             self.search.push_str(&keys.typed);
             focus_search_at_end(ctx, &self.search);
         }
+        if keys.all {
+            let procs = process_rows(rows, all);
+            let Some(first) = procs.first() else { return };
+            let primary = self.position_in(&procs).map_or(*first, |i| procs[i]);
+            let keys = procs.iter().map(|p| process_key(p)).collect();
+            self.select_many(primary, process_key(first), keys, intents);
+            return;
+        }
         let Some(step) = keys.step else {
             return self.act_on_selection(rows, all, keys, intents);
         };
@@ -1681,8 +1716,104 @@ impl ProcessView {
             (None, _) => 0,
         };
         if !procs.is_empty() && current != Some(next) {
-            intents.push(Intent::Select(ProcessRef::from(procs[next])));
+            let shift = egui::Modifiers {
+                shift: keys.extend,
+                ..Default::default()
+            };
+            self.pick(&procs, procs[next], shift, intents);
         }
+    }
+
+    fn selected_key(&self) -> Option<(u32, i64)> {
+        self.selected.as_ref().map(|s| (s.pid, s.create_time))
+    }
+
+    /// The rows picked together, while the selection is still theirs.
+    fn multi(&self) -> Option<&Multi> {
+        self.multi
+            .as_ref()
+            .filter(|m| m.keys.len() > 1 && Some(m.primary) == self.selected_key())
+    }
+
+    fn is_selected(&self, key: (u32, i64)) -> bool {
+        self.selected_key() == Some(key) || self.multi().is_some_and(|m| m.keys.contains(&key))
+    }
+
+    /// The selected processes in list order, when there are several. Rows
+    /// that a search, a filter or a closed branch hides are left out: nothing
+    /// acts on a process that is not in view of the list.
+    fn picked(&self, rows: &[Row], all: &[ProcessInfo]) -> Vec<ProcessRef> {
+        let Some(multi) = self.multi() else {
+            return Vec::new();
+        };
+        let picked: Vec<_> = process_rows(rows, all)
+            .into_iter()
+            .filter(|p| multi.keys.contains(&process_key(p)))
+            .map(ProcessRef::from)
+            .collect();
+        if picked.len() > 1 { picked } else { Vec::new() }
+    }
+
+    fn select_many(
+        &mut self,
+        primary: &ProcessInfo,
+        anchor: (u32, i64),
+        keys: HashSet<(u32, i64)>,
+        intents: &mut Vec<Intent>,
+    ) {
+        let target = ProcessRef::from(primary);
+        self.multi = Some(Multi {
+            primary: process_key(primary),
+            anchor,
+            keys,
+        });
+        if self.selected.as_ref() != Some(&target) {
+            // The window applies it, as every selection.
+            intents.push(Intent::Select(target));
+        }
+    }
+
+    /// Selects `clicked` as Explorer's lists do: alone, with Ctrl added to or
+    /// taken from the selection, with Shift everything from the anchor to it.
+    fn pick(
+        &mut self,
+        procs: &[&ProcessInfo],
+        clicked: &ProcessInfo,
+        modifiers: egui::Modifiers,
+        intents: &mut Vec<Intent>,
+    ) {
+        let key = process_key(clicked);
+        let multi = self.multi().cloned();
+        let position = |key| procs.iter().position(|p| process_key(p) == key);
+        if modifiers.shift {
+            let anchor = multi.map(|m| m.anchor).or(self.selected_key());
+            if let (Some(from), Some(to)) = (anchor.and_then(position), position(key)) {
+                let range = &procs[from.min(to)..=from.max(to)];
+                let keys = range.iter().map(|p| process_key(p)).collect();
+                return self.select_many(clicked, process_key(procs[from]), keys, intents);
+            }
+        } else if modifiers.command
+            && let Some(selected) = self.selected_key()
+        {
+            let mut keys = multi.map_or_else(|| HashSet::from([selected]), |m| m.keys);
+            if keys.insert(key) {
+                return self.select_many(clicked, key, keys, intents);
+            }
+            keys.remove(&key);
+            // The last one stays selected; Esc clears the selection.
+            let kept = if key == selected {
+                None
+            } else {
+                position(selected)
+            };
+            let next = kept.or_else(|| procs.iter().position(|p| keys.contains(&process_key(p))));
+            if let Some(next) = next {
+                self.select_many(procs[next], process_key(procs[next]), keys, intents);
+            }
+            return;
+        }
+        self.multi = None;
+        intents.push(Intent::Select(ProcessRef::from(clicked)));
     }
 
     fn position_in(&self, procs: &[&ProcessInfo]) -> Option<usize> {
@@ -1700,6 +1831,13 @@ impl ProcessView {
         intents: &mut Vec<Intent>,
     ) {
         if keys.end.is_none() && !keys.details {
+            return;
+        }
+        // Before the one in the inspector: a search may hide that row alone.
+        let picked = self.picked(rows, all);
+        if keys.end.is_some() && !picked.is_empty() {
+            // Always asked, also with Shift: one key press, many programs.
+            intents.push(Intent::ConfirmMany(picked, Command::Kill));
             return;
         }
         let procs = process_rows(rows, all);
@@ -1953,6 +2091,17 @@ impl ProcessView {
                 .small()
                 .weak(),
             );
+            let picked = self.picked(rows, &snap.processes);
+            if !picked.is_empty() {
+                let count = [picked.len().to_string()];
+                ui.label(RichText::new(crate::i18n::format("{0} selected", &count)).small().strong());
+                if ui
+                    .small_button(crate::i18n::format("End all {0} processes", &count))
+                    .clicked()
+                {
+                    intents.push(Intent::ConfirmMany(picked, Command::Kill));
+                }
+            }
             if self.inspection_held && paused.is_none() {
                 ui.add(
                     egui::Label::new(
@@ -2045,6 +2194,7 @@ impl ProcessView {
         if let Some(x) = crate::theme::take_sideways_scroll(ui, "process_columns") {
             area = area.horizontal_scroll_offset(x);
         }
+        let ui_ctx = ui.ctx().clone();
         let columns_out = area.show(ui, |ui| {
                 ui.spacing_mut().scroll = scroll_style;
                 let grid = ui.visuals().widgets.noninteractive.bg_stroke.color.gamma_multiply(0.6);
@@ -2169,7 +2319,7 @@ impl ProcessView {
                                 Row::User(i) => (&groups[i].total, 0, Some(&groups[i]), true, None),
                             };
                             let key = (p.pid, p.create_time);
-                            row.set_selected(group.is_none() && selected == Some(key));
+                            row.set_selected(group.is_none() && self.is_selected(key));
 
                             for (col, ..) in &columns {
                                 row.col(|ui| crate::theme::table_cell(ui, |ui| {
@@ -2561,9 +2711,18 @@ impl ProcessView {
                                     });
                             } else {
                                 if response.clicked() {
-                                    intents.push(Intent::Select(target.clone()));
+                                    let modifiers = ui_ctx.input(|i| i.modifiers);
+                                    let procs = process_rows(rows, &snap.processes);
+                                    self.pick(&procs, p, modifiers, &mut intents);
                                 }
                                 crate::context_actions::menu(&response, (menu_id, "process", key), |ui| {
+                                        if self.is_selected(key) {
+                                            let picked = self.picked(rows, &snap.processes);
+                                            if !picked.is_empty() {
+                                                many_menu(ui, &picked, &mut intents);
+                                                return;
+                                            }
+                                        }
                                         if crate::context_actions::action(ui, crate::i18n::tr("Details")) {
                                             intents.push(Intent::Details(target.clone()));
                                         }
@@ -3091,18 +3250,13 @@ fn user_menu(
     }
 }
 
-/// Actions for every process of an app.
-fn app_menu(ui: &mut Ui, g: &AppGroup, procs: &[ProcessInfo], intents: &mut Vec<Intent>) {
-    let all: Vec<ProcessRef> = g
-        .members
-        .iter()
-        .map(|&i| ProcessRef::from(&procs[i]))
-        .collect();
+/// Actions done to each of `all`.
+fn each_menu(ui: &mut Ui, all: &[ProcessRef], intents: &mut Vec<Intent>) {
     let mut each = |ui: &mut Ui, label: &str, command: Command| {
         if ui.button(label).clicked() {
             if command == Command::Suspend {
                 // Freezing every window of an app is confirmed first.
-                intents.push(Intent::ConfirmMany(all.clone(), command));
+                intents.push(Intent::ConfirmMany(all.to_vec(), command));
             } else {
                 intents.extend(all.iter().map(|t| Intent::Command(t.clone(), command)));
             }
@@ -3126,6 +3280,46 @@ fn app_menu(ui: &mut Ui, g: &AppGroup, procs: &[ProcessInfo], intents: &mut Vec<
     );
     each(ui, crate::i18n::tr("Suspend all"), Command::Suspend);
     each(ui, crate::i18n::tr("Resume all"), Command::Resume);
+}
+
+/// Actions for the rows selected together.
+fn many_menu(ui: &mut Ui, picked: &[ProcessRef], intents: &mut Vec<Intent>) {
+    let count = [picked.len().to_string()];
+    ui.weak(crate::i18n::format("{0} selected", &count));
+    each_menu(ui, picked, intents);
+    ui.menu_button(crate::i18n::tr("Priority"), |ui| {
+        // Realtime can freeze the PC; it is offered for one process at a time.
+        for p in [
+            PriorityClass::Idle,
+            PriorityClass::BelowNormal,
+            PriorityClass::Normal,
+            PriorityClass::AboveNormal,
+            PriorityClass::High,
+        ] {
+            if ui.button(priority_label(p)).clicked() {
+                let command = Command::Priority(p);
+                intents.extend(picked.iter().map(|t| Intent::Command(t.clone(), command)));
+                ui.close();
+            }
+        }
+    });
+    crate::theme::divider(ui);
+    let end = crate::i18n::format("End all {0} processes", &count);
+    let color = crate::theme::text_color(ui, crate::theme::bad());
+    if ui.button(RichText::new(end).color(color)).clicked() {
+        intents.push(Intent::ConfirmMany(picked.to_vec(), Command::Kill));
+        ui.close();
+    }
+}
+
+/// Actions for every process of an app.
+fn app_menu(ui: &mut Ui, g: &AppGroup, procs: &[ProcessInfo], intents: &mut Vec<Intent>) {
+    let all: Vec<ProcessRef> = g
+        .members
+        .iter()
+        .map(|&i| ProcessRef::from(&procs[i]))
+        .collect();
+    each_menu(ui, &all, intents);
     crate::theme::divider(ui);
     if ui
         .button({

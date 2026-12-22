@@ -2498,10 +2498,25 @@ impl eframe::App for App {
                     ui.heading(format!("{} — {name}", describe(command)));
                     ui.label({ let __wtm_i18n_0 = &(describe(command)); let __wtm_i18n_1 = &(targets.len()); crate::i18n::format("{0} all {1} processes of \"{2}\"? Unsaved data in that program will be lost.", &[__wtm_i18n_0.to_string(), format!("{}", __wtm_i18n_1), name.to_string()]) });
                 } else {
-                    let list: Vec<String> =
-                        targets.iter().map(|t| format!("{} ({})", t.name, t.pid)).collect();
+                    // Enough names to recognize the selection by.
+                    const NAMED: usize = 20;
+                    let mut list: Vec<String> = targets
+                        .iter()
+                        .take(NAMED)
+                        .map(|t| format!("{} ({})", t.name, t.pid))
+                        .collect();
+                    if targets.len() > NAMED {
+                        list.push("…".into());
+                    }
                     ui.heading(describe(command));
+                    if command == Command::Suspend {
+                        ui.label(crate::i18n::format(
+                            "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.",
+                            &[describe(command), targets.len().to_string(), list.join(", ")],
+                        ));
+                    } else {
                     ui.label({ let __wtm_i18n_0 = &(describe(command)); let __wtm_i18n_1 = &(targets.len()); let __wtm_i18n_2 = &(list.join(", ")); crate::i18n::format("{0} these {1} processes: {2}? Unsaved data in them will be lost.", &[__wtm_i18n_0.to_string(), format!("{}", __wtm_i18n_1), __wtm_i18n_2.to_string()]) });
+                    }
                 }
                 ui.add_space(0.0);
                 ui.horizontal(|ui| {
@@ -12223,6 +12238,16 @@ o-such-folder",
         h.get_by_label("End task all").click();
         let s = step(&mut h, &mut sent);
         assert_eq!(s.iter().filter(|c| *c == "control 100 Kill").count(), 3);
+        // Suspending different programs loses no data, and says what it does.
+        let beta = ProcessRef::from(&crate::ui_tests::proc(200, 4, "beta.exe", 0.5));
+        h.state_mut().state.confirm_many = Some((vec![alpha.clone(), beta], Command::Suspend));
+        h.run();
+        h.run();
+        assert!(
+            h.query_by_label_contains("do no work until they are resumed")
+                .is_some()
+        );
+        assert!(h.query_by_label_contains("Unsaved data").is_none());
         h.state_mut().state.confirm_many = Some((vec![alpha.clone()], Command::Kill));
         h.run();
         h.run();

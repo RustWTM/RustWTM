@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "Onyesha kifuatiliaji cha eneo-kazi",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Dirisha dogo lenye vipimo vya moja kwa moja linalobaki wazi RustWTM ikiwa kwenye trei. Liburute popote; bofya mara mbili ili kufungua RustWTM.",
   "Readings in one row": "Vipimo katika safu moja",
-  "Monitor above other windows": "Kifuatiliaji juu ya madirisha mengine"
+  "Monitor above other windows": "Kifuatiliaji juu ya madirisha mengine",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} michakato hii {1}: {2}? Itaacha kuitikia na haitafanya kazi yoyote hadi iendelezwe."
 }

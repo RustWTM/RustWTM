@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "바탕 화면 모니터 표시",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "RustWTM이 트레이에 있는 동안에도 열려 있는, 실시간 수치를 보여 주는 작은 창입니다. 원하는 곳으로 끌어다 놓고, 두 번 클릭하면 RustWTM이 열립니다.",
   "Readings in one row": "수치를 한 줄로 표시",
-  "Monitor above other windows": "모니터를 다른 창 위에 표시"
+  "Monitor above other windows": "모니터를 다른 창 위에 표시",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: 이 프로세스 {1}개({2})? 다시 시작할 때까지 응답하지 않고 아무 작업도 하지 않습니다."
 }

@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "डेस्कटॉप मॉनिटर दिखाएँ",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "लाइव रीडिंग वाली छोटी विंडो, जो RustWTM के ट्रे में होने पर भी खुली रहती है। इसे कहीं भी खींचें; RustWTM खोलने के लिए डबल-क्लिक करें।",
   "Readings in one row": "एक पंक्ति में रीडिंग",
-  "Monitor above other windows": "अन्य विंडो के ऊपर मॉनिटर"
+  "Monitor above other windows": "अन्य विंडो के ऊपर मॉनिटर",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "ये {1} प्रोसेस: {2} को {0}? फिर से शुरू होने तक ये प्रतिक्रिया नहीं देंगी और कोई काम नहीं करेंगी।"
 }

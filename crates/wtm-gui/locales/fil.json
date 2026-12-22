@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "Ipakita ang monitor sa desktop",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Maliit na window na may live na mga reading at nananatiling bukas habang nasa tray ang RustWTM. I-drag ito kahit saan; i-double click para buksan ang RustWTM.",
   "Readings in one row": "Mga reading sa isang hanay",
-  "Monitor above other windows": "Monitor sa ibabaw ng ibang window"
+  "Monitor above other windows": "Monitor sa ibabaw ng ibang window",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: ang {1} prosesong ito: {2}? Hihinto ang mga ito sa pagtugon at walang gagawin hanggang ituloy."
 }

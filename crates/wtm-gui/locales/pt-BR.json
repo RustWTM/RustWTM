@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "Mostrar o monitor na área de trabalho",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Uma pequena janela com leituras ao vivo que permanece aberta enquanto o RustWTM está na bandeja. Arraste-a para qualquer lugar; clique duas vezes nela para abrir o RustWTM.",
   "Readings in one row": "Leituras em uma linha",
-  "Monitor above other windows": "Monitor acima das outras janelas"
+  "Monitor above other windows": "Monitor acima das outras janelas",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} estes {1} processos: {2}? Eles param de responder e não fazem nada até serem retomados."
 }

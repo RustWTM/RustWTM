@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "ಡೆಸ್ಕ್‌ಟಾಪ್ ಮಾನಿಟರ್ ತೋರಿಸಿ",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "ಲೈವ್ ರೀಡಿಂಗ್‌ಗಳಿರುವ ಸಣ್ಣ ವಿಂಡೋ, RustWTM ಟ್ರೇನಲ್ಲಿರುವಾಗಲೂ ತೆರೆದಿರುತ್ತದೆ. ಎಲ್ಲಿಗಾದರೂ ಎಳೆಯಿರಿ; RustWTM ತೆರೆಯಲು ಡಬಲ್-ಕ್ಲಿಕ್ ಮಾಡಿ.",
   "Readings in one row": "ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ರೀಡಿಂಗ್‌ಗಳು",
-  "Monitor above other windows": "ಇತರ ವಿಂಡೋಗಳ ಮೇಲೆ ಮಾನಿಟರ್"
+  "Monitor above other windows": "ಇತರ ವಿಂಡೋಗಳ ಮೇಲೆ ಮಾನಿಟರ್",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: ಈ {1} ಪ್ರಾಸೆಸ್‌ಗಳು: {2}? ಪುನರಾರಂಭಿಸುವವರೆಗೆ ಅವು ಪ್ರತಿಕ್ರಿಯಿಸುವುದಿಲ್ಲ ಮತ್ತು ಯಾವುದೇ ಕೆಲಸ ಮಾಡುವುದಿಲ್ಲ."
 }

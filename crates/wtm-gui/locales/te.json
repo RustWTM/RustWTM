@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "డెస్క్‌టాప్ మానిటర్‌ను చూపు",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "లైవ్ రీడింగ్‌లతో ఉన్న చిన్న విండో, RustWTM ట్రేలో ఉన్నప్పుడు కూడా తెరిచే ఉంటుంది. ఎక్కడికైనా లాగండి; RustWTM తెరవడానికి డబుల్-క్లిక్ చేయండి.",
   "Readings in one row": "ఒకే వరుసలో రీడింగ్‌లు",
-  "Monitor above other windows": "ఇతర విండోల పైన మానిటర్"
+  "Monitor above other windows": "ఇతర విండోల పైన మానిటర్",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: ఈ {1} ప్రాసెస్‌లు: {2}? పునఃప్రారంభించే వరకు అవి స్పందించవు మరియు ఏ పనీ చేయవు."
 }

@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "Bureaubladmonitor weergeven",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Een klein venster met live metingen dat open blijft terwijl RustWTM in het systeemvak staat. Sleep het waarheen u wilt; dubbelklik erop om RustWTM te openen.",
   "Readings in one row": "Metingen op één rij",
-  "Monitor above other windows": "Monitor boven andere vensters"
+  "Monitor above other windows": "Monitor boven andere vensters",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: deze {1} processen: {2}? Ze reageren niet meer en doen niets totdat ze worden hervat."
 }

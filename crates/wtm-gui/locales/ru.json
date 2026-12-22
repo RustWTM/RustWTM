@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "Показывать монитор на рабочем столе",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Небольшое окно с текущими показаниями, которое остаётся открытым, пока RustWTM находится в области уведомлений. Перетащите его куда угодно; двойной щелчок открывает RustWTM.",
   "Readings in one row": "Показания в одну строку",
-  "Monitor above other windows": "Монитор поверх других окон"
+  "Monitor above other windows": "Монитор поверх других окон",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} — эти процессы ({1}): {2}? Они перестанут отвечать и не будут работать, пока их не возобновят."
 }

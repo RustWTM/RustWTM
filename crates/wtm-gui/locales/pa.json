@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "ਡੈਸਕਟਾਪ ਮਾਨੀਟਰ ਦਿਖਾਓ",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "ਲਾਈਵ ਰੀਡਿੰਗਾਂ ਵਾਲੀ ਛੋਟੀ ਵਿੰਡੋ, ਜੋ RustWTM ਦੇ ਟ੍ਰੇ ਵਿੱਚ ਹੋਣ ਵੇਲੇ ਵੀ ਖੁੱਲ੍ਹੀ ਰਹਿੰਦੀ ਹੈ। ਇਸਨੂੰ ਕਿਤੇ ਵੀ ਖਿੱਚੋ; RustWTM ਖੋਲ੍ਹਣ ਲਈ ਡਬਲ-ਕਲਿੱਕ ਕਰੋ।",
   "Readings in one row": "ਇੱਕ ਕਤਾਰ ਵਿੱਚ ਰੀਡਿੰਗਾਂ",
-  "Monitor above other windows": "ਹੋਰ ਵਿੰਡੋਆਂ ਦੇ ਉੱਪਰ ਮਾਨੀਟਰ"
+  "Monitor above other windows": "ਹੋਰ ਵਿੰਡੋਆਂ ਦੇ ਉੱਪਰ ਮਾਨੀਟਰ",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: ਇਹ {1} ਪ੍ਰੋਸੈਸ: {2}? ਮੁੜ ਸ਼ੁਰੂ ਹੋਣ ਤੱਕ ਇਹ ਜਵਾਬ ਨਹੀਂ ਦੇਣਗੇ ਅਤੇ ਕੋਈ ਕੰਮ ਨਹੀਂ ਕਰਨਗੇ।"
 }

@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "デスクトップ モニターを表示",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "RustWTM がトレイにある間も開いたままの、リアルタイムの値を示す小さなウィンドウです。好きな場所にドラッグできます。ダブルクリックで RustWTM を開きます。",
   "Readings in one row": "値を 1 行に並べる",
-  "Monitor above other windows": "モニターを他のウィンドウの手前に表示"
+  "Monitor above other windows": "モニターを他のウィンドウの手前に表示",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "次の {1} 個のプロセスに対して「{0}」を実行しますか: {2}? 再開するまで応答しなくなり、処理も行われません。"
 }

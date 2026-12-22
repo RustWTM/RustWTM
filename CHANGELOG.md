@@ -13,6 +13,11 @@ All notable changes to this project are documented here. The format follows
   RustWTM is in the tray. Choose the readings, a column or one row, and
   whether it stays above other windows; drag it anywhere, and double-click it
   to open RustWTM. Off by default.
+- **Several processes at once**: in the process list, Ctrl+click adds a row
+  to the selection or takes it out, Shift+click or Shift with the arrow keys
+  selects a range, and Ctrl+A selects every listed process. Right-click the
+  selection to end, suspend or resume all of it, or change its priority or
+  efficiency mode. Delete always asks first when several are selected.
 
 ### Changed
 

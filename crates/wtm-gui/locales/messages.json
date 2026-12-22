@@ -14500,5 +14500,11 @@
     "de": "Monitor über anderen Fenstern",
     "fr": "Moniteur au-dessus des autres fenêtres",
     "es": "Monitor por encima de otras ventanas"
+  },
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": {
+    "tr": "{0}: şu {1} işlem: {2}? Sürdürülene kadar yanıt vermez ve hiçbir iş yapmazlar.",
+    "de": "{0} diese {1} Prozesse: {2}? Sie reagieren nicht mehr und arbeiten nicht, bis sie fortgesetzt werden.",
+    "fr": "{0} ces {1} processus : {2} ? Ils cessent de répondre et ne font rien jusqu'à leur reprise.",
+    "es": "¿{0} estos {1} procesos: {2}? Dejan de responder y no hacen nada hasta que se reanuden."
   }
 }

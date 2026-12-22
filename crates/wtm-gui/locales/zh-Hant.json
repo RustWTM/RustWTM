@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "顯示桌面監視器",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "顯示即時讀數的小視窗，RustWTM 位於系統匣時仍保持開啟。可拖曳到任何位置；按兩下可開啟 RustWTM。",
   "Readings in one row": "讀數排成一列",
-  "Monitor above other windows": "監視器置於其他視窗之上"
+  "Monitor above other windows": "監視器置於其他視窗之上",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "要對這 {1} 個處理程序執行「{0}」嗎：{2}？它們將停止回應，在繼續之前不會執行任何工作。"
 }

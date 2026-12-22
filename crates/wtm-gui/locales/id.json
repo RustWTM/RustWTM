@@ -2415,5 +2415,6 @@
   "Show the desktop monitor": "Tampilkan monitor desktop",
   "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Jendela kecil berisi pembacaan langsung yang tetap terbuka saat RustWTM berada di baki. Seret ke mana saja; klik dua kali untuk membuka RustWTM.",
   "Readings in one row": "Pembacaan dalam satu baris",
-  "Monitor above other windows": "Monitor di atas jendela lain"
+  "Monitor above other windows": "Monitor di atas jendela lain",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} {1} proses ini: {2}? Proses ini berhenti merespons dan tidak bekerja sampai dilanjutkan."
 }
