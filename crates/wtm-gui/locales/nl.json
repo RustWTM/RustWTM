@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Pictogram in het systeemvak tonen",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Zonder pictogram start u RustWTM opnieuw of gebruikt u de globale sneltoets om het venster te tonen; cijferpictogrammen worden ook verborgen.",
-  "Exit RustWTM": "RustWTM afsluiten"
+  "Exit RustWTM": "RustWTM afsluiten",
+  "Desktop monitor": "Bureaubladmonitor",
+  "Show the desktop monitor": "Bureaubladmonitor weergeven",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Een klein venster met live metingen dat open blijft terwijl RustWTM in het systeemvak staat. Sleep het waarheen u wilt; dubbelklik erop om RustWTM te openen.",
+  "Readings in one row": "Metingen op één rij",
+  "Monitor above other windows": "Monitor boven andere vensters"
 }

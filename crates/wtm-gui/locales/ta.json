@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "ட்ரே ஐகானைக் காட்டு",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "அது இல்லாமல், சாளரத்தைக் காட்ட RustWTM-ஐ மீண்டும் திறக்கவும் அல்லது பொது குறுக்குவழியைப் பயன்படுத்தவும்; எண் ஐகான்களும் மறைக்கப்படும்.",
-  "Exit RustWTM": "RustWTM-இலிருந்து வெளியேறு"
+  "Exit RustWTM": "RustWTM-இலிருந்து வெளியேறு",
+  "Desktop monitor": "டெஸ்க்டாப் மானிட்டர்",
+  "Show the desktop monitor": "டெஸ்க்டாப் மானிட்டரைக் காட்டு",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "நேரடி அளவீடுகளைக் காட்டும் சிறிய சாளரம்; RustWTM ட்ரேயில் இருக்கும்போதும் திறந்தே இருக்கும். எங்கு வேண்டுமானாலும் இழுக்கவும்; RustWTM-ஐத் திறக்க இருமுறை கிளிக் செய்யவும்.",
+  "Readings in one row": "அளவீடுகள் ஒரே வரிசையில்",
+  "Monitor above other windows": "பிற சாளரங்களுக்கு மேல் மானிட்டர்"
 }

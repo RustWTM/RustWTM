@@ -14470,5 +14470,35 @@
     "de": "RustWTM beenden",
     "fr": "Quitter RustWTM",
     "es": "Salir de RustWTM"
+  },
+  "Desktop monitor": {
+    "tr": "Masaüstü monitörü",
+    "de": "Desktop-Monitor",
+    "fr": "Moniteur de bureau",
+    "es": "Monitor de escritorio"
+  },
+  "Show the desktop monitor": {
+    "tr": "Masaüstü monitörünü göster",
+    "de": "Desktop-Monitor anzeigen",
+    "fr": "Afficher le moniteur de bureau",
+    "es": "Mostrar el monitor de escritorio"
+  },
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": {
+    "tr": "RustWTM tepsideyken açık kalan, canlı değerleri gösteren küçük bir pencere. İstediğiniz yere sürükleyin; RustWTM'i açmak için çift tıklayın.",
+    "de": "Ein kleines Fenster mit Live-Werten, das geöffnet bleibt, während RustWTM im Infobereich ist. Ziehen Sie es an eine beliebige Stelle; ein Doppelklick öffnet RustWTM.",
+    "fr": "Une petite fenêtre de mesures en direct qui reste ouverte quand RustWTM est dans la zone de notification. Faites-la glisser où vous voulez ; double-cliquez dessus pour ouvrir RustWTM.",
+    "es": "Una ventana pequeña con lecturas en vivo que sigue abierta mientras RustWTM está en la bandeja. Arrástrela a cualquier lugar; haga doble clic en ella para abrir RustWTM."
+  },
+  "Readings in one row": {
+    "tr": "Değerler tek satırda",
+    "de": "Werte in einer Zeile",
+    "fr": "Mesures sur une seule ligne",
+    "es": "Lecturas en una fila"
+  },
+  "Monitor above other windows": {
+    "tr": "Monitör diğer pencerelerin üstünde",
+    "de": "Monitor über anderen Fenstern",
+    "fr": "Moniteur au-dessus des autres fenêtres",
+    "es": "Monitor por encima de otras ventanas"
   }
 }

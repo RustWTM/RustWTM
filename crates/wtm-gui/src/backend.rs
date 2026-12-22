@@ -854,6 +854,11 @@ impl Backend {
         self.docker.watch();
     }
 
+    /// The data itself, for a window that repaints on its own.
+    pub fn shared_data(&self) -> &Arc<Mutex<Data>> {
+        &self.data
+    }
+
     pub fn data(&self) -> MutexGuard<'_, Data> {
         self.data.lock().unwrap_or_else(PoisonError::into_inner)
     }

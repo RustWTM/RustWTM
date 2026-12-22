@@ -475,6 +475,7 @@ struct UiState {
     /// Task Manager's "Default start page".
     start_tab: Option<Tab>,
     onboarding: crate::onboarding::View,
+    desktop_monitor: crate::desktop_monitor::View,
     numeric_tray: crate::numeric_tray::Preferences,
     experience: crate::experience::View,
     rules: crate::rules::View,
@@ -686,6 +687,7 @@ const PREFS_KEY: &str = "prefs";
 struct Prefs {
     onboarding_version: Option<String>,
     numeric_tray: crate::numeric_tray::Preferences,
+    desktop_monitor: crate::desktop_monitor::Preferences,
     experience: crate::experience::Preferences,
     resource_strip: bool,
     display: crate::preferences::Display,
@@ -796,6 +798,7 @@ impl UiState {
         Prefs {
             onboarding_version: self.onboarding.seen_version.clone(),
             numeric_tray: self.numeric_tray.clone(),
+            desktop_monitor: self.desktop_monitor.prefs(),
             experience: self.experience.prefs,
             resource_strip: self.resource_strip,
             display: self.display,
@@ -856,6 +859,7 @@ impl UiState {
         self.notifications = prefs.notifications;
         self.onboarding.seen_version = prefs.onboarding_version;
         self.numeric_tray = prefs.numeric_tray;
+        self.desktop_monitor.set_prefs(prefs.desktop_monitor);
         self.experience.prefs = prefs.experience;
         self.resource_strip = prefs.resource_strip;
         self.display = prefs.display;
@@ -908,6 +912,7 @@ impl Default for UiState {
         Self {
             onboarding: crate::onboarding::View::default(),
             numeric_tray: crate::numeric_tray::Preferences::default(),
+            desktop_monitor: Default::default(),
             experience: crate::experience::View::default(),
             file_locks: crate::file_locks::View::default(),
             rules: crate::rules::View::default(),
@@ -1159,6 +1164,10 @@ impl eframe::App for App {
                 ctx.request_repaint();
             }
         }
+        // Before the data is locked: the monitor's window reads it too.
+        state
+            .desktop_monitor
+            .show(&ctx, backend.shared_data(), &backend.window);
         let frame_start = Instant::now();
         let mut data = backend.data();
         let data_ready = Instant::now();
@@ -2043,6 +2052,7 @@ impl eframe::App for App {
                             }
                             notifications
                                 .store(state.notifications, std::sync::atomic::Ordering::Relaxed);
+                            state.desktop_monitor.settings(ui);
                             // Number icons live beside the tray icon.
                             if ui
                                 .add_enabled_ui(state.tray_icon, |ui| {
@@ -5807,6 +5817,10 @@ fn service_bar(ui: &mut Ui, data: &Data, selected: Option<&str>) -> Option<UiCom
     crate::theme::divider(ui);
     out
 }
+
+#[cfg(all(test, feature = "visual-tests"))]
+#[path = "demo_media.rs"]
+mod demo_media;
 
 #[cfg(test)]
 mod tests {
@@ -14081,7 +14095,13 @@ o-such-folder",
                         }) {
                             continue;
                         }
-                        let mut d = data();
+                        // Pages people see first show a lifelike PC.
+                        let demo = matches!(tab, Tab::Overview | Tab::Processes | Tab::Performance);
+                        let mut d = if demo {
+                            super::demo_media::data()
+                        } else {
+                            data()
+                        };
                         d.docker = std::sync::Arc::new(crate::containers::fixture());
                         d.hardware = crate::sensors::fixture();
                         d.cpu_topology = Some(crate::ui_tests::hybrid_topology());
@@ -14126,91 +14146,65 @@ o-such-folder",
                         }
                         d.telegram = Some(Ok(wtm_policy::TelegramConfig::default()));
                         d.task_manager = Some(Ok(wtm_core::task_manager::State::Windows));
-                        let mut snap = d.snapshot.as_deref().unwrap().clone();
-                        if tab == Tab::Processes {
-                            snap.processes = [
-                                ("Code.exe", 12.4, 1340),
-                                ("msedge.exe", 8.1, 2670),
-                                ("rustwtm.exe", 0.3, 43),
-                                ("explorer.exe", 0.4, 168),
-                                ("WindowsTerminal.exe", 0.6, 89),
-                                ("node.exe", 16.2, 684),
-                                ("rust-analyzer.exe", 2.4, 1010),
-                                ("Spotify.exe", 0.8, 312),
-                                ("cargo.exe", 1.3, 54),
-                                ("SearchHost.exe", 0.2, 121),
-                                ("dwm.exe", 0.5, 86),
-                                ("RuntimeBroker.exe", 0.1, 32),
-                            ]
-                            .into_iter()
-                            .enumerate()
-                            .map(|(i, (name, cpu, mib))| {
-                                let mut p = crate::ui_tests::proc(100 + i as u32, 0, name, cpu);
-                                p.private_working_set = mib << 20;
-                                p.working_set = p.private_working_set + (20 << 20);
-                                p.private_bytes = p.private_working_set + (100 << 20);
-                                let now = SystemTime::now()
-                                    .duration_since(SystemTime::UNIX_EPOCH)
-                                    .unwrap()
-                                    .as_secs();
-                                p.create_time = 116_444_736_000_000_000
-                                    + (now - 7200 - i as u64 * 60) as i64 * 10_000_000;
-                                p
-                            })
-                            .collect();
-                            snap.system.process_count = snap.processes.len();
+                        if tab == Tab::Performance {
+                            // The steps below open the page of all adapters.
+                            let snap = std::sync::Arc::make_mut(d.snapshot.as_mut().unwrap());
+                            snap.system.net_adapters.clear();
                         }
-                        snap.system.core_percent =
-                            vec![95.0, 70.0, 10.0, 0.0, 45.0, 8.0, 14.0, 4.0];
-                        d.history.cores = snap
-                            .system
-                            .core_percent
-                            .iter()
-                            .map(|&load| {
-                                (0..crate::backend::CORE_HISTORY_LEN)
-                                    .map(|i| {
-                                        (load + (i as f32 * 0.2).sin() * 5.0).clamp(0.0, 100.0)
-                                    })
-                                    .collect()
-                            })
-                            .collect();
-                        d.history.core_kernel = d
-                            .history
-                            .cores
-                            .iter()
-                            .map(|series| series.iter().map(|load| load * 0.3).collect())
-                            .collect();
-                        d.snapshot = Some(std::sync::Arc::new(snap));
-                        // Give every graph a full, deterministic history for review.
-                        d.history.times.clear();
-                        d.history.cpu.clear();
-                        d.history.memory.clear();
-                        d.history.gpu.clear();
-                        d.history.io_read.clear();
-                        d.history.io_write.clear();
-                        d.history.net_rx.clear();
-                        d.history.net_tx.clear();
-                        for i in 0..crate::backend::HISTORY_LEN {
-                            d.history
-                                .times
-                                .push_back(1_700_000_000_000 + i as u64 * 1000);
-                            d.history
-                                .cpu
-                                .push_back(30.0 + (i as f32 * 0.09).sin() * 18.0);
-                            d.history
-                                .memory
-                                .push_back(50.0 + (i as f32 * 0.02).sin() * 3.0);
-                            d.history
-                                .gpu
-                                .push_back(12.0 + (i as f32 * 0.12).sin() * 8.0);
-                            d.history
-                                .io_read
-                                .push_back(1000.0 + (i as f32 * 0.07).sin() * 800.0);
-                            d.history.io_write.push_back(400.0);
-                            d.history
-                                .net_rx
-                                .push_back(2048.0 + (i as f32 * 0.1).sin() * 1800.0);
-                            d.history.net_tx.push_back(512.0);
+                        if !demo {
+                            let mut snap = d.snapshot.as_deref().unwrap().clone();
+                            snap.system.core_percent =
+                                vec![95.0, 70.0, 10.0, 0.0, 45.0, 8.0, 14.0, 4.0];
+                            d.history.cores = snap
+                                .system
+                                .core_percent
+                                .iter()
+                                .map(|&load| {
+                                    (0..crate::backend::CORE_HISTORY_LEN)
+                                        .map(|i| {
+                                            (load + (i as f32 * 0.2).sin() * 5.0).clamp(0.0, 100.0)
+                                        })
+                                        .collect()
+                                })
+                                .collect();
+                            d.history.core_kernel = d
+                                .history
+                                .cores
+                                .iter()
+                                .map(|series| series.iter().map(|load| load * 0.3).collect())
+                                .collect();
+                            d.snapshot = Some(std::sync::Arc::new(snap));
+                            // Give every graph a full, deterministic history for review.
+                            d.history.times.clear();
+                            d.history.cpu.clear();
+                            d.history.memory.clear();
+                            d.history.gpu.clear();
+                            d.history.io_read.clear();
+                            d.history.io_write.clear();
+                            d.history.net_rx.clear();
+                            d.history.net_tx.clear();
+                            for i in 0..crate::backend::HISTORY_LEN {
+                                d.history
+                                    .times
+                                    .push_back(1_700_000_000_000 + i as u64 * 1000);
+                                d.history
+                                    .cpu
+                                    .push_back(30.0 + (i as f32 * 0.09).sin() * 18.0);
+                                d.history
+                                    .memory
+                                    .push_back(50.0 + (i as f32 * 0.02).sin() * 3.0);
+                                d.history
+                                    .gpu
+                                    .push_back(12.0 + (i as f32 * 0.12).sin() * 8.0);
+                                d.history
+                                    .io_read
+                                    .push_back(1000.0 + (i as f32 * 0.07).sin() * 800.0);
+                                d.history.io_write.push_back(400.0);
+                                d.history
+                                    .net_rx
+                                    .push_back(2048.0 + (i as f32 * 0.1).sin() * 1800.0);
+                                d.history.net_tx.push_back(512.0);
+                            }
                         }
                         if tab == Tab::Processes {
                             let p = &d.snapshot.as_ref().unwrap().processes[0];
@@ -14250,15 +14244,6 @@ o-such-folder",
                                 standby: Some(5 << 30),
                                 free: Some((2 << 30) + (600 << 20)),
                             });
-                            let snap = std::sync::Arc::make_mut(d.snapshot.as_mut().unwrap());
-                            snap.system.net_adapters = vec![wtm_core::NetAdapterUsage {
-                                luid: 1,
-                                name: "Ethernet".into(),
-                                link_speed: 1_000_000,
-                                rx_rate: 2048.0,
-                                tx_rate: 512.0,
-                                ..Default::default()
-                            }];
                         }
                         let (backend, _rx) = Backend::offline(d);
                         let mut h = Harness::builder()
@@ -14661,7 +14646,10 @@ o-such-folder",
                             h.run_steps(2);
                             let selected = {
                                 let data = h.state().backend.data();
-                                ProcessRef::from(&data.snapshot.as_ref().unwrap().processes[0])
+                                let rows = &data.snapshot.as_ref().unwrap().processes;
+                                // The row the next steps look for.
+                                let row = rows.iter().find(|p| p.name == "rust-analyzer.exe");
+                                ProcessRef::from(row.unwrap())
                             };
                             h.state_mut().state.processes.selected = Some(selected);
                             h.run_steps(3);
@@ -14673,7 +14661,7 @@ o-such-folder",
                                 // Inspection changes ordering only; its status
                                 // must fit without displacing any table row.
                                 let node = h
-                                    .query_all_by_label("Code.exe")
+                                    .query_all_by_label("rust-analyzer.exe")
                                     .min_by(|a, b| a.rect().min.x.total_cmp(&b.rect().min.x))
                                     .unwrap();
                                 node.hover();
@@ -14737,6 +14725,10 @@ o-such-folder",
                                 println!("Rendered {}", path.display());
                                 h.get_by_label(crate::i18n::tr("Columns")).click();
                                 h.run_steps(2);
+                                // Hover first, as above: the popup may still move.
+                                h.get_by_label(crate::i18n::tr("Restore default columns"))
+                                    .hover();
+                                h.run();
                                 h.get_by_label(crate::i18n::tr("Restore default columns"))
                                     .click();
                                 h.run_steps(3);
@@ -15081,6 +15073,7 @@ o-such-folder",
                                     keep
                                 });
                                 let hist = &mut data.history;
+                                let first = hist.times[0];
                                 for series in [
                                     &mut hist.cpu,
                                     &mut hist.memory,
@@ -15100,7 +15093,7 @@ o-such-folder",
                                 data.events.clear();
                                 data.events.push_back(wtm_ipc::Event {
                                     id: 99,
-                                    unix_ms: 1_700_000_155_000,
+                                    unix_ms: first + 155_000,
                                     level: EventLevel::Warn,
                                     pid: None,
                                     name: None,

@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "显示托盘图标",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "不显示图标时，可再次启动 RustWTM 或使用全局快捷键来显示窗口；数字图标也会隐藏。",
-  "Exit RustWTM": "退出 RustWTM"
+  "Exit RustWTM": "退出 RustWTM",
+  "Desktop monitor": "桌面监视器",
+  "Show the desktop monitor": "显示桌面监视器",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "显示实时读数的小窗口，RustWTM 位于托盘时仍保持打开。可拖到任意位置；双击可打开 RustWTM。",
+  "Readings in one row": "读数排成一行",
+  "Monitor above other windows": "监视器置于其他窗口之上"
 }

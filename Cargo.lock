@@ -5522,6 +5522,7 @@ version = "0.42.5"
 dependencies = [
  "chrono",
  "eframe",
+ "egui-winit",
  "egui_extras",
  "egui_kittest",
  "egui_plot",

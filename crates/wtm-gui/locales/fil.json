@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Ipakita ang icon sa tray",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Kung wala ito, simulan muli ang RustWTM o gamitin ang global shortcut para ipakita ang window; nakatago rin ang mga number icon.",
-  "Exit RustWTM": "Lumabas sa RustWTM"
+  "Exit RustWTM": "Lumabas sa RustWTM",
+  "Desktop monitor": "Monitor sa desktop",
+  "Show the desktop monitor": "Ipakita ang monitor sa desktop",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Maliit na window na may live na mga reading at nananatiling bukas habang nasa tray ang RustWTM. I-drag ito kahit saan; i-double click para buksan ang RustWTM.",
+  "Readings in one row": "Mga reading sa isang hanay",
+  "Monitor above other windows": "Monitor sa ibabaw ng ibang window"
 }

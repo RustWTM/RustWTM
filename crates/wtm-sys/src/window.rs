@@ -725,6 +725,14 @@ fn reachable_place(
     })
 }
 
+/// Whether a point, in physical pixels, lies on a connected monitor.
+pub fn on_a_monitor(x: i32, y: i32) -> bool {
+    use windows::Win32::Foundation::POINT;
+    use windows::Win32::Graphics::Gdi::{MONITOR_DEFAULTTONULL, MonitorFromPoint};
+    // SAFETY: takes the point by value and has no preconditions.
+    !unsafe { MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONULL) }.is_invalid()
+}
+
 /// Whether the window stays above other windows.
 pub fn is_topmost(raw: isize) -> bool {
     use windows::Win32::UI::WindowsAndMessaging::{GWL_EXSTYLE, GetWindowLongPtrW, WS_EX_TOPMOST};

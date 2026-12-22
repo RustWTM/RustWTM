@@ -157,6 +157,7 @@ impl View {
                         .allow_zoom(false)
                         .allow_boxed_zoom(false)
                         .y_axis_min_width(64.0)
+                        .x_axis_formatter(|mark, _| clock(start, mark.value))
                         .y_axis_formatter(|mark, _| {
                             if percent {
                                 crate::i18n::percent(format!("{:.0}", mark.value))
@@ -327,12 +328,42 @@ impl View {
     }
 }
 
+/// The local time of day `seconds` after the first moment, `start`.
+fn clock(start: u64, seconds: f64) -> String {
+    if !seconds.is_finite() || seconds < 0.0 {
+        return String::new();
+    }
+    let at = start.saturating_add((seconds * 1000.0) as u64);
+    chrono::DateTime::from_timestamp_millis(i64::try_from(at).unwrap_or(i64::MAX)).map_or_else(
+        String::new,
+        |t| {
+            t.with_timezone(&chrono::Local)
+                .format("%m-%d %H:%M")
+                .to_string()
+        },
+    )
+}
+
 fn clean_pct(v: f32) -> f32 {
     if v.is_finite() && v >= 0.0 { v } else { 0.0 }
 }
 
 fn clean_rate(v: f64) -> f64 {
     if v.is_finite() && v >= 0.0 { v } else { 0.0 }
+}
+
+#[cfg(all(test, feature = "visual-tests"))]
+impl View {
+    /// As fetched over the service connection `session`.
+    pub fn with_replay(session: u64, replay: Replay) -> Self {
+        Self {
+            connection: (session, true),
+            selected: replay.frames.len().saturating_sub(1),
+            frames: Some(Ok(replay)),
+            hours: 1,
+            ..Default::default()
+        }
+    }
 }
 
 #[cfg(test)]
@@ -465,6 +496,24 @@ mod tests {
         frame(&mut view);
         assert!(view.frames.is_some());
     }
+    #[test]
+    fn the_time_axis_shows_the_clock_not_seconds_since_the_start() {
+        let start = 1_700_000_000_000;
+        let local = |ms| {
+            chrono::DateTime::from_timestamp_millis(ms)
+                .unwrap()
+                .with_timezone(&chrono::Local)
+                .format("%m-%d %H:%M")
+                .to_string()
+        };
+        assert_eq!(clock(start, 0.0), local(1_700_000_000_000));
+        assert_eq!(clock(start, 3600.0), local(1_700_003_600_000));
+        // Marks outside the recorded range or time itself have no label.
+        assert_eq!(clock(start, -5.0), "");
+        assert_eq!(clock(start, f64::NAN), "");
+        assert_eq!(clock(u64::MAX, 1.0), "");
+    }
+
     #[test]
     fn sanitizes_non_finite_and_negative_percentages() {
         use egui_kittest::kittest::Queryable;

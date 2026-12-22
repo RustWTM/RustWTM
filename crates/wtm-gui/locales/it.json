@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Mostra l'icona nell'area di notifica",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Senza icona, avvia di nuovo RustWTM o usa la scorciatoia globale per mostrare la finestra; anche le icone numeriche vengono nascoste.",
-  "Exit RustWTM": "Esci da RustWTM"
+  "Exit RustWTM": "Esci da RustWTM",
+  "Desktop monitor": "Monitor sul desktop",
+  "Show the desktop monitor": "Mostra il monitor sul desktop",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Una piccola finestra con letture in tempo reale che resta aperta mentre RustWTM è nell'area di notifica. Trascinala dove vuoi; fai doppio clic per aprire RustWTM.",
+  "Readings in one row": "Letture su una riga",
+  "Monitor above other windows": "Monitor sopra le altre finestre"
 }

@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Desktop monitor**: Settings > This window can show a small window with
+  live CPU, memory, GPU, disk and network readings that stays open while
+  RustWTM is in the tray. Choose the readings, a column or one row, and
+  whether it stays above other windows; drag it anywhere, and double-click it
+  to open RustWTM. Off by default.
+
+### Changed
+
+- **Recorded incidents show the time**: the graph's time axis shows the local
+  date and time instead of the seconds since the first recorded moment.
+- **README**: short clips of the main features, a comparison with Windows Task
+  Manager, and Turkish and Simplified Chinese versions. Release screenshots of
+  Overview, Processes and Performance show a lifelike, made-up PC.
+
 ## [0.42.5] - 2026-12-20
 
 [Release scope and validation](docs/0.42.5-review.md)

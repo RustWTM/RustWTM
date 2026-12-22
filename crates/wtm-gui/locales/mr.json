@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "ट्रे आयकॉन दाखवा",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "त्याशिवाय, विंडो दाखवण्यासाठी RustWTM पुन्हा उघडा किंवा ग्लोबल शॉर्टकट वापरा; संख्या आयकॉनही लपवले जातात.",
-  "Exit RustWTM": "RustWTM मधून बाहेर पडा"
+  "Exit RustWTM": "RustWTM मधून बाहेर पडा",
+  "Desktop monitor": "डेस्कटॉप मॉनिटर",
+  "Show the desktop monitor": "डेस्कटॉप मॉनिटर दाखवा",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "थेट रीडिंग असलेली छोटी विंडो, जी RustWTM ट्रेमध्ये असतानाही उघडी राहते. ती कुठेही ओढा; RustWTM उघडण्यासाठी डबल-क्लिक करा.",
+  "Readings in one row": "एका ओळीत रीडिंग",
+  "Monitor above other windows": "इतर विंडोंच्या वर मॉनिटर"
 }

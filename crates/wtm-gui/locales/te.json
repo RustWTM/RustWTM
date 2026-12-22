@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "ట్రే చిహ్నాన్ని చూపించు",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "అది లేకుండా, విండోను చూపించడానికి RustWTM ను మళ్లీ తెరవండి లేదా గ్లోబల్ షార్ట్‌కట్ ఉపయోగించండి; సంఖ్య చిహ్నాలు కూడా దాచబడతాయి.",
-  "Exit RustWTM": "RustWTM నుండి నిష్క్రమించు"
+  "Exit RustWTM": "RustWTM నుండి నిష్క్రమించు",
+  "Desktop monitor": "డెస్క్‌టాప్ మానిటర్",
+  "Show the desktop monitor": "డెస్క్‌టాప్ మానిటర్‌ను చూపు",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "లైవ్ రీడింగ్‌లతో ఉన్న చిన్న విండో, RustWTM ట్రేలో ఉన్నప్పుడు కూడా తెరిచే ఉంటుంది. ఎక్కడికైనా లాగండి; RustWTM తెరవడానికి డబుల్-క్లిక్ చేయండి.",
+  "Readings in one row": "ఒకే వరుసలో రీడింగ్‌లు",
+  "Monitor above other windows": "ఇతర విండోల పైన మానిటర్"
 }

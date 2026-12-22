@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "트레이 아이콘 표시",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "아이콘이 없으면 RustWTM을 다시 실행하거나 전역 바로 가기 키로 창을 표시합니다. 숫자 아이콘도 숨겨집니다.",
-  "Exit RustWTM": "RustWTM 종료"
+  "Exit RustWTM": "RustWTM 종료",
+  "Desktop monitor": "바탕 화면 모니터",
+  "Show the desktop monitor": "바탕 화면 모니터 표시",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "RustWTM이 트레이에 있는 동안에도 열려 있는, 실시간 수치를 보여 주는 작은 창입니다. 원하는 곳으로 끌어다 놓고, 두 번 클릭하면 RustWTM이 열립니다.",
+  "Readings in one row": "수치를 한 줄로 표시",
+  "Monitor above other windows": "모니터를 다른 창 위에 표시"
 }

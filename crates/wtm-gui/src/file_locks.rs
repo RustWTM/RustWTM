@@ -141,6 +141,17 @@ impl View {
     }
 }
 
+#[cfg(all(test, feature = "visual-tests"))]
+impl View {
+    pub fn with_report(report: wtm_sys::file_locks::Report) -> Self {
+        Self {
+            path: report.path.clone(),
+            result: Some(Ok(report)),
+            ..Default::default()
+        }
+    }
+}
+
 #[cfg(test)]
 impl View {
     pub fn fixture() -> Self {

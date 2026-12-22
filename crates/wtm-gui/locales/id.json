@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Tampilkan ikon baki",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Tanpa ikon, jalankan RustWTM lagi atau gunakan pintasan global untuk menampilkan jendela; ikon angka juga disembunyikan.",
-  "Exit RustWTM": "Keluar dari RustWTM"
+  "Exit RustWTM": "Keluar dari RustWTM",
+  "Desktop monitor": "Monitor desktop",
+  "Show the desktop monitor": "Tampilkan monitor desktop",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Jendela kecil berisi pembacaan langsung yang tetap terbuka saat RustWTM berada di baki. Seret ke mana saja; klik dua kali untuk membuka RustWTM.",
+  "Readings in one row": "Pembacaan dalam satu baris",
+  "Monitor above other windows": "Monitor di atas jendela lain"
 }

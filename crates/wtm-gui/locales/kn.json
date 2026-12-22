@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "ಟ್ರೇ ಐಕಾನ್ ತೋರಿಸು",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "ಅದು ಇಲ್ಲದೆ, ವಿಂಡೋವನ್ನು ತೋರಿಸಲು RustWTM ಅನ್ನು ಮತ್ತೆ ತೆರೆಯಿರಿ ಅಥವಾ ಜಾಗತಿಕ ಶಾರ್ಟ್‌ಕಟ್ ಬಳಸಿ; ಸಂಖ್ಯೆ ಐಕಾನ್‌ಗಳೂ ಮರೆಯಾಗುತ್ತವೆ.",
-  "Exit RustWTM": "RustWTM ನಿಂದ ನಿರ್ಗಮಿಸಿ"
+  "Exit RustWTM": "RustWTM ನಿಂದ ನಿರ್ಗಮಿಸಿ",
+  "Desktop monitor": "ಡೆಸ್ಕ್‌ಟಾಪ್ ಮಾನಿಟರ್",
+  "Show the desktop monitor": "ಡೆಸ್ಕ್‌ಟಾಪ್ ಮಾನಿಟರ್ ತೋರಿಸಿ",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "ಲೈವ್ ರೀಡಿಂಗ್‌ಗಳಿರುವ ಸಣ್ಣ ವಿಂಡೋ, RustWTM ಟ್ರೇನಲ್ಲಿರುವಾಗಲೂ ತೆರೆದಿರುತ್ತದೆ. ಎಲ್ಲಿಗಾದರೂ ಎಳೆಯಿರಿ; RustWTM ತೆರೆಯಲು ಡಬಲ್-ಕ್ಲಿಕ್ ಮಾಡಿ.",
+  "Readings in one row": "ಒಂದೇ ಸಾಲಿನಲ್ಲಿ ರೀಡಿಂಗ್‌ಗಳು",
+  "Monitor above other windows": "ಇತರ ವಿಂಡೋಗಳ ಮೇಲೆ ಮಾನಿಟರ್"
 }

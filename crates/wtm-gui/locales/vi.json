@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Hiện biểu tượng ở khay hệ thống",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Khi không có biểu tượng, hãy mở lại RustWTM hoặc dùng phím tắt toàn cục để hiện cửa sổ; các biểu tượng số cũng bị ẩn.",
-  "Exit RustWTM": "Thoát RustWTM"
+  "Exit RustWTM": "Thoát RustWTM",
+  "Desktop monitor": "Màn hình theo dõi trên desktop",
+  "Show the desktop monitor": "Hiện màn hình theo dõi trên desktop",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Một cửa sổ nhỏ hiển thị số liệu trực tiếp, vẫn mở khi RustWTM nằm trong khay. Kéo đến bất kỳ đâu; bấm đúp để mở RustWTM.",
+  "Readings in one row": "Số liệu trên một hàng",
+  "Monitor above other windows": "Màn hình theo dõi nằm trên các cửa sổ khác"
 }

@@ -2410,5 +2410,10 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "タスク トレイにアイコンを表示する",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "アイコンがない場合は、RustWTM をもう一度起動するか、グローバル ショートカットでウィンドウを表示します。数値アイコンも非表示になります。",
-  "Exit RustWTM": "RustWTM を終了"
+  "Exit RustWTM": "RustWTM を終了",
+  "Desktop monitor": "デスクトップ モニター",
+  "Show the desktop monitor": "デスクトップ モニターを表示",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "RustWTM がトレイにある間も開いたままの、リアルタイムの値を示す小さなウィンドウです。好きな場所にドラッグできます。ダブルクリックで RustWTM を開きます。",
+  "Readings in one row": "値を 1 行に並べる",
+  "Monitor above other windows": "モニターを他のウィンドウの手前に表示"
 }
