@@ -1,5 +1,5 @@
-//! Marks beside program names in the process list: 32-bit, unsigned, and
-//! changed after signing.
+//! Marks beside program names in the process list: 32-bit, unsigned, signed
+//! by nobody this PC trusts, and changed after signing.
 //!
 //! Signatures are checked offline on one background thread at the lowest
 //! priority, once per file: the whole file has to be read and hashed.
@@ -7,19 +7,15 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::SystemTime;
 
 use eframe::egui::{self, RichText, Ui};
-use wtm_sys::modules::FileTrust;
+use wtm_sys::modules::{FileStamp, FileTrust};
 
 use crate::backend::Data;
 
-/// The size and modification time a result belongs to: an updated program is
-/// checked again when it next starts.
-pub type Stamp = (u64, Option<SystemTime>);
-
-/// Results per image path.
-pub type Trust = HashMap<String, (Stamp, FileTrust)>;
+/// Results per image path, each with the file it belongs to: an updated or
+/// replaced program is checked again when it next starts.
+pub type Trust = HashMap<String, (FileStamp, FileTrust)>;
 
 /// Results kept, so that a program started again and again (a compiler) is
 /// not read each time.
@@ -28,8 +24,9 @@ const KEPT: usize = 1024;
 /// Finds programs that newly run and has their files checked.
 #[derive(Default)]
 pub struct Checker {
-    /// Paths that ran at the last look.
-    live: HashSet<String>,
+    /// Processes that ran at the last look. Not their paths: a file may be
+    /// replaced while another copy of it still runs.
+    live: HashSet<(u32, i64)>,
     busy: Arc<AtomicBool>,
 }
 
@@ -60,41 +57,40 @@ impl Checker {
         }
     }
 
-    /// The programs that were not running at the last look.
+    /// The programs of the processes that started since the last look.
     fn pending(&mut self, data: &mut Data) -> Vec<String> {
         if !data.mark_programs {
             self.live.clear();
             return Vec::new();
         }
-        let live: HashSet<String> = data
-            .image_paths
-            .values()
-            .filter(|p| !p.is_empty())
-            .cloned()
-            .collect();
         if data.trust.len() > KEPT {
-            data.trust.retain(|path, _| live.contains(path));
+            let running: HashSet<&String> = data.image_paths.values().collect();
+            data.trust.retain(|path, _| running.contains(path));
         }
-        let mut pending: Vec<_> = live.difference(&self.live).cloned().collect();
+        let mut pending: Vec<_> = data
+            .image_paths
+            .iter()
+            .filter(|(key, path)| !path.is_empty() && !self.live.contains(*key))
+            .map(|(_, path)| path.clone())
+            .collect();
         pending.sort_unstable();
-        self.live = live;
+        pending.dedup();
+        self.live = data.image_paths.keys().copied().collect();
         pending
     }
 }
 
 /// `None` for a file that is not on a local fixed drive or cannot be read.
-fn stamp(path: &str) -> Option<Stamp> {
-    if !wtm_sys::volumes::on_fixed_drive(path) {
-        return None;
-    }
-    let meta = std::fs::metadata(path).ok()?;
-    Some((meta.len(), meta.modified().ok()))
+fn stamp(path: &str) -> Option<FileStamp> {
+    wtm_sys::volumes::on_fixed_drive(path)
+        .then(|| wtm_sys::modules::file_stamp(path))
+        .flatten()
 }
 
 fn check(
     paths: &[String],
     data: &Mutex<Data>,
-    stamp: impl Fn(&str) -> Option<Stamp>,
+    stamp: impl Fn(&str) -> Option<FileStamp>,
     trust: impl Fn(&str) -> FileTrust,
 ) {
     let lock = || data.lock().unwrap_or_else(PoisonError::into_inner);
@@ -120,6 +116,7 @@ pub struct Marks {
     pub x86: bool,
     pub unsigned: bool,
     pub altered: bool,
+    pub untrusted: bool,
 }
 
 impl Marks {
@@ -128,12 +125,15 @@ impl Marks {
             x86: self.x86 || other.x86,
             unsigned: self.unsigned || other.unsigned,
             altered: self.altered || other.altered,
+            untrusted: self.untrusted || other.untrusted,
         }
     }
 
     fn texts(self) -> impl Iterator<Item = &'static str> {
         let signature = if self.altered {
             Some("Changed after signing")
+        } else if self.untrusted {
+            Some("Untrusted signature")
         } else {
             self.unsigned.then_some("Unsigned")
         };
@@ -165,6 +165,16 @@ impl Marks {
             )
             .on_hover_text(crate::i18n::tr(
                 "The program file does not match its digital signature: it was changed after it was signed.",
+            ));
+        } else if self.untrusted {
+            let color = crate::theme::text_color(ui, crate::theme::warn());
+            ui.label(
+                RichText::new(crate::i18n::tr("Untrusted signature"))
+                    .color(color)
+                    .small(),
+            )
+            .on_hover_text(crate::i18n::tr(
+                "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.",
             ));
         } else if self.unsigned {
             ui.label(RichText::new(crate::i18n::tr("Unsigned")).weak().small())
@@ -201,10 +211,14 @@ mod tests {
         let mut data = running(&["a.exe", "a.exe", "b.exe", ""]);
         assert_eq!(checker.pending(&mut data), ["a.exe", "b.exe"]);
         assert!(checker.pending(&mut data).is_empty());
-        // b.exe ends and starts again: looked at again, as it may be new.
+        // Another copy of a.exe: its file may have been replaced meanwhile.
+        data.image_paths.insert((9, 9), "a.exe".into());
+        assert_eq!(checker.pending(&mut data), ["a.exe"]);
+        // All but the first process end and start again: their files may be
+        // new, a.exe's too.
         let mut without = running(&["a.exe"]);
         assert!(checker.pending(&mut without).is_empty());
-        assert_eq!(checker.pending(&mut data), ["b.exe"]);
+        assert_eq!(checker.pending(&mut data), ["a.exe", "b.exe"]);
         // Off: nothing is read. On again: everything is.
         data.mark_programs = false;
         assert!(checker.pending(&mut data).is_empty());
@@ -220,7 +234,12 @@ mod tests {
             check(
                 &["a.exe".to_owned()],
                 &data,
-                |_| size.map(|s| (s, None)),
+                |_| {
+                    size.map(|size| FileStamp {
+                        size,
+                        ..Default::default()
+                    })
+                },
                 |_| {
                     *reads.borrow_mut() += 1;
                     result

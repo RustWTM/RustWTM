@@ -2422,5 +2422,7 @@
   "The program file does not match its digital signature: it was changed after it was signed.": "Файл программы не соответствует своей цифровой подписи: он был изменён после подписания.",
   "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "У файла программы нет цифровой подписи. Её нет у многих небольших и самостоятельно собранных программ; само по себе это не означает угрозу.",
   "Mark 32-bit and unsigned programs": "Отмечать 32-разрядные и неподписанные программы",
-  "Signatures are checked on this PC, without going online.": "Подписи проверяются на этом компьютере, без подключения к интернету."
+  "Signatures are checked on this PC, without going online.": "Подписи проверяются на этом компьютере, без подключения к интернету.",
+  "Untrusted signature": "Недоверенная подпись",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Файл программы подписан, но этот компьютер не доверяет подписавшему. Сертификат может быть самодельным, отозванным или неизвестным этому компьютеру."
 }

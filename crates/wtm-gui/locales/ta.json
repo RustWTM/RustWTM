@@ -2422,5 +2422,7 @@
   "The program file does not match its digital signature: it was changed after it was signed.": "நிரல் கோப்பு அதன் டிஜிட்டல் கையொப்பத்துடன் பொருந்தவில்லை: கையொப்பமிட்ட பிறகு அது மாற்றப்பட்டது.",
   "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "நிரல் கோப்பில் டிஜிட்டல் கையொப்பம் இல்லை. பல சிறிய அல்லது சொந்தமாக உருவாக்கிய நிரல்களில் அது இருக்காது; அது மட்டுமே தீங்கு என்று பொருளல்ல.",
   "Mark 32-bit and unsigned programs": "32-பிட் மற்றும் கையொப்பமில்லாத நிரல்களைக் குறியிடு",
-  "Signatures are checked on this PC, without going online.": "கையொப்பங்கள் இணையத்துடன் இணையாமல் இந்தக் கணினியிலேயே சரிபார்க்கப்படுகின்றன."
+  "Signatures are checked on this PC, without going online.": "கையொப்பங்கள் இணையத்துடன் இணையாமல் இந்தக் கணினியிலேயே சரிபார்க்கப்படுகின்றன.",
+  "Untrusted signature": "நம்பப்படாத கையொப்பம்",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "நிரல் கோப்பு கையொப்பமிடப்பட்டுள்ளது, ஆனால் கையொப்பமிட்டவரை இந்தக் கணினி நம்பவில்லை. சான்றிதழ் சுயமாக உருவாக்கியதாக, திரும்பப் பெறப்பட்டதாக அல்லது இந்தக் கணினிக்குத் தெரியாததாக இருக்கலாம்."
 }

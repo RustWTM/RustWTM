@@ -7,8 +7,9 @@ use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::AsRawHandle;
 
 use windows::Win32::Foundation::{
-    ERROR_BAD_LENGTH, HANDLE, HWND, TRUST_E_BAD_DIGEST, TRUST_E_NOSIGNATURE,
-    TRUST_E_PROVIDER_UNKNOWN, TRUST_E_SUBJECT_FORM_UNKNOWN,
+    CERT_E_REVOKED, CERT_E_UNTRUSTEDCA, CERT_E_UNTRUSTEDROOT, CERT_E_UNTRUSTEDTESTROOT,
+    ERROR_BAD_LENGTH, HANDLE, HWND, TRUST_E_BAD_DIGEST, TRUST_E_EXPLICIT_DISTRUST,
+    TRUST_E_NOSIGNATURE, TRUST_E_PROVIDER_UNKNOWN, TRUST_E_SUBJECT_FORM_UNKNOWN,
 };
 use windows::Win32::Security::Cryptography::Catalog::{
     CATALOG_INFO, CryptCATAdminAcquireContext2, CryptCATAdminCalcHashFromFileHandle2,
@@ -156,13 +157,17 @@ pub enum FileTrust {
     Unsigned,
     /// Its contents are not the ones that were signed.
     Altered,
-    /// Cannot be told: the file cannot be read, its certificates cannot be
-    /// followed offline, or its app package carries the signature.
+    /// Signed, but this PC does not trust who signed it: a self-made or
+    /// distrusted certificate, or an authority it does not know.
+    Untrusted,
+    /// Cannot be told: the file cannot be read, or its certificates cannot
+    /// be followed offline.
     Unknown,
 }
 
 /// Like [`signature`], but keeps "cannot tell" apart from "unsigned" and
-/// from a bad signature.
+/// from a bad signature. The programs of an app package are often
+/// [`FileTrust::Unsigned`]: Windows checks them against the package.
 pub fn file_trust(path: &str) -> FileTrust {
     if File::open(path).is_err() {
         return FileTrust::Unknown;
@@ -173,29 +178,76 @@ pub fn file_trust(path: &str) -> FileTrust {
         Verdict::NoSignature => verify_catalog(path, &wide),
         _ => None,
     };
-    trust_of(&embedded, catalog.as_ref(), in_app_package(path))
+    trust_of(&embedded, catalog.as_ref())
 }
 
-fn trust_of(embedded: &Verdict, catalog: Option<&Verdict>, packaged: bool) -> FileTrust {
+fn trust_of(embedded: &Verdict, catalog: Option<&Verdict>) -> FileTrust {
     match (embedded, catalog) {
         (Verdict::Trusted(_), _) | (_, Some(Verdict::Trusted(_))) => FileTrust::Signed,
         (Verdict::Failed(code), _) if *code == TRUST_E_BAD_DIGEST => FileTrust::Altered,
-        (Verdict::NoSignature, Some(Verdict::NoSignature)) if !packaged => FileTrust::Unsigned,
+        (Verdict::Failed(code), _) | (_, Some(Verdict::Failed(code)))
+            if [
+                CERT_E_UNTRUSTEDROOT,
+                CERT_E_UNTRUSTEDTESTROOT,
+                CERT_E_UNTRUSTEDCA,
+                CERT_E_REVOKED,
+                TRUST_E_EXPLICIT_DISTRUST,
+            ]
+            .contains(code) =>
+        {
+            FileTrust::Untrusted
+        }
+        (Verdict::NoSignature, Some(Verdict::NoSignature)) => FileTrust::Unsigned,
         _ => FileTrust::Unknown,
     }
 }
 
-/// Whether `path` is in a folder where Windows installs app packages:
-/// `WindowsApps` in Program Files, or at the root of another drive. Windows
-/// checks those files against the package's own signature.
-fn in_app_package(path: &str) -> bool {
-    let lower = path.to_ascii_lowercase();
-    let Some(rest) = lower.get(1..).and_then(|p| p.strip_prefix(r":\")) else {
-        return false;
+/// Which file a result belongs to. The change time and the file's identity
+/// come from the file system: a program that replaces or rewrites a file can
+/// set its size and modification time back, but not these.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct FileStamp {
+    pub size: u64,
+    pub modified: i64,
+    pub changed: i64,
+    pub volume: u64,
+    pub id: [u8; 16],
+}
+
+/// `None` when the file cannot be opened or its times cannot be read.
+pub fn file_stamp(path: &str) -> Option<FileStamp> {
+    use windows::Win32::Storage::FileSystem::{
+        FILE_BASIC_INFO, FILE_ID_INFO, FileBasicInfo, FileIdInfo, GetFileInformationByHandleEx,
     };
-    rest.strip_prefix(r"program files\")
-        .unwrap_or(rest)
-        .starts_with(r"windowsapps\")
+    let file = File::open(path).ok()?;
+    let handle = HANDLE(file.as_raw_handle());
+    let mut basic = FILE_BASIC_INFO::default();
+    let mut id = FILE_ID_INFO::default();
+    // SAFETY: the handle is open for both calls, and each buffer is the
+    // structure its information class fills, with that structure's size.
+    unsafe {
+        GetFileInformationByHandleEx(
+            handle,
+            FileBasicInfo,
+            (&raw mut basic).cast(),
+            size_of::<FILE_BASIC_INFO>() as u32,
+        )
+        .ok()?;
+        // Not every file system has 128-bit identities; the times still tell.
+        let _ = GetFileInformationByHandleEx(
+            handle,
+            FileIdInfo,
+            (&raw mut id).cast(),
+            size_of::<FILE_ID_INFO>() as u32,
+        );
+    }
+    Some(FileStamp {
+        size: file.metadata().ok()?.len(),
+        modified: basic.LastWriteTime,
+        changed: basic.ChangeTime,
+        volume: id.VolumeSerialNumber,
+        id: id.FileId.Identifier,
+    })
 }
 
 /// Who signed a file inside it (not through a catalog), offline.
@@ -540,26 +592,44 @@ mod tests {
         let chain = Verdict::Failed(HRESULT(0x800B_010A_u32 as i32));
         let none = Verdict::NoSignature;
         let good = Verdict::Trusted(None);
-        assert_eq!(trust_of(&good, None, false), FileTrust::Signed);
-        assert_eq!(trust_of(&none, Some(&good), false), FileTrust::Signed);
-        assert_eq!(trust_of(&none, Some(&none), false), FileTrust::Unsigned);
-        assert_eq!(trust_of(&none, Some(&none), true), FileTrust::Unknown);
-        assert_eq!(trust_of(&none, None, false), FileTrust::Unknown);
-        assert_eq!(trust_of(&none, Some(&chain), false), FileTrust::Unknown);
-        assert_eq!(trust_of(&bad, None, false), FileTrust::Altered);
-        assert_eq!(trust_of(&chain, None, false), FileTrust::Unknown);
+        assert_eq!(trust_of(&good, None), FileTrust::Signed);
+        assert_eq!(trust_of(&none, Some(&good)), FileTrust::Signed);
+        assert_eq!(trust_of(&none, Some(&none)), FileTrust::Unsigned);
+        assert_eq!(trust_of(&none, None), FileTrust::Unknown);
+        assert_eq!(trust_of(&none, Some(&chain)), FileTrust::Unknown);
+        assert_eq!(trust_of(&bad, None), FileTrust::Altered);
+        assert_eq!(trust_of(&chain, None), FileTrust::Unknown);
+        for code in [
+            CERT_E_UNTRUSTEDROOT,
+            CERT_E_UNTRUSTEDTESTROOT,
+            CERT_E_UNTRUSTEDCA,
+            CERT_E_REVOKED,
+            TRUST_E_EXPLICIT_DISTRUST,
+        ] {
+            let distrusted = Verdict::Failed(code);
+            assert_eq!(trust_of(&distrusted, None), FileTrust::Untrusted);
+            assert_eq!(trust_of(&none, Some(&distrusted)), FileTrust::Untrusted);
+        }
     }
 
     #[test]
-    fn app_packages_are_known_by_their_install_folder_only() {
-        assert!(in_app_package(
-            r"C:\Program Files\WindowsApps\Some.App_1\app.exe"
-        ));
-        assert!(in_app_package(r"D:\WindowsApps\Some.App_1\app.exe"));
-        // Anyone can create a folder of that name elsewhere.
-        assert!(!in_app_package(r"C:\Users\me\WindowsApps\app.exe"));
-        assert!(!in_app_package(r"C:\Program Files\App\app.exe"));
-        assert!(!in_app_package(""));
+    fn a_rewritten_file_gets_another_stamp_even_with_its_old_time_and_size() {
+        let path = std::env::temp_dir().join(format!("wtm-stamp-{}", std::process::id()));
+        let name = path.to_string_lossy().into_owned();
+        std::fs::write(&path, b"first").unwrap();
+        let before = file_stamp(&name).unwrap();
+        assert_eq!(file_stamp(&name), Some(before), "stable while unchanged");
+        let time = std::fs::metadata(&path).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(30));
+        std::fs::write(&path, b"other").unwrap();
+        let file = File::options().write(true).open(&path).unwrap();
+        file.set_modified(time).unwrap();
+        drop(file);
+        let after = file_stamp(&name).unwrap();
+        std::fs::remove_file(&path).unwrap();
+        assert_eq!((after.size, after.modified), (before.size, before.modified));
+        assert_ne!(after, before);
+        assert_eq!(file_stamp(&name), None);
     }
 
     #[test]

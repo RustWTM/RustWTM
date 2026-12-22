@@ -2422,5 +2422,7 @@
   "The program file does not match its digital signature: it was changed after it was signed.": "Plik programu nie zgadza się ze swoim podpisem cyfrowym: został zmieniony po podpisaniu.",
   "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "Plik programu nie ma podpisu cyfrowego. Wiele małych lub samodzielnie zbudowanych programów go nie ma; samo to nie oznacza zagrożenia.",
   "Mark 32-bit and unsigned programs": "Oznaczaj programy 32-bitowe i niepodpisane",
-  "Signatures are checked on this PC, without going online.": "Podpisy są sprawdzane na tym komputerze, bez łączenia się z internetem."
+  "Signatures are checked on this PC, without going online.": "Podpisy są sprawdzane na tym komputerze, bez łączenia się z internetem.",
+  "Untrusted signature": "Niezaufany podpis",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Plik programu jest podpisany, ale ten komputer nie ufa podpisującemu. Certyfikat może być utworzony samodzielnie, wycofany lub nieznany temu komputerowi."
 }

@@ -2422,5 +2422,7 @@
   "The program file does not match its digital signature: it was changed after it was signed.": "프로그램 파일이 디지털 서명과 일치하지 않습니다. 서명된 후에 변경되었습니다.",
   "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "프로그램 파일에 디지털 서명이 없습니다. 작은 프로그램이나 직접 만든 프로그램에는 없는 경우가 많으며, 그것만으로 해롭다는 뜻은 아닙니다.",
   "Mark 32-bit and unsigned programs": "32비트 및 서명되지 않은 프로그램 표시",
-  "Signatures are checked on this PC, without going online.": "서명은 온라인에 연결하지 않고 이 PC에서 확인합니다."
+  "Signatures are checked on this PC, without going online.": "서명은 온라인에 연결하지 않고 이 PC에서 확인합니다.",
+  "Untrusted signature": "신뢰할 수 없는 서명",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "프로그램 파일이 서명되어 있지만 이 PC는 서명자를 신뢰하지 않습니다. 인증서가 직접 만든 것이거나 철회되었거나 이 PC가 모르는 것일 수 있습니다."
 }

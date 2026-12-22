@@ -2422,5 +2422,7 @@
   "The program file does not match its digital signature: it was changed after it was signed.": "ప్రోగ్రామ్ ఫైల్ దాని డిజిటల్ సంతకంతో సరిపోలడం లేదు: సంతకం చేసిన తర్వాత అది మార్చబడింది.",
   "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "ప్రోగ్రామ్ ఫైల్‌కు డిజిటల్ సంతకం లేదు. చాలా చిన్న లేదా సొంతంగా రూపొందించిన ప్రోగ్రామ్‌లకు అది ఉండదు; అది మాత్రమే హానికరమని అర్థం కాదు.",
   "Mark 32-bit and unsigned programs": "32-బిట్ మరియు సంతకం లేని ప్రోగ్రామ్‌లను గుర్తించు",
-  "Signatures are checked on this PC, without going online.": "సంతకాలు ఆన్‌లైన్‌కు వెళ్లకుండా ఈ PC లోనే తనిఖీ చేయబడతాయి."
+  "Signatures are checked on this PC, without going online.": "సంతకాలు ఆన్‌లైన్‌కు వెళ్లకుండా ఈ PC లోనే తనిఖీ చేయబడతాయి.",
+  "Untrusted signature": "విశ్వసనీయం కాని సంతకం",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "ప్రోగ్రామ్ ఫైల్ సంతకం చేయబడింది, కానీ సంతకం చేసిన వారిని ఈ PC విశ్వసించదు. సర్టిఫికెట్ స్వయంగా తయారుచేసినది, ఉపసంహరించబడినది లేదా ఈ PC కి తెలియనిది కావచ్చు."
 }

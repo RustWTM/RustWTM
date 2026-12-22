@@ -14542,5 +14542,17 @@
     "de": "Signaturen werden auf diesem PC geprüft, ohne Onlinezugriff.",
     "fr": "Les signatures sont vérifiées sur ce PC, sans connexion.",
     "es": "Las firmas se comprueban en este PC, sin conectarse a Internet."
+  },
+  "Untrusted signature": {
+    "tr": "Güvenilmeyen imza",
+    "de": "Nicht vertrauenswürdige Signatur",
+    "fr": "Signature non approuvée",
+    "es": "Firma no confiable"
+  },
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": {
+    "tr": "Program dosyası imzalı, ancak bu bilgisayar imzalayana güvenmiyor. Sertifika kendi oluşturulmuş, iptal edilmiş veya bu bilgisayarca bilinmiyor olabilir.",
+    "de": "Die Programmdatei ist signiert, aber dieser PC vertraut dem Unterzeichner nicht. Das Zertifikat kann selbst erstellt, zurückgezogen oder diesem PC unbekannt sein.",
+    "fr": "Le fichier du programme est signé, mais ce PC ne fait pas confiance au signataire. Le certificat peut être auto-signé, révoqué ou inconnu de ce PC.",
+    "es": "El archivo del programa está firmado, pero este PC no confía en quien lo firmó. El certificado puede ser de creación propia, estar retirado o ser desconocido para este PC."
   }
 }

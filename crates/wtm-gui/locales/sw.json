@@ -2422,5 +2422,7 @@
   "The program file does not match its digital signature: it was changed after it was signed.": "Faili ya programu hailingani na saini yake ya kidijitali: ilibadilishwa baada ya kutiwa saini.",
   "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "Faili ya programu haina saini ya kidijitali. Programu nyingi ndogo au za kujitengenezea hazina; hilo pekee halimaanishi ni hatari.",
   "Mark 32-bit and unsigned programs": "Weka alama kwenye programu za biti 32 na zisizo na saini",
-  "Signatures are checked on this PC, without going online.": "Saini hukaguliwa kwenye PC hii, bila kwenda mtandaoni."
+  "Signatures are checked on this PC, without going online.": "Saini hukaguliwa kwenye PC hii, bila kwenda mtandaoni.",
+  "Untrusted signature": "Saini isiyoaminika",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Faili ya programu imetiwa saini, lakini PC hii haimwamini aliyeitia saini. Huenda cheti ni cha kujitengenezea, kimeondolewa au hakijulikani na PC hii."
 }

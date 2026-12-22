@@ -2422,5 +2422,7 @@
   "The program file does not match its digital signature: it was changed after it was signed.": "程序文件与其数字签名不符：签名后文件被更改过。",
   "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "程序文件没有数字签名。许多小型或自行编译的程序都没有签名；仅凭这一点并不表示有害。",
   "Mark 32-bit and unsigned programs": "标记 32 位和未签名的程序",
-  "Signatures are checked on this PC, without going online.": "签名在本机离线检查，不会联网。"
+  "Signatures are checked on this PC, without going online.": "签名在本机离线检查，不会联网。",
+  "Untrusted signature": "不受信任的签名",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "程序文件已签名，但本机不信任签名者。证书可能是自行制作的、已被撤销，或本机未知。"
 }

@@ -21,7 +21,7 @@ All notable changes to this project are documented here. The format follows
 - **Marks beside program names**: the process list marks 32-bit programs,
   programs without a digital signature, and programs whose file was changed
   after it was signed. Signatures are checked on this PC at low priority,
-  without going online. Store apps, and files whose signature cannot be told,
+  without going online. A signature this PC does not trust is marked too. Store apps, and files whose signature cannot be told,
   get no mark. Settings > Process workspace turns the marks off.
 
 ### Changed

@@ -2422,5 +2422,7 @@
   "The program file does not match its digital signature: it was changed after it was signed.": "प्रोग्राम फाइल तिच्या डिजिटल स्वाक्षरीशी जुळत नाही: स्वाक्षरीनंतर ती बदलली आहे.",
   "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "प्रोग्राम फाइलवर डिजिटल स्वाक्षरी नाही. अनेक लहान किंवा स्वतः तयार केलेल्या प्रोग्राममध्ये ती नसते; केवळ त्यामुळे तो हानिकारक ठरत नाही.",
   "Mark 32-bit and unsigned programs": "32-बिट आणि स्वाक्षरी नसलेले प्रोग्राम चिन्हांकित करा",
-  "Signatures are checked on this PC, without going online.": "स्वाक्षऱ्या ऑनलाइन न जाता याच PC वर तपासल्या जातात."
+  "Signatures are checked on this PC, without going online.": "स्वाक्षऱ्या ऑनलाइन न जाता याच PC वर तपासल्या जातात.",
+  "Untrusted signature": "अविश्वसनीय स्वाक्षरी",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "प्रोग्राम फाइलवर स्वाक्षरी आहे, पण हा PC स्वाक्षरी करणाऱ्यावर विश्वास ठेवत नाही. प्रमाणपत्र स्वतः तयार केलेले, मागे घेतलेले किंवा या PC ला अनोळखी असू शकते."
 }

@@ -2422,5 +2422,7 @@
   "The program file does not match its digital signature: it was changed after it was signed.": "Tệp chương trình không khớp với chữ ký số của nó: tệp đã bị thay đổi sau khi ký.",
   "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "Tệp chương trình không có chữ ký số. Nhiều chương trình nhỏ hoặc tự biên dịch không có; chỉ riêng điều đó không có nghĩa là gây hại.",
   "Mark 32-bit and unsigned programs": "Đánh dấu chương trình 32 bit và chưa ký",
-  "Signatures are checked on this PC, without going online.": "Chữ ký được kiểm tra trên PC này, không cần kết nối mạng."
+  "Signatures are checked on this PC, without going online.": "Chữ ký được kiểm tra trên PC này, không cần kết nối mạng.",
+  "Untrusted signature": "Chữ ký không đáng tin cậy",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Tệp chương trình đã được ký, nhưng PC này không tin cậy bên ký. Chứng chỉ có thể tự tạo, đã bị thu hồi hoặc PC này không biết."
 }

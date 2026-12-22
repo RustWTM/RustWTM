@@ -3406,10 +3406,12 @@ fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
         ("alpha-child.exe", FileTrust::Altered),
         // Neither is a finding about the program.
         ("beta.exe", FileTrust::Unknown),
-        ("System", FileTrust::Signed),
+        ("System", FileTrust::Untrusted),
+        // Below, this one runs from an app package.
+        ("System Idle Process", FileTrust::Unsigned),
     ]
     .into_iter()
-    .map(|(name, trust)| (format!(r"C:\Apps\{name}"), ((1, None), trust)))
+    .map(|(name, trust)| (format!(r"C:\Apps\{name}"), (Default::default(), trust)))
     .collect();
     let facts: crate::backend::FactsMap = snap
         .processes
@@ -3417,6 +3419,7 @@ fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
         .map(|p| {
             let x86 = p.pid == 200;
             let facts = ProcessFacts {
+                package_name: (p.pid == 0).then(|| "Example.App_1.0_x64__abc".into()),
                 architecture: Some(if x86 {
                     Architecture::X86
                 } else {
@@ -3451,7 +3454,12 @@ fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
             );
         h.run();
         let count = |h: &Harness<'_, ProcessView>, label: &str| h.query_all_by_label(label).count();
-        for label in ["Unsigned", "Changed after signing", "32-bit"] {
+        for label in [
+            "Unsigned",
+            "Changed after signing",
+            "Untrusted signature",
+            "32-bit",
+        ] {
             assert_eq!(count(&h, label), 1, "{label} in {mode:?}");
         }
         // Beside the name, inside its column, also when the name is cut short.
@@ -3460,7 +3468,12 @@ fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
         assert!(mark.max.x <= pid.max.x, "{mark:?} {pid:?}");
         h.state_mut().marks = false;
         h.run();
-        for label in ["Unsigned", "Changed after signing", "32-bit"] {
+        for label in [
+            "Unsigned",
+            "Changed after signing",
+            "Untrusted signature",
+            "32-bit",
+        ] {
             assert_eq!(count(&h, label), 0, "{label} turned off");
         }
     }
