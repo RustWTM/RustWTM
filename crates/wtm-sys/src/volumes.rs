@@ -163,7 +163,17 @@ fn links_stay_local(
                     done.pop();
                     continue;
                 }
-                Component::Normal(name) => done.push(name),
+                Component::Normal(name) => {
+                    // Windows drops a dot or space at the end of a path but
+                    // not inside one, so such a folder would be looked up here
+                    // under another name than it is opened by. A colon names
+                    // a stream. No installed program has either.
+                    let name = name.to_string_lossy();
+                    if name.ends_with(['.', ' ']) || name.contains(':') {
+                        return false;
+                    }
+                    done.push(name.as_ref());
+                }
             }
             let target = match link(&done) {
                 Err(()) => return false,
@@ -287,6 +297,14 @@ mod tests {
             !links_stay_local(r"C:\a.exe", |_| Err(()), fixed),
             "unreadable"
         );
+        // Names that Windows reads differently at the end of a path.
+        for path in [
+            r"C:\Apps\plain \a.exe",
+            r"C:\Apps\plain.\a.exe",
+            r"C:\Apps\a.exe:stream",
+        ] {
+            assert!(!stays(path), "{path}");
+        }
     }
 
     #[test]

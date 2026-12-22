@@ -3098,19 +3098,35 @@ fn refresh_gui_objects(data: &Mutex<Data>) {
         .collect();
 }
 
-/// Whether to open a running program's file. One started from a network drive
-/// is read as before: Windows was there already. A local path that now leads
-/// to another computer is not.
-fn readable(path: &str) -> bool {
-    use wtm_sys::volumes::{on_fixed_drive, stays_on_fixed_drives};
-    !on_fixed_drive(path) || stays_on_fixed_drives(path)
+/// Whether to open a running program's file. From a network or removable drive
+/// only when this account runs it (`own`): opening a file on another computer
+/// signs in there, which this account then did already. Another account's
+/// program must not bring this one to its server.
+fn readable(path: &str, own: &std::collections::HashSet<String>) -> bool {
+    wtm_sys::volumes::stays_on_fixed_drives(path)
+        || !wtm_sys::volumes::on_fixed_drive(path) && own.contains(path)
+}
+
+/// The programs that this window's own account runs.
+fn own_programs(data: &Data) -> std::collections::HashSet<String> {
+    let user = |key| data.facts.get(key).and_then(|f| f.user.as_deref());
+    let me = std::process::id();
+    let Some(own) = data.facts.keys().find(|k| k.0 == me).and_then(user) else {
+        return Default::default();
+    };
+    data.image_paths
+        .iter()
+        .filter(|(key, _)| user(key) == Some(own))
+        .map(|(_, path)| path.clone())
+        .collect()
 }
 
 /// Extracts the icons of image paths seen for the first time. Runs without
 /// holding the data lock: icon extraction touches the disk.
 fn refresh_icons(data: &Mutex<Data>) {
-    let (missing_icons, missing_descriptions): (Vec<_>, Vec<_>) = {
+    let (missing_icons, missing_descriptions, own): (Vec<_>, Vec<_>, _) = {
         let mut d = data.lock().unwrap_or_else(PoisonError::into_inner);
+        let own = own_programs(&d);
         let Data {
             image_paths,
             descriptions,
@@ -3138,7 +3154,7 @@ fn refresh_icons(data: &Mutex<Data>) {
             .filter(|p| !icons.contains_key(*p))
             .cloned()
             .collect();
-        (pending_icons, pending_descriptions)
+        (pending_icons, pending_descriptions, own)
     };
     if missing_icons.is_empty() && missing_descriptions.is_empty() {
         return;
@@ -3146,7 +3162,9 @@ fn refresh_icons(data: &Mutex<Data>) {
     let found: Vec<_> = missing_icons
         .into_iter()
         .map(|p| {
-            let icon = readable(&p).then(|| wtm_core::small_icon(&p)).flatten();
+            let icon = readable(&p, &own)
+                .then(|| wtm_core::small_icon(&p))
+                .flatten();
             let icon = icon.map(Arc::new);
             (p, icon)
         })
@@ -3155,7 +3173,7 @@ fn refresh_icons(data: &Mutex<Data>) {
     let (descriptions, versions): (Vec<_>, Vec<_>) = missing_descriptions
         .into_iter()
         .map(|path: String| {
-            let m = if readable(&path) {
+            let m = if readable(&path, &own) {
                 wtm_sys::image_metadata::metadata(&path)
             } else {
                 Default::default()
@@ -5830,6 +5848,33 @@ mod tests {
         drop(d);
         let again = Lookups::fetch(&data, &snap.processes);
         assert!(again.command_lines.is_empty() && again.image_paths.is_empty());
+    }
+
+    #[test]
+    fn another_accounts_network_program_is_not_opened() {
+        let facts = |user: &str| wtm_core::control::ProcessFacts {
+            user: Some(user.into()),
+            ..Default::default()
+        };
+        let mut data = Data::default();
+        for (key, user, path) in [
+            ((std::process::id(), 1), r"PC\me", r"C:\Apps\rustwtm.exe"),
+            ((8, 1), r"PC\me", r"\\server\mine\a.exe"),
+            ((12, 1), r"PC\other", r"\\server\theirs\b.exe"),
+        ] {
+            data.facts.insert(key, facts(user));
+            data.image_paths.insert(key, path.into());
+        }
+        // Whose it is cannot be read.
+        data.image_paths
+            .insert((16, 1), r"\\server\unknown\c.exe".into());
+        let own = own_programs(&data);
+        assert!(readable(r"\\server\mine\a.exe", &own));
+        assert!(!readable(r"\\server\theirs\b.exe", &own));
+        assert!(!readable(r"\\server\unknown\c.exe", &own));
+        // While this window's own account is unknown, nothing remote is read.
+        data.facts.remove(&(std::process::id(), 1));
+        assert!(own_programs(&data).is_empty());
     }
 
     #[test]
