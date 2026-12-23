@@ -2410,5 +2410,19 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "显示托盘图标",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "不显示图标时，可再次启动 RustWTM 或使用全局快捷键来显示窗口；数字图标也会隐藏。",
-  "Exit RustWTM": "退出 RustWTM"
+  "Exit RustWTM": "退出 RustWTM",
+  "Desktop monitor": "桌面监视器",
+  "Show the desktop monitor": "显示桌面监视器",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "显示实时读数的小窗口，RustWTM 位于托盘时仍保持打开。可拖到任意位置；双击可打开 RustWTM。",
+  "Readings in one row": "读数排成一行",
+  "Monitor above other windows": "监视器置于其他窗口之上",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "是否{0}以下 {1} 个进程：{2}？它们将停止响应，在恢复之前不会执行任何工作。",
+  "32-bit": "32 位",
+  "Changed after signing": "签名后被更改",
+  "The program file does not match its digital signature: it was changed after it was signed.": "程序文件与其数字签名不符：签名后文件被更改过。",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "程序文件没有数字签名。许多小型或自行编译的程序都没有签名；仅凭这一点并不表示有害。",
+  "Mark 32-bit and unsigned programs": "标记 32 位和未签名的程序",
+  "Signatures are checked on this PC, without going online.": "签名在本机离线检查，不会联网。",
+  "Untrusted signature": "不受信任的签名",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "程序文件已签名，但本机不信任签名者。证书可能是自行制作的、已被撤销，或本机未知。"
 }

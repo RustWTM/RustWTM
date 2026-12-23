@@ -2410,5 +2410,19 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "ट्रे आयकॉन दाखवा",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "त्याशिवाय, विंडो दाखवण्यासाठी RustWTM पुन्हा उघडा किंवा ग्लोबल शॉर्टकट वापरा; संख्या आयकॉनही लपवले जातात.",
-  "Exit RustWTM": "RustWTM मधून बाहेर पडा"
+  "Exit RustWTM": "RustWTM मधून बाहेर पडा",
+  "Desktop monitor": "डेस्कटॉप मॉनिटर",
+  "Show the desktop monitor": "डेस्कटॉप मॉनिटर दाखवा",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "थेट रीडिंग असलेली छोटी विंडो, जी RustWTM ट्रेमध्ये असतानाही उघडी राहते. ती कुठेही ओढा; RustWTM उघडण्यासाठी डबल-क्लिक करा.",
+  "Readings in one row": "एका ओळीत रीडिंग",
+  "Monitor above other windows": "इतर विंडोंच्या वर मॉनिटर",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "या {1} प्रोसेस: {2} — {0}? पुन्हा सुरू होईपर्यंत त्या प्रतिसाद देणार नाहीत आणि कोणतेही काम करणार नाहीत.",
+  "32-bit": "32-बिट",
+  "Changed after signing": "स्वाक्षरीनंतर बदललेली",
+  "The program file does not match its digital signature: it was changed after it was signed.": "प्रोग्राम फाइल तिच्या डिजिटल स्वाक्षरीशी जुळत नाही: स्वाक्षरीनंतर ती बदलली आहे.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "प्रोग्राम फाइलवर डिजिटल स्वाक्षरी नाही. अनेक लहान किंवा स्वतः तयार केलेल्या प्रोग्राममध्ये ती नसते; केवळ त्यामुळे तो हानिकारक ठरत नाही.",
+  "Mark 32-bit and unsigned programs": "32-बिट आणि स्वाक्षरी नसलेले प्रोग्राम चिन्हांकित करा",
+  "Signatures are checked on this PC, without going online.": "स्वाक्षऱ्या ऑनलाइन न जाता याच PC वर तपासल्या जातात.",
+  "Untrusted signature": "अविश्वसनीय स्वाक्षरी",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "प्रोग्राम फाइलवर स्वाक्षरी आहे, पण हा PC स्वाक्षरी करणाऱ्यावर विश्वास ठेवत नाही. प्रमाणपत्र स्वतः तयार केलेले, मागे घेतलेले किंवा या PC ला अनोळखी असू शकते."
 }

@@ -2511,6 +2511,11 @@ fn extra_with<'a>(
                 std::sync::LazyLock::new(Default::default);
             &EMPTY
         },
+        trust: {
+            static EMPTY: std::sync::LazyLock<crate::program_marks::Trust> =
+                std::sync::LazyLock::new(Default::default);
+            &EMPTY
+        },
         process_states: {
             static EMPTY: std::sync::LazyLock<crate::backend::ProcessStates> =
                 std::sync::LazyLock::new(Default::default);
@@ -3270,4 +3275,210 @@ fn group_rows_show_a_state_only_when_every_member_has_it() {
     h.state_mut().snap.processes[0].suspended = true;
     h.run_steps(2);
     assert!(h.query_all_by_label("Suspended").count() > 0);
+}
+
+/// Does what the window does with a selection the list asked for.
+fn apply_selection(h: &mut Harness<'static, ProcState>) {
+    let st = h.state_mut();
+    let pid = st
+        .intents
+        .iter()
+        .rev()
+        .find_map(|i| i.strip_prefix("select "));
+    if let Some(pid) = pid {
+        let row = st.snap.processes.iter().find(|p| p.pid.to_string() == pid);
+        st.view.selected = row.map(ProcessRef::from);
+    }
+    st.intents.clear();
+    h.run();
+}
+
+#[test]
+fn several_processes_are_selected_with_ctrl_and_shift_and_ended_together() {
+    use eframe::egui::{Key, Modifiers};
+    fn click(h: &mut Harness<'static, ProcState>, name: &str, modifiers: Modifiers) {
+        h.get_by_label(name).click_modifiers(modifiers);
+        h.run();
+        apply_selection(h);
+    }
+    fn ended(h: &mut Harness<'static, ProcState>, modifiers: Modifiers) -> Vec<String> {
+        h.state_mut().intents.clear();
+        h.key_press_modifiers(modifiers, Key::Delete);
+        h.run();
+        h.state().intents.clone()
+    }
+    let mut h = process_harness();
+    h.state_mut().view.sort = crate::processes::Col::Pid;
+    h.state_mut().view.descending = false;
+    h.run();
+
+    click(&mut h, "alpha.exe", Modifiers::NONE);
+    assert!(h.query_by_label_contains(" selected").is_none());
+    click(&mut h, "beta.exe", Modifiers::COMMAND);
+    assert!(h.query_by_label("2 selected").is_some());
+    // One key press never ends several programs without asking.
+    for modifiers in [Modifiers::NONE, Modifiers::SHIFT] {
+        assert_eq!(ended(&mut h, modifiers), ["confirm 2 processes Kill"]);
+    }
+
+    // A second Ctrl+click takes a row out again.
+    click(&mut h, "beta.exe", Modifiers::COMMAND);
+    assert_eq!(ended(&mut h, Modifiers::NONE), ["confirm 100 Kill"]);
+
+    // Shift takes everything between, in the order shown: 100, 101, 200.
+    click(&mut h, "alpha.exe", Modifiers::NONE);
+    click(&mut h, "beta.exe", Modifiers::SHIFT);
+    assert!(h.query_by_label("3 selected").is_some());
+
+    // A row the search hides is not acted on.
+    h.state_mut().view.search = "alpha".into();
+    h.run();
+    assert!(h.query_by_label("2 selected").is_some());
+    assert_eq!(ended(&mut h, Modifiers::NONE), ["confirm 2 processes Kill"]);
+    h.state_mut().view.search.clear();
+    h.run();
+
+    // The menu of a selected row acts on all of them.
+    h.state_mut().intents.clear();
+    h.get_by_label("alpha.exe").click_secondary();
+    h.run();
+    h.get_by_label("Efficiency mode for all").click();
+    h.run();
+    assert_eq!(h.state().intents.len(), 3, "{:?}", h.state().intents);
+    // Suspending several programs is asked about first.
+    h.state_mut().intents.clear();
+    h.get_by_label("alpha.exe").click_secondary();
+    h.run();
+    h.get_by_label("Suspend all").click();
+    h.run();
+    assert_eq!(h.state().intents, ["confirm 3 processes Suspend"]);
+
+    // A plain click, or a selection made elsewhere, is one process again.
+    click(&mut h, "beta.exe", Modifiers::NONE);
+    assert_eq!(ended(&mut h, Modifiers::NONE), ["confirm 200 Kill"]);
+    h.key_press_modifiers(Modifiers::COMMAND, Key::A);
+    h.run();
+    apply_selection(&mut h);
+    assert!(h.query_by_label("5 selected").is_some());
+    h.state_mut().view.selected = Some(target(100, "alpha.exe"));
+    h.run();
+    assert_eq!(ended(&mut h, Modifiers::NONE), ["confirm 100 Kill"]);
+}
+
+#[test]
+fn shift_and_the_arrow_keys_grow_and_shrink_the_selection() {
+    use eframe::egui::{Key, Modifiers};
+    let mut h = process_harness();
+    h.state_mut().view.sort = crate::processes::Col::Pid;
+    h.state_mut().view.descending = false;
+    h.state_mut().view.selected = Some(target(100, "alpha.exe"));
+    h.run();
+    let count = |h: &mut Harness<'static, ProcState>, key, n: Option<&str>| {
+        h.key_press_modifiers(Modifiers::SHIFT, key);
+        h.run();
+        apply_selection(h);
+        assert_eq!(
+            h.query_by_label_contains(" selected").is_some(),
+            n.is_some()
+        );
+        assert!(n.is_none_or(|n| h.query_by_label(n).is_some()), "{n:?}");
+    };
+    count(&mut h, Key::ArrowDown, Some("2 selected"));
+    count(&mut h, Key::ArrowDown, Some("3 selected"));
+    count(&mut h, Key::ArrowUp, Some("2 selected"));
+    count(&mut h, Key::ArrowUp, None);
+    // Past the anchor it grows the other way.
+    count(&mut h, Key::ArrowUp, Some("2 selected"));
+}
+
+#[test]
+fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
+    use wtm_core::control::{Architecture, ProcessFacts};
+    use wtm_sys::modules::FileTrust;
+    let snap = snapshot();
+    let paths: crate::backend::CommandLines = snap
+        .processes
+        .iter()
+        .map(|p| ((p.pid, p.create_time), format!(r"C:\Apps\{}", p.name)))
+        .collect();
+    let trust: crate::program_marks::Trust = [
+        ("alpha.exe", FileTrust::Unsigned),
+        ("alpha-child.exe", FileTrust::Altered),
+        // Neither is a finding about the program.
+        ("beta.exe", FileTrust::Unknown),
+        ("System", FileTrust::Untrusted),
+        // Below, this one runs from an app package.
+        ("System Idle Process", FileTrust::Unsigned),
+    ]
+    .into_iter()
+    .map(|(name, trust)| (format!(r"C:\Apps\{name}"), trust))
+    .collect();
+    let facts: crate::backend::FactsMap = snap
+        .processes
+        .iter()
+        .map(|p| {
+            let x86 = p.pid == 200;
+            let facts = ProcessFacts {
+                // alpha.exe only claims a package, as one outside its folder.
+                package_name: [0, 100]
+                    .contains(&p.pid)
+                    .then(|| "Example.App_1.0_x64__abc".into()),
+                signed_package: p.pid == 0,
+                architecture: Some(if x86 {
+                    Architecture::X86
+                } else {
+                    Architecture::X64
+                }),
+                ..Default::default()
+            };
+            ((p.pid, p.create_time), facts)
+        })
+        .collect();
+    for mode in [
+        crate::processes::ViewMode::List,
+        crate::processes::ViewMode::Apps,
+    ] {
+        let mut view = ProcessView::default();
+        view.mode = mode;
+        let (snap, paths, trust, facts) =
+            (snap.clone(), paths.clone(), trust.clone(), facts.clone());
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1300.0, 700.0])
+            .build_ui_state(
+                move |ui, view: &mut ProcessView| {
+                    let managed = ManagedMap::new();
+                    let mut extra = extra(&managed);
+                    extra.image_paths = &paths;
+                    extra.trust = &trust;
+                    extra.facts = &facts;
+                    let _ = view.ui(ui, &snap, &extra);
+                },
+                view,
+            );
+        h.run();
+        let count = |h: &Harness<'_, ProcessView>, label: &str| h.query_all_by_label(label).count();
+        for label in [
+            "Unsigned",
+            "Changed after signing",
+            "Untrusted signature",
+            "32-bit",
+        ] {
+            assert_eq!(count(&h, label), 1, "{label} in {mode:?}");
+        }
+        // Beside the name, inside its column, also when the name is cut short.
+        let mark = h.get_by_label("Changed after signing").rect();
+        let pid = h.get_by_label("PID").rect();
+        assert!(mark.max.x <= pid.max.x, "{mark:?} {pid:?}");
+        h.state_mut().marks = false;
+        h.run();
+        for label in [
+            "Unsigned",
+            "Changed after signing",
+            "Untrusted signature",
+            "32-bit",
+        ] {
+            assert_eq!(count(&h, label), 0, "{label} turned off");
+        }
+    }
 }

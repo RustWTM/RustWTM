@@ -1263,6 +1263,12 @@ cores = 1"
 
     #[test]
     fn a_pin_confines_a_real_process_and_lets_it_go() {
+        // On a busy PC an installed RustWTM service confines `ping` first, and
+        // a process with processors of its own is rightly left alone.
+        if wtm_sys::services::service_pid(wtm_ipc::SERVICE_NAME).is_some() {
+            eprintln!("skipped: the installed RustWTM service would compete for ping");
+            return;
+        }
         let mut child = std::process::Command::new("ping")
             .args(["-n", "30", "127.0.0.1"])
             .stdout(std::process::Stdio::null())

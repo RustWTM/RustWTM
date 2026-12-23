@@ -2410,5 +2410,19 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "ਟ੍ਰੇ ਆਈਕਨ ਦਿਖਾਓ",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "ਇਸ ਤੋਂ ਬਿਨਾਂ, ਵਿੰਡੋ ਦਿਖਾਉਣ ਲਈ RustWTM ਨੂੰ ਦੁਬਾਰਾ ਖੋਲ੍ਹੋ ਜਾਂ ਗਲੋਬਲ ਸ਼ਾਰਟਕੱਟ ਵਰਤੋ; ਨੰਬਰ ਆਈਕਨ ਵੀ ਲੁਕ ਜਾਂਦੇ ਹਨ।",
-  "Exit RustWTM": "RustWTM ਤੋਂ ਬਾਹਰ ਨਿਕਲੋ"
+  "Exit RustWTM": "RustWTM ਤੋਂ ਬਾਹਰ ਨਿਕਲੋ",
+  "Desktop monitor": "ਡੈਸਕਟਾਪ ਮਾਨੀਟਰ",
+  "Show the desktop monitor": "ਡੈਸਕਟਾਪ ਮਾਨੀਟਰ ਦਿਖਾਓ",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "ਲਾਈਵ ਰੀਡਿੰਗਾਂ ਵਾਲੀ ਛੋਟੀ ਵਿੰਡੋ, ਜੋ RustWTM ਦੇ ਟ੍ਰੇ ਵਿੱਚ ਹੋਣ ਵੇਲੇ ਵੀ ਖੁੱਲ੍ਹੀ ਰਹਿੰਦੀ ਹੈ। ਇਸਨੂੰ ਕਿਤੇ ਵੀ ਖਿੱਚੋ; RustWTM ਖੋਲ੍ਹਣ ਲਈ ਡਬਲ-ਕਲਿੱਕ ਕਰੋ।",
+  "Readings in one row": "ਇੱਕ ਕਤਾਰ ਵਿੱਚ ਰੀਡਿੰਗਾਂ",
+  "Monitor above other windows": "ਹੋਰ ਵਿੰਡੋਆਂ ਦੇ ਉੱਪਰ ਮਾਨੀਟਰ",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: ਇਹ {1} ਪ੍ਰੋਸੈਸ: {2}? ਮੁੜ ਸ਼ੁਰੂ ਹੋਣ ਤੱਕ ਇਹ ਜਵਾਬ ਨਹੀਂ ਦੇਣਗੇ ਅਤੇ ਕੋਈ ਕੰਮ ਨਹੀਂ ਕਰਨਗੇ।",
+  "32-bit": "32-ਬਿੱਟ",
+  "Changed after signing": "ਦਸਤਖ਼ਤ ਤੋਂ ਬਾਅਦ ਬਦਲੀ",
+  "The program file does not match its digital signature: it was changed after it was signed.": "ਪ੍ਰੋਗਰਾਮ ਫਾਈਲ ਆਪਣੇ ਡਿਜੀਟਲ ਦਸਤਖ਼ਤ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦੀ: ਦਸਤਖ਼ਤ ਤੋਂ ਬਾਅਦ ਇਸਨੂੰ ਬਦਲਿਆ ਗਿਆ ਹੈ।",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "ਪ੍ਰੋਗਰਾਮ ਫਾਈਲ 'ਤੇ ਡਿਜੀਟਲ ਦਸਤਖ਼ਤ ਨਹੀਂ ਹਨ। ਕਈ ਛੋਟੇ ਜਾਂ ਖੁਦ ਬਣਾਏ ਪ੍ਰੋਗਰਾਮਾਂ ਵਿੱਚ ਇਹ ਨਹੀਂ ਹੁੰਦੇ; ਸਿਰਫ਼ ਇਸ ਨਾਲ ਉਹ ਨੁਕਸਾਨਦੇਹ ਨਹੀਂ ਹੁੰਦਾ।",
+  "Mark 32-bit and unsigned programs": "32-ਬਿੱਟ ਅਤੇ ਬਿਨਾਂ ਦਸਤਖ਼ਤ ਵਾਲੇ ਪ੍ਰੋਗਰਾਮਾਂ 'ਤੇ ਨਿਸ਼ਾਨ ਲਗਾਓ",
+  "Signatures are checked on this PC, without going online.": "ਦਸਤਖ਼ਤ ਔਨਲਾਈਨ ਗਏ ਬਿਨਾਂ ਇਸੇ PC 'ਤੇ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ।",
+  "Untrusted signature": "ਗੈਰ-ਭਰੋਸੇਯੋਗ ਦਸਤਖ਼ਤ",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "ਪ੍ਰੋਗਰਾਮ ਫਾਈਲ 'ਤੇ ਦਸਤਖ਼ਤ ਹਨ, ਪਰ ਇਹ PC ਦਸਤਖ਼ਤ ਕਰਨ ਵਾਲੇ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦਾ। ਸਰਟੀਫਿਕੇਟ ਖੁਦ ਬਣਾਇਆ, ਵਾਪਸ ਲਿਆ ਜਾਂ ਇਸ PC ਲਈ ਅਣਜਾਣ ਹੋ ਸਕਦਾ ਹੈ।"
 }

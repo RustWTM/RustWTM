@@ -13,6 +13,48 @@ All notable changes to this project are documented here. The format follows
   and thermal zones from Windows where available, avoiding a CPU detection
   failure on Snapdragon. It also reports battery and memory sensors.
 
+## [0.43.0] - 2026-12-23
+
+[Release scope and validation](docs/0.43.0-review.md)
+
+### Added
+
+- **Desktop monitor**: Settings > This window can show a small window with
+  live CPU, memory, GPU, disk and network readings that stays open while
+  RustWTM is in the tray. Choose the readings, a column or one row, and
+  whether it stays above other windows; drag it anywhere, and double-click it
+  to open RustWTM. Off by default.
+- **Several processes at once**: in the process list, Ctrl+click adds a row
+  to the selection or takes it out, Shift+click or Shift with the arrow keys
+  selects a range, and Ctrl+A selects every listed process. Right-click the
+  selection to end, suspend or resume all of it, or change its priority or
+  efficiency mode. Delete always asks first when several are selected.
+- **Marks beside program names**: the process list marks 32-bit programs,
+  programs without a digital signature or with one this PC does not trust,
+  and programs whose file was changed after it was signed. Signatures are
+  checked on this PC at low priority, without going online. Store apps, and
+  files whose signature cannot be told, get no mark. The marks inform; they
+  do not protect against malware. Settings > Process workspace turns them
+  off.
+
+### Changed
+
+- **Recorded incidents show the time**: the graph's time axis shows the local
+  date and time instead of the seconds since the first recorded moment.
+- **README**: short clips of the main features and a comparison with Windows
+  Task Manager. Release screenshots of Overview, Processes and Performance
+  show a lifelike, made-up PC.
+
+### Fixed
+
+- **Programs whose folder leads to another computer**: reading a running
+  program's icon and version opened its path as it was. A folder replaced by
+  a link to another computer after the start would have sent that computer
+  this account's sign-in. Links are now looked at first, and such a file is
+  not opened. Programs on a network or removable drive keep their icon and
+  version when your own account runs them; another account's show a plain
+  icon.
+
 ## [0.42.5] - 2026-12-20
 
 [Release scope and validation](docs/0.42.5-review.md)

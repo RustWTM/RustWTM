@@ -14470,5 +14470,89 @@
     "de": "RustWTM beenden",
     "fr": "Quitter RustWTM",
     "es": "Salir de RustWTM"
+  },
+  "Desktop monitor": {
+    "tr": "Masaüstü monitörü",
+    "de": "Desktop-Monitor",
+    "fr": "Moniteur de bureau",
+    "es": "Monitor de escritorio"
+  },
+  "Show the desktop monitor": {
+    "tr": "Masaüstü monitörünü göster",
+    "de": "Desktop-Monitor anzeigen",
+    "fr": "Afficher le moniteur de bureau",
+    "es": "Mostrar el monitor de escritorio"
+  },
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": {
+    "tr": "RustWTM tepsideyken açık kalan, canlı değerleri gösteren küçük bir pencere. İstediğiniz yere sürükleyin; RustWTM'i açmak için çift tıklayın.",
+    "de": "Ein kleines Fenster mit Live-Werten, das geöffnet bleibt, während RustWTM im Infobereich ist. Ziehen Sie es an eine beliebige Stelle; ein Doppelklick öffnet RustWTM.",
+    "fr": "Une petite fenêtre de mesures en direct qui reste ouverte quand RustWTM est dans la zone de notification. Faites-la glisser où vous voulez ; double-cliquez dessus pour ouvrir RustWTM.",
+    "es": "Una ventana pequeña con lecturas en vivo que sigue abierta mientras RustWTM está en la bandeja. Arrástrela a cualquier lugar; haga doble clic en ella para abrir RustWTM."
+  },
+  "Readings in one row": {
+    "tr": "Değerler tek satırda",
+    "de": "Werte in einer Zeile",
+    "fr": "Mesures sur une seule ligne",
+    "es": "Lecturas en una fila"
+  },
+  "Monitor above other windows": {
+    "tr": "Monitör diğer pencerelerin üstünde",
+    "de": "Monitor über anderen Fenstern",
+    "fr": "Moniteur au-dessus des autres fenêtres",
+    "es": "Monitor por encima de otras ventanas"
+  },
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": {
+    "tr": "{0}: şu {1} işlem: {2}? Sürdürülene kadar yanıt vermez ve hiçbir iş yapmazlar.",
+    "de": "{0} diese {1} Prozesse: {2}? Sie reagieren nicht mehr und arbeiten nicht, bis sie fortgesetzt werden.",
+    "fr": "{0} ces {1} processus : {2} ? Ils cessent de répondre et ne font rien jusqu'à leur reprise.",
+    "es": "¿{0} estos {1} procesos: {2}? Dejan de responder y no hacen nada hasta que se reanuden."
+  },
+  "32-bit": {
+    "tr": "32 bit",
+    "de": "32-Bit",
+    "fr": "32 bits",
+    "es": "32 bits"
+  },
+  "Changed after signing": {
+    "tr": "İmzadan sonra değişmiş",
+    "de": "Nach dem Signieren geändert",
+    "fr": "Modifié après signature",
+    "es": "Modificado tras la firma"
+  },
+  "The program file does not match its digital signature: it was changed after it was signed.": {
+    "tr": "Program dosyası dijital imzasıyla eşleşmiyor: imzalandıktan sonra değiştirilmiş.",
+    "de": "Die Programmdatei passt nicht zu ihrer digitalen Signatur: Sie wurde nach dem Signieren geändert.",
+    "fr": "Le fichier du programme ne correspond pas à sa signature numérique : il a été modifié après avoir été signé.",
+    "es": "El archivo del programa no coincide con su firma digital: se modificó después de firmarse."
+  },
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": {
+    "tr": "Program dosyasının dijital imzası yok. Birçok küçük veya kendi derlenen programda imza bulunmaz; bu tek başına zararlı olduğu anlamına gelmez.",
+    "de": "Die Programmdatei hat keine digitale Signatur. Viele kleine oder selbst erstellte Programme haben keine; das allein bedeutet keine Gefahr.",
+    "fr": "Le fichier du programme n'a pas de signature numérique. Beaucoup de petits programmes ou de programmes compilés soi-même n'en ont pas ; cela seul n'indique pas un danger.",
+    "es": "El archivo del programa no tiene firma digital. Muchos programas pequeños o compilados por uno mismo no la tienen; eso por sí solo no indica peligro."
+  },
+  "Mark 32-bit and unsigned programs": {
+    "tr": "32 bit ve imzasız programları işaretle",
+    "de": "32-Bit- und unsignierte Programme kennzeichnen",
+    "fr": "Signaler les programmes 32 bits et non signés",
+    "es": "Marcar los programas de 32 bits y sin firmar"
+  },
+  "Signatures are checked on this PC, without going online.": {
+    "tr": "İmzalar bu bilgisayarda, internete bağlanmadan denetlenir.",
+    "de": "Signaturen werden auf diesem PC geprüft, ohne Onlinezugriff.",
+    "fr": "Les signatures sont vérifiées sur ce PC, sans connexion.",
+    "es": "Las firmas se comprueban en este PC, sin conectarse a Internet."
+  },
+  "Untrusted signature": {
+    "tr": "Güvenilmeyen imza",
+    "de": "Nicht vertrauenswürdige Signatur",
+    "fr": "Signature non approuvée",
+    "es": "Firma no confiable"
+  },
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": {
+    "tr": "Program dosyası imzalı, ancak bu bilgisayar imzalayana güvenmiyor. Sertifika kendi oluşturulmuş, iptal edilmiş veya bu bilgisayarca bilinmiyor olabilir.",
+    "de": "Die Programmdatei ist signiert, aber dieser PC vertraut dem Unterzeichner nicht. Das Zertifikat kann selbst erstellt, zurückgezogen oder diesem PC unbekannt sein.",
+    "fr": "Le fichier du programme est signé, mais ce PC ne fait pas confiance au signataire. Le certificat peut être auto-signé, révoqué ou inconnu de ce PC.",
+    "es": "El archivo del programa está firmado, pero este PC no confía en quien lo firmó. El certificado puede ser de creación propia, estar retirado o ser desconocido para este PC."
   }
 }

@@ -2410,5 +2410,19 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Tampilkan ikon baki",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Tanpa ikon, jalankan RustWTM lagi atau gunakan pintasan global untuk menampilkan jendela; ikon angka juga disembunyikan.",
-  "Exit RustWTM": "Keluar dari RustWTM"
+  "Exit RustWTM": "Keluar dari RustWTM",
+  "Desktop monitor": "Monitor desktop",
+  "Show the desktop monitor": "Tampilkan monitor desktop",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Jendela kecil berisi pembacaan langsung yang tetap terbuka saat RustWTM berada di baki. Seret ke mana saja; klik dua kali untuk membuka RustWTM.",
+  "Readings in one row": "Pembacaan dalam satu baris",
+  "Monitor above other windows": "Monitor di atas jendela lain",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} {1} proses ini: {2}? Proses ini berhenti merespons dan tidak bekerja sampai dilanjutkan.",
+  "32-bit": "32-bit",
+  "Changed after signing": "Diubah setelah ditandatangani",
+  "The program file does not match its digital signature: it was changed after it was signed.": "File program tidak cocok dengan tanda tangan digitalnya: file diubah setelah ditandatangani.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "File program tidak memiliki tanda tangan digital. Banyak program kecil atau buatan sendiri tidak memilikinya; itu saja tidak berarti berbahaya.",
+  "Mark 32-bit and unsigned programs": "Tandai program 32-bit dan tanpa tanda tangan",
+  "Signatures are checked on this PC, without going online.": "Tanda tangan diperiksa di PC ini, tanpa terhubung ke internet.",
+  "Untrusted signature": "Tanda tangan tidak tepercaya",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "File program ditandatangani, tetapi PC ini tidak memercayai penanda tangannya. Sertifikatnya mungkin buatan sendiri, dicabut, atau tidak dikenal PC ini."
 }

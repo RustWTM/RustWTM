@@ -2410,5 +2410,19 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "ट्रे आइकन दिखाएँ",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "इसके बिना, विंडो दिखाने के लिए RustWTM फिर से खोलें या ग्लोबल शॉर्टकट का उपयोग करें; संख्या आइकन भी छिप जाते हैं।",
-  "Exit RustWTM": "RustWTM से बाहर निकलें"
+  "Exit RustWTM": "RustWTM से बाहर निकलें",
+  "Desktop monitor": "डेस्कटॉप मॉनिटर",
+  "Show the desktop monitor": "डेस्कटॉप मॉनिटर दिखाएँ",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "लाइव रीडिंग वाली छोटी विंडो, जो RustWTM के ट्रे में होने पर भी खुली रहती है। इसे कहीं भी खींचें; RustWTM खोलने के लिए डबल-क्लिक करें।",
+  "Readings in one row": "एक पंक्ति में रीडिंग",
+  "Monitor above other windows": "अन्य विंडो के ऊपर मॉनिटर",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "ये {1} प्रोसेस: {2} को {0}? फिर से शुरू होने तक ये प्रतिक्रिया नहीं देंगी और कोई काम नहीं करेंगी।",
+  "32-bit": "32-बिट",
+  "Changed after signing": "हस्ताक्षर के बाद बदली गई",
+  "The program file does not match its digital signature: it was changed after it was signed.": "प्रोग्राम फ़ाइल अपने डिजिटल हस्ताक्षर से मेल नहीं खाती: हस्ताक्षर के बाद इसे बदला गया है।",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "प्रोग्राम फ़ाइल पर डिजिटल हस्ताक्षर नहीं है। कई छोटे या स्वयं बनाए गए प्रोग्राम में यह नहीं होता; केवल इससे वह हानिकारक नहीं हो जाता।",
+  "Mark 32-bit and unsigned programs": "32-बिट और बिना हस्ताक्षर वाले प्रोग्राम चिह्नित करें",
+  "Signatures are checked on this PC, without going online.": "हस्ताक्षर इसी PC पर, ऑनलाइन गए बिना जाँचे जाते हैं।",
+  "Untrusted signature": "अविश्वसनीय हस्ताक्षर",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "प्रोग्राम फ़ाइल पर हस्ताक्षर है, लेकिन यह PC हस्ताक्षरकर्ता पर भरोसा नहीं करता। प्रमाणपत्र स्वयं बनाया गया, वापस लिया गया या इस PC के लिए अनजान हो सकता है।"
 }

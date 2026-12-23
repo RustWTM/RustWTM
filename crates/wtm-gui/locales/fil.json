@@ -2410,5 +2410,19 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Ipakita ang icon sa tray",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Kung wala ito, simulan muli ang RustWTM o gamitin ang global shortcut para ipakita ang window; nakatago rin ang mga number icon.",
-  "Exit RustWTM": "Lumabas sa RustWTM"
+  "Exit RustWTM": "Lumabas sa RustWTM",
+  "Desktop monitor": "Monitor sa desktop",
+  "Show the desktop monitor": "Ipakita ang monitor sa desktop",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Maliit na window na may live na mga reading at nananatiling bukas habang nasa tray ang RustWTM. I-drag ito kahit saan; i-double click para buksan ang RustWTM.",
+  "Readings in one row": "Mga reading sa isang hanay",
+  "Monitor above other windows": "Monitor sa ibabaw ng ibang window",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: ang {1} prosesong ito: {2}? Hihinto ang mga ito sa pagtugon at walang gagawin hanggang ituloy.",
+  "32-bit": "32-bit",
+  "Changed after signing": "Binago matapos lagdaan",
+  "The program file does not match its digital signature: it was changed after it was signed.": "Hindi tugma ang file ng program sa digital signature nito: binago ito matapos lagdaan.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "Walang digital signature ang file ng program. Maraming maliit o sariling gawang program ang wala nito; hindi ito nangangahulugang mapanganib.",
+  "Mark 32-bit and unsigned programs": "Markahan ang mga 32-bit at walang lagdang program",
+  "Signatures are checked on this PC, without going online.": "Sinusuri ang mga lagda sa PC na ito, nang hindi nag-o-online.",
+  "Untrusted signature": "Hindi pinagkakatiwalaang lagda",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "May lagda ang file ng program, pero hindi pinagkakatiwalaan ng PC na ito ang lumagda. Maaaring sariling gawa, binawi, o hindi kilala ng PC na ito ang certificate."
 }

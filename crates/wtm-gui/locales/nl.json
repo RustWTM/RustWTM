@@ -2410,5 +2410,19 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Pictogram in het systeemvak tonen",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Zonder pictogram start u RustWTM opnieuw of gebruikt u de globale sneltoets om het venster te tonen; cijferpictogrammen worden ook verborgen.",
-  "Exit RustWTM": "RustWTM afsluiten"
+  "Exit RustWTM": "RustWTM afsluiten",
+  "Desktop monitor": "Bureaubladmonitor",
+  "Show the desktop monitor": "Bureaubladmonitor weergeven",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Een klein venster met live metingen dat open blijft terwijl RustWTM in het systeemvak staat. Sleep het waarheen u wilt; dubbelklik erop om RustWTM te openen.",
+  "Readings in one row": "Metingen op één rij",
+  "Monitor above other windows": "Monitor boven andere vensters",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0}: deze {1} processen: {2}? Ze reageren niet meer en doen niets totdat ze worden hervat.",
+  "32-bit": "32-bits",
+  "Changed after signing": "Gewijzigd na ondertekening",
+  "The program file does not match its digital signature: it was changed after it was signed.": "Het programmabestand komt niet overeen met de digitale handtekening: het is na ondertekening gewijzigd.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "Het programmabestand heeft geen digitale handtekening. Veel kleine of zelfgebouwde programma's hebben er geen; dat alleen betekent geen gevaar.",
+  "Mark 32-bit and unsigned programs": "32-bits en niet-ondertekende programma's markeren",
+  "Signatures are checked on this PC, without going online.": "Handtekeningen worden op deze pc gecontroleerd, zonder online te gaan.",
+  "Untrusted signature": "Niet-vertrouwde handtekening",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Het programmabestand is ondertekend, maar deze pc vertrouwt de ondertekenaar niet. Het certificaat kan zelfgemaakt, ingetrokken of onbekend bij deze pc zijn."
 }

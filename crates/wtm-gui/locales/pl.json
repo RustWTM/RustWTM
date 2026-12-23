@@ -2410,5 +2410,19 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Pokaż ikonę w zasobniku",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Bez niej uruchom RustWTM jeszcze raz lub użyj globalnego skrótu, aby pokazać okno; ikony liczbowe również są ukryte.",
-  "Exit RustWTM": "Zakończ RustWTM"
+  "Exit RustWTM": "Zakończ RustWTM",
+  "Desktop monitor": "Monitor na pulpicie",
+  "Show the desktop monitor": "Pokaż monitor na pulpicie",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Małe okno z bieżącymi odczytami, które pozostaje otwarte, gdy RustWTM jest w zasobniku. Przeciągnij je w dowolne miejsce; kliknij dwukrotnie, aby otworzyć RustWTM.",
+  "Readings in one row": "Odczyty w jednym wierszu",
+  "Monitor above other windows": "Monitor nad innymi oknami",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} te procesy ({1}): {2}? Przestaną odpowiadać i nie będą wykonywać żadnej pracy, dopóki nie zostaną wznowione.",
+  "32-bit": "32-bitowy",
+  "Changed after signing": "Zmieniony po podpisaniu",
+  "The program file does not match its digital signature: it was changed after it was signed.": "Plik programu nie zgadza się ze swoim podpisem cyfrowym: został zmieniony po podpisaniu.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "Plik programu nie ma podpisu cyfrowego. Wiele małych lub samodzielnie zbudowanych programów go nie ma; samo to nie oznacza zagrożenia.",
+  "Mark 32-bit and unsigned programs": "Oznaczaj programy 32-bitowe i niepodpisane",
+  "Signatures are checked on this PC, without going online.": "Podpisy są sprawdzane na tym komputerze, bez łączenia się z internetem.",
+  "Untrusted signature": "Niezaufany podpis",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Plik programu jest podpisany, ale ten komputer nie ufa podpisującemu. Certyfikat może być utworzony samodzielnie, wycofany lub nieznany temu komputerowi."
 }

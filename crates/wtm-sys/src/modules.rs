@@ -7,8 +7,9 @@ use std::os::windows::ffi::OsStrExt;
 use std::os::windows::io::AsRawHandle;
 
 use windows::Win32::Foundation::{
-    ERROR_BAD_LENGTH, HANDLE, HWND, TRUST_E_NOSIGNATURE, TRUST_E_PROVIDER_UNKNOWN,
-    TRUST_E_SUBJECT_FORM_UNKNOWN,
+    CERT_E_REVOKED, CERT_E_UNTRUSTEDCA, CERT_E_UNTRUSTEDROOT, CERT_E_UNTRUSTEDTESTROOT,
+    ERROR_BAD_LENGTH, HANDLE, HWND, TRUST_E_BAD_DIGEST, TRUST_E_EXPLICIT_DISTRUST,
+    TRUST_E_NOSIGNATURE, TRUST_E_PROVIDER_UNKNOWN, TRUST_E_SUBJECT_FORM_UNKNOWN,
 };
 use windows::Win32::Security::Cryptography::Catalog::{
     CATALOG_INFO, CryptCATAdminAcquireContext2, CryptCATAdminCalcHashFromFileHandle2,
@@ -147,6 +148,114 @@ pub fn signature(path: &str) -> Signature {
             Some(Verdict::NoSignature) | None => Signature::Unsigned,
         },
     }
+}
+
+/// What a file's signature says beyond doubt, offline.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileTrust {
+    Signed,
+    Unsigned,
+    /// Its contents are not the ones that were signed.
+    Altered,
+    /// Signed, but this PC does not trust who signed it: a self-made or
+    /// distrusted certificate, or an authority it does not know.
+    Untrusted,
+    /// Cannot be told: the file cannot be read, or its certificates cannot
+    /// be followed offline.
+    Unknown,
+}
+
+/// Like [`signature`], but keeps "cannot tell" apart from "unsigned" and
+/// from a bad signature. The programs of an app package are often
+/// [`FileTrust::Unsigned`]: Windows checks them against the package.
+pub fn file_trust(path: &str) -> FileTrust {
+    if File::open(path).is_err() {
+        return FileTrust::Unknown;
+    }
+    let wide = to_wide(path);
+    let embedded = verify_embedded(&wide);
+    let catalog = match embedded {
+        Verdict::NoSignature => verify_catalog(path, &wide),
+        _ => None,
+    };
+    trust_of(&embedded, catalog.as_ref())
+}
+
+fn trust_of(embedded: &Verdict, catalog: Option<&Verdict>) -> FileTrust {
+    match (embedded, catalog) {
+        (Verdict::Trusted(_), _) | (_, Some(Verdict::Trusted(_))) => FileTrust::Signed,
+        (Verdict::Failed(code), _) if *code == TRUST_E_BAD_DIGEST => FileTrust::Altered,
+        (Verdict::Failed(code), _) | (_, Some(Verdict::Failed(code)))
+            if [
+                CERT_E_UNTRUSTEDROOT,
+                CERT_E_UNTRUSTEDTESTROOT,
+                CERT_E_UNTRUSTEDCA,
+                CERT_E_REVOKED,
+                TRUST_E_EXPLICIT_DISTRUST,
+            ]
+            .contains(code) =>
+        {
+            FileTrust::Untrusted
+        }
+        (Verdict::NoSignature, Some(Verdict::NoSignature)) => FileTrust::Unsigned,
+        _ => FileTrust::Unknown,
+    }
+}
+
+/// Whether the file at `path` was installed by the app package
+/// `full_name`, and the package came signed. Windows then checks the file
+/// against the package, which only it can write to.
+///
+/// A package's name alone says less: a package may run programs from a
+/// folder outside it, and in developer mode an unsigned one can be
+/// registered from any folder.
+pub fn in_signed_package(full_name: &str, path: &str) -> bool {
+    use windows::Win32::Foundation::ERROR_SUCCESS;
+    use windows::Win32::Storage::Packaging::Appx::{
+        GetPackagePathByFullName, GetStagedPackageOrigin, PackageOrigin,
+    };
+    // Before the path is resolved: a network drive can stall for long.
+    if !crate::volumes::stays_on_fixed_drives(path) {
+        return false;
+    }
+    let name = to_wide(full_name);
+    let mut origin = PackageOrigin::default();
+    // SAFETY: `name` ends in NUL; `origin` is valid for the call.
+    let known = unsafe { GetStagedPackageOrigin(PCWSTR(name.as_ptr()), &mut origin) };
+    if known != ERROR_SUCCESS || !signed_origin(origin) {
+        return false;
+    }
+    let mut folder = [0u16; 1024];
+    let mut len = folder.len() as u32;
+    // SAFETY: `name` ends in NUL; `folder` is writable for `len` characters.
+    let found = unsafe {
+        GetPackagePathByFullName(
+            PCWSTR(name.as_ptr()),
+            &mut len,
+            Some(windows::core::PWSTR(folder.as_mut_ptr())),
+        )
+    };
+    // Resolved, since an app moved to another drive is reached by a link.
+    let resolved = |p: &str| std::fs::canonicalize(p).ok();
+    found == ERROR_SUCCESS
+        && match (resolved(&from_wide(&folder)), resolved(path)) {
+            (Some(folder), Some(file)) => file.starts_with(folder),
+            _ => false,
+        }
+}
+
+fn signed_origin(origin: windows::Win32::Storage::Packaging::Appx::PackageOrigin) -> bool {
+    use windows::Win32::Storage::Packaging::Appx::{
+        PackageOrigin_DeveloperSigned, PackageOrigin_Inbox, PackageOrigin_LineOfBusiness,
+        PackageOrigin_Store,
+    };
+    [
+        PackageOrigin_Inbox,
+        PackageOrigin_Store,
+        PackageOrigin_DeveloperSigned,
+        PackageOrigin_LineOfBusiness,
+    ]
+    .contains(&origin)
 }
 
 /// Who signed a file inside it (not through a catalog), offline.
@@ -482,6 +591,56 @@ mod tests {
     fn member_tag_is_upper_hex() {
         assert_eq!(hex_upper(&[0x00, 0xab, 0x7f]), "00AB7F");
         assert_eq!(hex_upper(&[]), "");
+    }
+
+    #[test]
+    fn only_certain_verdicts_are_called_unsigned_or_altered() {
+        let bad = Verdict::Failed(TRUST_E_BAD_DIGEST);
+        // CERT_E_CHAINING: an intermediate certificate is not on this PC.
+        let chain = Verdict::Failed(HRESULT(0x800B_010A_u32 as i32));
+        let none = Verdict::NoSignature;
+        let good = Verdict::Trusted(None);
+        assert_eq!(trust_of(&good, None), FileTrust::Signed);
+        assert_eq!(trust_of(&none, Some(&good)), FileTrust::Signed);
+        assert_eq!(trust_of(&none, Some(&none)), FileTrust::Unsigned);
+        assert_eq!(trust_of(&none, None), FileTrust::Unknown);
+        assert_eq!(trust_of(&none, Some(&chain)), FileTrust::Unknown);
+        assert_eq!(trust_of(&bad, None), FileTrust::Altered);
+        assert_eq!(trust_of(&chain, None), FileTrust::Unknown);
+        for code in [
+            CERT_E_UNTRUSTEDROOT,
+            CERT_E_UNTRUSTEDTESTROOT,
+            CERT_E_UNTRUSTEDCA,
+            CERT_E_REVOKED,
+            TRUST_E_EXPLICIT_DISTRUST,
+        ] {
+            let distrusted = Verdict::Failed(code);
+            assert_eq!(trust_of(&distrusted, None), FileTrust::Untrusted);
+            assert_eq!(trust_of(&none, Some(&distrusted)), FileTrust::Untrusted);
+        }
+    }
+
+    #[test]
+    fn only_packages_that_came_signed_vouch_for_their_files() {
+        use windows::Win32::Storage::Packaging::Appx::PackageOrigin;
+        // Unknown, unsigned, inbox, store, developer unsigned, developer
+        // signed, line of business.
+        let signed: Vec<_> = (0..7).map(|n| signed_origin(PackageOrigin(n))).collect();
+        assert_eq!(signed, [false, false, true, true, false, true, true]);
+        let me = std::env::current_exe().unwrap();
+        assert!(!in_signed_package(
+            "No.Such.Package_1.0.0.0_x64__abc",
+            &me.to_string_lossy()
+        ));
+    }
+
+    #[test]
+    fn real_files_are_told_apart() {
+        assert_eq!(file_trust(&system32("kernel32.dll")), FileTrust::Signed);
+        // This test program is built here and signed by nobody.
+        let me = std::env::current_exe().unwrap();
+        assert_eq!(file_trust(&me.to_string_lossy()), FileTrust::Unsigned);
+        assert_eq!(file_trust(r"C:\no\such\file.exe"), FileTrust::Unknown);
     }
 
     #[test]

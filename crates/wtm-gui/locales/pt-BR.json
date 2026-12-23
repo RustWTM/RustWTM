@@ -2410,5 +2410,19 @@
   "Catppuccin Frappé": "Catppuccin Frappé",
   "Show the tray icon": "Mostrar o ícone na bandeja",
   "Without it, start RustWTM again or use the global shortcut to show the window; number icons are hidden too.": "Sem ele, inicie o RustWTM novamente ou use o atalho global para mostrar a janela; os ícones numéricos também ficam ocultos.",
-  "Exit RustWTM": "Sair do RustWTM"
+  "Exit RustWTM": "Sair do RustWTM",
+  "Desktop monitor": "Monitor na área de trabalho",
+  "Show the desktop monitor": "Mostrar o monitor na área de trabalho",
+  "A small window with live readings that stays open while RustWTM is in the tray. Drag it anywhere; double-click it to open RustWTM.": "Uma pequena janela com leituras ao vivo que permanece aberta enquanto o RustWTM está na bandeja. Arraste-a para qualquer lugar; clique duas vezes nela para abrir o RustWTM.",
+  "Readings in one row": "Leituras em uma linha",
+  "Monitor above other windows": "Monitor acima das outras janelas",
+  "{0} these {1} processes: {2}? They stop responding and do no work until they are resumed.": "{0} estes {1} processos: {2}? Eles param de responder e não fazem nada até serem retomados.",
+  "32-bit": "32 bits",
+  "Changed after signing": "Alterado após a assinatura",
+  "The program file does not match its digital signature: it was changed after it was signed.": "O arquivo do programa não corresponde à assinatura digital: foi alterado depois de assinado.",
+  "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.": "O arquivo do programa não tem assinatura digital. Muitos programas pequenos ou compilados pelo próprio usuário não têm; isso por si só não indica perigo.",
+  "Mark 32-bit and unsigned programs": "Marcar programas de 32 bits e não assinados",
+  "Signatures are checked on this PC, without going online.": "As assinaturas são verificadas neste PC, sem acessar a internet.",
+  "Untrusted signature": "Assinatura não confiável",
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "O arquivo do programa está assinado, mas este PC não confia em quem o assinou. O certificado pode ser de criação própria, ter sido revogado ou ser desconhecido para este PC."
 }
