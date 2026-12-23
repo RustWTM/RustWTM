@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-23
+
+[Release scope and validation](docs/0.43.0-review.md)
+
 ### Added
 
 - **Desktop monitor**: Settings > This window can show a small window with
@@ -19,10 +23,12 @@ All notable changes to this project are documented here. The format follows
   selection to end, suspend or resume all of it, or change its priority or
   efficiency mode. Delete always asks first when several are selected.
 - **Marks beside program names**: the process list marks 32-bit programs,
-  programs without a digital signature, and programs whose file was changed
-  after it was signed. Signatures are checked on this PC at low priority,
-  without going online. A signature this PC does not trust is marked too. Store apps, and files whose signature cannot be told,
-  get no mark. Settings > Process workspace turns the marks off.
+  programs without a digital signature or with one this PC does not trust,
+  and programs whose file was changed after it was signed. Signatures are
+  checked on this PC at low priority, without going online. Store apps, and
+  files whose signature cannot be told, get no mark. The marks inform; they
+  do not protect against malware. Settings > Process workspace turns them
+  off.
 
 ### Changed
 
@@ -38,7 +44,9 @@ All notable changes to this project are documented here. The format follows
   program's icon and version opened its path as it was. A folder replaced by
   a link to another computer after the start would have sent that computer
   this account's sign-in. Links are now looked at first, and such a file is
-  not opened. Programs started from a network drive keep their icons.
+  not opened. Programs on a network or removable drive keep their icon and
+  version when your own account runs them; another account's show a plain
+  icon.
 
 ## [0.42.5] - 2026-12-20
 
