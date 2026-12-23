@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "Tandai program 32-bit dan tanpa tanda tangan",
   "Signatures are checked on this PC, without going online.": "Tanda tangan diperiksa di PC ini, tanpa terhubung ke internet.",
   "Untrusted signature": "Tanda tangan tidak tepercaya",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "File program ditandatangani, tetapi PC ini tidak memercayai penanda tangannya. Sertifikatnya mungkin buatan sendiri, dicabut, atau tidak dikenal PC ini."
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "File program ditandatangani, tetapi PC ini tidak memercayai penanda tangannya. Sertifikatnya mungkin buatan sendiri, dicabut, atau tidak dikenal PC ini.",
+  "Live map": "Peta langsung",
+  "Your running apps, moving with what they use": "Aplikasi yang berjalan, bergerak sesuai yang dipakainya",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Ukuran adalah memori. Lebih dekat, lebih hangat, dan lebih cepat berarti lebih banyak CPU. Garis putus adalah disk dan I/O, titik adalah lalu lintas jaringan.",
+  "{0} quieter apps are not shown": "{0} aplikasi yang lebih tenang tidak ditampilkan"
 }

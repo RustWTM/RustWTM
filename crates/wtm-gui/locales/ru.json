@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "Отмечать 32-разрядные и неподписанные программы",
   "Signatures are checked on this PC, without going online.": "Подписи проверяются на этом компьютере, без подключения к интернету.",
   "Untrusted signature": "Недоверенная подпись",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Файл программы подписан, но этот компьютер не доверяет подписавшему. Сертификат может быть самодельным, отозванным или неизвестным этому компьютеру."
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Файл программы подписан, но этот компьютер не доверяет подписавшему. Сертификат может быть самодельным, отозванным или неизвестным этому компьютеру.",
+  "Live map": "Живая карта",
+  "Your running apps, moving with what they use": "Запущенные приложения, движущиеся в такт нагрузке",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Размер — это память. Ближе, теплее и быстрее — больше ЦП. Штрихи — диск и ввод-вывод, точки — сетевой трафик.",
+  "{0} quieter apps are not shown": "Не показано менее активных приложений: {0}"
 }

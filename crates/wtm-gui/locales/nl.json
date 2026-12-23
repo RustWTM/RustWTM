@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "32-bits en niet-ondertekende programma's markeren",
   "Signatures are checked on this PC, without going online.": "Handtekeningen worden op deze pc gecontroleerd, zonder online te gaan.",
   "Untrusted signature": "Niet-vertrouwde handtekening",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Het programmabestand is ondertekend, maar deze pc vertrouwt de ondertekenaar niet. Het certificaat kan zelfgemaakt, ingetrokken of onbekend bij deze pc zijn."
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Het programmabestand is ondertekend, maar deze pc vertrouwt de ondertekenaar niet. Het certificaat kan zelfgemaakt, ingetrokken of onbekend bij deze pc zijn.",
+  "Live map": "Live kaart",
+  "Your running apps, moving with what they use": "Je actieve apps, in beweging met wat ze gebruiken",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Grootte is geheugen. Dichterbij, warmer en sneller is meer CPU. Streepjes zijn schijf en I/O, stippen zijn netwerkverkeer.",
+  "{0} quieter apps are not shown": "{0} rustigere apps worden niet getoond"
 }

@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "Đánh dấu chương trình 32 bit và chưa ký",
   "Signatures are checked on this PC, without going online.": "Chữ ký được kiểm tra trên PC này, không cần kết nối mạng.",
   "Untrusted signature": "Chữ ký không đáng tin cậy",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Tệp chương trình đã được ký, nhưng PC này không tin cậy bên ký. Chứng chỉ có thể tự tạo, đã bị thu hồi hoặc PC này không biết."
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Tệp chương trình đã được ký, nhưng PC này không tin cậy bên ký. Chứng chỉ có thể tự tạo, đã bị thu hồi hoặc PC này không biết.",
+  "Live map": "Bản đồ trực tiếp",
+  "Your running apps, moving with what they use": "Các ứng dụng đang chạy, chuyển động theo mức sử dụng",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Kích thước là bộ nhớ. Gần hơn, màu ấm hơn và nhanh hơn là dùng nhiều CPU hơn. Vạch là đĩa và I/O, chấm là lưu lượng mạng.",
+  "{0} quieter apps are not shown": "{0} ứng dụng ít hoạt động hơn không được hiển thị"
 }

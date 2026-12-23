@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "32-बिट और बिना हस्ताक्षर वाले प्रोग्राम चिह्नित करें",
   "Signatures are checked on this PC, without going online.": "हस्ताक्षर इसी PC पर, ऑनलाइन गए बिना जाँचे जाते हैं।",
   "Untrusted signature": "अविश्वसनीय हस्ताक्षर",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "प्रोग्राम फ़ाइल पर हस्ताक्षर है, लेकिन यह PC हस्ताक्षरकर्ता पर भरोसा नहीं करता। प्रमाणपत्र स्वयं बनाया गया, वापस लिया गया या इस PC के लिए अनजान हो सकता है।"
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "प्रोग्राम फ़ाइल पर हस्ताक्षर है, लेकिन यह PC हस्ताक्षरकर्ता पर भरोसा नहीं करता। प्रमाणपत्र स्वयं बनाया गया, वापस लिया गया या इस PC के लिए अनजान हो सकता है।",
+  "Live map": "लाइव मानचित्र",
+  "Your running apps, moving with what they use": "आपके चल रहे ऐप, अपने उपयोग के साथ गतिमान",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "आकार मेमोरी है। अधिक पास, अधिक गर्म रंग और अधिक तेज़ यानी अधिक CPU। डैश डिस्क और I/O हैं, बिंदु नेटवर्क ट्रैफ़िक हैं।",
+  "{0} quieter apps are not shown": "{0} शांत ऐप नहीं दिखाए गए"
 }

@@ -42,10 +42,11 @@ enum Tab {
     Cores,
     AppPower,
     Toolkit,
+    LiveMap,
 }
 
 /// Navigation follows the task: observe, protect, inspect the system, configure.
-const NAV: [(Tab, crate::navigation::Icon, &str); 23] = {
+const NAV: [(Tab, crate::navigation::Icon, &str); 24] = {
     use crate::navigation::Icon as I;
     [
         (Tab::Overview, I::Overview, "Overview"),
@@ -56,6 +57,7 @@ const NAV: [(Tab, crate::navigation::Icon, &str); 23] = {
         (Tab::Hardware, I::Cpu, "Hardware specifications"),
         (Tab::History, I::History, "App history"),
         (Tab::Containers, I::Containers, "Containers"),
+        (Tab::LiveMap, I::LiveMap, "Live map"),
         (Tab::Governor, I::Shield, "Governor"),
         (Tab::Limits, I::Limits, "Limits"),
         (Tab::Cores, I::Cpu, "Cores"),
@@ -319,6 +321,7 @@ impl Tab {
                 crate::i18n::tr("Docker containers, resource usage and recent logs")
             }
             Self::Overview => crate::i18n::tr("Your machine at a glance"),
+            Self::LiveMap => crate::i18n::tr("Your running apps, moving with what they use"),
             Self::Processes => crate::i18n::tr("Find what is busy. Keep what matters running."),
             Self::Performance => crate::i18n::tr("Live resource usage and recent trends"),
             Self::Disks => crate::i18n::tr("Free space, disk activity and what takes up the space"),
@@ -412,6 +415,8 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
     {
         state.quick_navigation.show();
     }
+    let marker = crate::navigation::reserve_marker(ui);
+    let list_top = ui.cursor().top();
     for (tab, icon, label) in &NAV {
         // Settings stays pinned at the bottom-left corner of the navigation sidebar.
         if *tab == Tab::Settings {
@@ -452,6 +457,7 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
         // into view when the page changes (and on first show), but leave the
         // rail where the user scrolled it otherwise.
         if state.tab == *tab {
+            crate::navigation::marker(ui, marker, list_top, row.rect);
             let shown = egui::Id::unique("nav_shown_tab");
             if ui.data(|d| d.get_temp::<Tab>(shown)) != Some(*tab) {
                 row.scroll_to_me(None);
@@ -492,6 +498,7 @@ struct UiState {
     installed_apps: crate::installed_apps::View,
     quick_navigation: QuickNavigation,
     charts: crate::charts::State,
+    live_map: crate::live_map::View,
     performance: crate::performance_view::State,
     resource_strip: bool,
     display: crate::preferences::Display,
@@ -931,6 +938,7 @@ impl Default for UiState {
             installed_apps: crate::installed_apps::View::default(),
             quick_navigation: QuickNavigation::default(),
             charts: crate::charts::State::default(),
+            live_map: Default::default(),
             performance: crate::performance_view::State::default(),
             resource_strip: true,
             display: crate::preferences::Display::default(),
@@ -1156,17 +1164,20 @@ impl eframe::App for App {
             tray,
             frames,
         } = self;
-        state.display.apply(&ctx, &mut state.applied_display);
         let epoch = wtm_core::window::accent_change_epoch();
         let focused = ctx.input(|i| i.viewport().focused.unwrap_or(true));
         let regained_focus = focused && !state.window_focused;
         state.window_focused = focused;
         if state.accent_epoch != Some(epoch) || regained_focus {
             state.accent_epoch = Some(epoch);
+            if crate::motion::set_system(&ctx, wtm_sys::window::animations_wanted()) {
+                state.applied_display = None;
+            }
             if crate::theme::sync_system_accent(&ctx) {
                 ctx.request_repaint();
             }
         }
+        state.display.apply(&ctx, &mut state.applied_display);
         // Before the data is locked: the monitor's window reads it too.
         state
             .desktop_monitor
@@ -1296,15 +1307,18 @@ impl eframe::App for App {
                     egui::Frame::new()
                         .inner_margin(egui::Margin::symmetric(0, 6))
                         .show(ui, |ui| {
-                            if crate::navigation::row(
+                            let marker = crate::navigation::reserve_marker(ui);
+                            let row = crate::navigation::row(
                                 ui,
                                 crate::navigation::Icon::Settings,
                                 crate::i18n::tr("Settings"),
                                 state.tab == Tab::Settings,
                                 collapsed,
-                            )
-                            .clicked()
-                            {
+                            );
+                            if state.tab == Tab::Settings {
+                                crate::navigation::mark(ui, marker, row.rect);
+                            }
+                            if row.clicked() {
                                 state.tab = Tab::Settings;
                             }
                         });
@@ -1711,6 +1725,15 @@ impl eframe::App for App {
                             | Tab::InstalledApps
                     ),
                 };
+                // A page that was just opened rises into place. It is laid out
+                // where it stays: only what is painted moves.
+                let entered =
+                    crate::motion::enter(&ctx, egui::Id::unique("page-entrance"), state.tab as u64);
+                if entered < 1.0 {
+                    ui.multiply_opacity(0.25 + 0.75 * entered);
+                }
+                let layer = ui.layer_id();
+                let page_start = ctx.graphics_mut(|g| g.entry(layer).next_idx());
                 let page_id = state.tab.label();
                 let settings_page = state.config.page;
                 let mut content = |ui: &mut Ui| match state.tab {
@@ -1943,6 +1966,10 @@ impl eframe::App for App {
                         service_cmds.extend(cmds);
                         intents.extend(more);
                     }
+                    Tab::LiveMap => {
+                        let fresh = stale_age(&data, now).is_none();
+                        intents.extend(state.live_map.show(ui, &data, fresh));
+                    }
                     Tab::Toolkit => {
                         let procs = data
                             .snapshot
@@ -2153,6 +2180,18 @@ impl eframe::App for App {
                     crate::theme::more_below(ui, page_id, &out, ui.visuals().panel_fill);
                 } else {
                     page_content(ui);
+                }
+                if entered < 1.0 {
+                    let rise = egui::vec2(0.0, 14.0 * (1.0 - entered));
+                    ctx.graphics_mut(|g| {
+                        let shapes = g.entry(layer);
+                        let end = shapes.next_idx();
+                        shapes.transform_range(
+                            page_start,
+                            end,
+                            egui::emath::TSTransform::from_translation(rise),
+                        );
+                    });
                 }
             });
         if labels_valid {
@@ -14119,6 +14158,7 @@ o-such-folder",
                         Tab::History,
                         Tab::KillList,
                         Tab::About,
+                        Tab::LiveMap,
                     ] {
                         if std::env::var("WTM_REVIEW_TABS").ok().is_some_and(|only| {
                             !only.split(',').any(|name| name == format!("{tab:?}"))
@@ -14126,7 +14166,10 @@ o-such-folder",
                             continue;
                         }
                         // Pages people see first show a lifelike PC.
-                        let demo = matches!(tab, Tab::Overview | Tab::Processes | Tab::Performance);
+                        let demo = matches!(
+                            tab,
+                            Tab::Overview | Tab::Processes | Tab::Performance | Tab::LiveMap
+                        );
                         let mut d = if demo {
                             super::demo_media::data()
                         } else {
@@ -15398,8 +15441,9 @@ mod bench {
         use crate::i18n::Language::{English, Turkish};
         use crate::processes::ViewMode;
         type Case = (&'static str, crate::i18n::Language, fn(&mut UiState));
-        let cases: [Case; 10] = [
+        let cases: [Case; 11] = [
             ("Overview", English, |s| s.tab = Tab::Overview),
+            ("Live map", English, |s| s.tab = Tab::LiveMap),
             ("Processes list", English, |s| s.tab = Tab::Processes),
             ("Processes list, by name", English, |s| {
                 s.tab = Tab::Processes;

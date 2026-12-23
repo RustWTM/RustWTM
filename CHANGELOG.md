@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Live map**: a new page shows your running apps as orbs around the
+  processor. Size is memory; closer, warmer and faster means more CPU; dashes
+  are disk and I/O, and dots are network traffic. Point at an app for its
+  numbers, or click it to find it in the process list. The page moves only
+  while it is open, has a Pause button, and stands still for outdated data.
+
+### Changed
+
+- **Motion and light**: opened pages rise into place, the sidebar highlight
+  slides to the page you choose, Overview gauges glide to each new reading and
+  the newest point of its charts beats once. Charts and gauges have a soft
+  glow, and Overview cards light up under the pointer. Numbers are never
+  animated: what you read is what was measured.
+- Interface motion also stops when "Animation effects" is off in Windows, as
+  with "Reduce interface animation" in Settings > Appearance.
+
 ## [0.43.0] - 2026-12-23
 
 [Release scope and validation](docs/0.43.0-review.md)

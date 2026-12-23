@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "Позначати 32-розрядні та непідписані програми",
   "Signatures are checked on this PC, without going online.": "Підписи перевіряються на цьому ПК, без підключення до інтернету.",
   "Untrusted signature": "Недовірений підпис",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Файл програми підписано, але цей ПК не довіряє тому, хто його підписав. Сертифікат може бути саморобним, відкликаним або невідомим цьому ПК."
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Файл програми підписано, але цей ПК не довіряє тому, хто його підписав. Сертифікат може бути саморобним, відкликаним або невідомим цьому ПК.",
+  "Live map": "Жива карта",
+  "Your running apps, moving with what they use": "Запущені програми, що рухаються відповідно до навантаження",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Розмір — це пам'ять. Ближче, тепліше й швидше — більше ЦП. Штрихи — диск і введення-виведення, крапки — мережевий трафік.",
+  "{0} quieter apps are not shown": "Не показано менш активних програм: {0}"
 }

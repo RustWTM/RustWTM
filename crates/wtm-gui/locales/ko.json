@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "32비트 및 서명되지 않은 프로그램 표시",
   "Signatures are checked on this PC, without going online.": "서명은 온라인에 연결하지 않고 이 PC에서 확인합니다.",
   "Untrusted signature": "신뢰할 수 없는 서명",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "프로그램 파일이 서명되어 있지만 이 PC는 서명자를 신뢰하지 않습니다. 인증서가 직접 만든 것이거나 철회되었거나 이 PC가 모르는 것일 수 있습니다."
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "프로그램 파일이 서명되어 있지만 이 PC는 서명자를 신뢰하지 않습니다. 인증서가 직접 만든 것이거나 철회되었거나 이 PC가 모르는 것일 수 있습니다.",
+  "Live map": "실시간 맵",
+  "Your running apps, moving with what they use": "실행 중인 앱이 사용량에 따라 움직입니다",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "크기는 메모리입니다. 더 가깝고 따뜻한 색이며 빠를수록 CPU를 더 많이 씁니다. 대시는 디스크 및 I/O, 점은 네트워크 트래픽입니다.",
+  "{0} quieter apps are not shown": "사용량이 적은 앱 {0}개는 표시되지 않음"
 }

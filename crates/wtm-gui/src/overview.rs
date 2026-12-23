@@ -92,7 +92,7 @@ const STAT_SECONDS: usize = 60;
 const RING: f32 = 54.0;
 
 /// `a` moved towards `b` by `t` (0..=1), channel by channel.
-fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
+pub(crate) fn mix(a: Color32, b: Color32, t: f32) -> Color32 {
     let t = t.clamp(0.0, 1.0);
     let l = |x: u8, y: u8| (x as f32 + (y as f32 - x as f32) * t).round() as u8;
     Color32::from_rgba_premultiplied(
@@ -312,7 +312,7 @@ fn paint_band(
     }
 }
 
-fn stat_card(ui: &mut Ui, s: &Stat<'_>) -> egui::Response {
+fn stat_card(ui: &mut Ui, s: &Stat<'_>, beat: Option<f32>) -> egui::Response {
     // Reserved before the frame, so the glow sits under its outline.
     let glow = ui.painter().add(egui::Shape::Noop);
     let pointer = ui.ctx().pointer_hover_pos();
@@ -386,7 +386,11 @@ fn stat_card(ui: &mut Ui, s: &Stat<'_>) -> egui::Response {
                         } else {
                             s.accent
                         };
-                        crate::theme::ring_gauge(ui, RING, percent, color, "");
+                        // The ring glides to the reading; the number beside
+                        // it is always the one measured.
+                        let id = egui::Id::unique(("overview-ring", s.resource));
+                        let drawn = crate::motion::glide(ui.ctx(), id, percent);
+                        crate::theme::ring_gauge(ui, RING, drawn, color, "");
                     }
                 },
             );
@@ -425,7 +429,15 @@ fn stat_card(ui: &mut Ui, s: &Stat<'_>) -> egui::Response {
                     .skip(values.len().saturating_sub(STAT_SECONDS))
                     .copied()
                     .collect();
-                crate::theme::sparkline(ui.painter(), rect, &tail, max, STAT_SECONDS, *color);
+                let newest =
+                    crate::theme::sparkline(ui.painter(), rect, &tail, max, STAT_SECONDS, *color);
+                if let (Some(t), Some(at)) = (beat, newest) {
+                    ui.painter_at(rect.expand(12.0)).circle_stroke(
+                        at,
+                        3.0 + 9.0 * crate::motion::ease(t),
+                        egui::Stroke::new(1.5, color.gamma_multiply(0.7 * (1.0 - t))),
+                    );
+                }
             }
         });
     let fill = crate::theme::card_fill(ui);
@@ -453,6 +465,16 @@ fn stat_card(ui: &mut Ui, s: &Stat<'_>) -> egui::Response {
             format!("{}: {value} · {}", s.title, s.detail),
         )
     });
+    // Light follows the pointer over the card; only the pointer moves it.
+    if let Some(p) = pointer.filter(|_| response.hovered()) {
+        ui.painter_at(response.rect.shrink(1.0))
+            .add(crate::live_map::halo(
+                p,
+                0.0,
+                130.0,
+                s.accent.gamma_multiply(glow_strength(ui) * 1.3),
+            ));
+    }
     let color = if response.hovered() || response.has_focus() {
         ui.painter().rect_stroke(
             response.rect,
@@ -479,7 +501,7 @@ fn stat_card(ui: &mut Ui, s: &Stat<'_>) -> egui::Response {
 }
 
 /// The cards in as many equal columns as fit, wrapping to further rows.
-fn stat_row(ui: &mut Ui, stats: &[Stat<'_>], intents: &mut Vec<Intent>) {
+fn stat_row(ui: &mut Ui, stats: &[Stat<'_>], beat: Option<f32>, intents: &mut Vec<Intent>) {
     let width = ui.available_width();
     let per_row = if width >= 1000.0 {
         stats.len()
@@ -498,7 +520,7 @@ fn stat_row(ui: &mut Ui, stats: &[Stat<'_>], intents: &mut Vec<Intent>) {
             ui.columns(chunk.len(), |cols| {
                 for (col, s) in cols.iter_mut().zip(chunk) {
                     // Keyed by resource, so focus and menus follow a moved card.
-                    let response = col.push_id(s.resource, |ui| stat_card(ui, s)).inner;
+                    let response = col.push_id(s.resource, |ui| stat_card(ui, s, beat)).inner;
                     let mut open = response.clicked();
                     crate::context_actions::menu(
                         &response,
@@ -1305,7 +1327,9 @@ pub fn overview(
             })
             .collect();
         if !shown.is_empty() {
-            stat_row(ui, &shown, &mut intents);
+            let measured = h.times.back().copied().unwrap_or_default();
+            let beat = crate::motion::beat(ui.ctx(), egui::Id::unique("overview-beat"), measured);
+            stat_row(ui, &shown, beat, &mut intents);
         }
         if let Some((color, text)) = verdict_of(data, &apps, &swarm_list) {
             ui.add_space(0.0);
@@ -1870,7 +1894,7 @@ mod tests {
                 let rect = egui::Rect::from_min_size(ui.cursor().min, egui::vec2(0.0, 500.0));
                 ui.scope_builder(egui::UiBuilder::new().max_rect(rect), |ui| {
                     assert_eq!(ui.available_width(), 0.0);
-                    super::stat_row(ui, &stats, &mut Vec::new());
+                    super::stat_row(ui, &stats, None, &mut Vec::new());
                 });
             });
         h.run_steps(2);
@@ -1893,7 +1917,7 @@ mod tests {
         let mut h = egui_kittest::Harness::builder()
             .allow_missing_glyphs()
             .with_size([400.0, 400.0])
-            .build_ui(|ui| super::stat_row(ui, &stats, &mut Vec::new()));
+            .build_ui(|ui| super::stat_row(ui, &stats, None, &mut Vec::new()));
         h.run_steps(2);
         h.get_by_label_contains("CPU: 42%").click_secondary();
         h.run_steps(2);

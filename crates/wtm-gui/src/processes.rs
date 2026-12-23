@@ -253,19 +253,27 @@ pub fn app_icon(ui: &mut Ui, icon: Option<(&str, &wtm_core::IconImage)>) {
         ui.add_space(20.0);
         return;
     };
+    let texture = icon_texture(ui.ctx(), path, image);
+    ui.add(egui::Image::new(&texture).fit_to_exact_size(egui::vec2(16.0, 16.0)));
+}
+
+/// The icon of the program at `path`, uploaded once.
+pub fn icon_texture(
+    ctx: &egui::Context,
+    path: &str,
+    image: &wtm_core::IconImage,
+) -> egui::TextureHandle {
     let id = egui::Id::unique(("app-icon", path));
-    let texture = ui
-        .data(|d| d.get_temp::<egui::TextureHandle>(id))
+    ctx.data(|d| d.get_temp::<egui::TextureHandle>(id))
         .unwrap_or_else(|| {
-            let t = ui.ctx().load_texture(
+            let t = ctx.load_texture(
                 path,
                 egui::ColorImage::from_rgba_unmultiplied([image.size as usize; 2], &image.rgba),
                 egui::TextureOptions::LINEAR,
             );
-            ui.data_mut(|d| d.insert_temp(id, t.clone()));
+            ctx.data_mut(|d| d.insert_temp(id, t.clone()));
             t
-        });
-    ui.add(egui::Image::new(&texture).fit_to_exact_size(egui::vec2(16.0, 16.0)));
+        })
 }
 
 /// Text shown per process besides its own fields.

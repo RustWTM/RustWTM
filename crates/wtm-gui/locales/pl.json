@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "Oznaczaj programy 32-bitowe i niepodpisane",
   "Signatures are checked on this PC, without going online.": "Podpisy są sprawdzane na tym komputerze, bez łączenia się z internetem.",
   "Untrusted signature": "Niezaufany podpis",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Plik programu jest podpisany, ale ten komputer nie ufa podpisującemu. Certyfikat może być utworzony samodzielnie, wycofany lub nieznany temu komputerowi."
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "Plik programu jest podpisany, ale ten komputer nie ufa podpisującemu. Certyfikat może być utworzony samodzielnie, wycofany lub nieznany temu komputerowi.",
+  "Live map": "Mapa na żywo",
+  "Your running apps, moving with what they use": "Uruchomione aplikacje, w ruchu zależnym od zużycia",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Rozmiar to pamięć. Bliżej, cieplej i szybciej oznacza więcej CPU. Kreski to dysk i we/wy, kropki to ruch sieciowy.",
+  "{0} quieter apps are not shown": "Niepokazane spokojniejsze aplikacje: {0}"
 }

@@ -28,6 +28,7 @@ pub enum Icon {
     Toolkit,
     About,
     Power,
+    LiveMap,
 }
 
 fn paint(ui: &Ui, rect: Rect, icon: Icon, color: Color32) {
@@ -237,6 +238,16 @@ fn paint(ui: &Ui, rect: Rect, icon: Icon, color: Color32) {
             circle(9.5, 5.5, 0.5);
             line(&[(9.5, 9.0), (9.5, 14.0)]);
         }
+        Icon::LiveMap => {
+            // A core with three apps around it.
+            circle(9.5, 9.5, 2.6);
+            circle(3.5, 5.0, 1.8);
+            circle(16.0, 6.5, 2.2);
+            circle(8.0, 16.5, 1.6);
+            line(&[(5.0, 6.2), (7.3, 8.0)]);
+            line(&[(12.0, 8.5), (14.0, 7.4)]);
+            line(&[(9.1, 12.1), (8.4, 14.9)]);
+        }
         Icon::Power => {
             // The power symbol: a ring open at the top, a bar through it.
             let ring: Vec<(f32, f32)> = (0..=16)
@@ -263,6 +274,38 @@ pub fn badge(ui: &mut Ui, icon: Icon, color: Color32) {
     paint(ui, rect, icon, color);
 }
 
+/// The highlight behind the current page's row. Reserve its place with
+/// [`reserve_marker`] before the rows, so it slides beneath their text.
+pub fn reserve_marker(ui: &Ui) -> egui::layers::ShapeIdx {
+    ui.painter().add(egui::Shape::Noop)
+}
+
+/// Slides the highlight to `row`, the current page's. `top` is the top of
+/// the list: measured from there, scrolling the rail does not move it.
+pub fn marker(ui: &Ui, place: egui::layers::ShapeIdx, top: f32, row: Rect) {
+    let y = crate::motion::slide(ui.ctx(), egui::Id::unique("nav-marker"), row.top() - top);
+    let at = Rect::from_min_size(Pos2::new(row.left(), top + y), row.size());
+    mark(ui, place, at);
+}
+
+/// The highlight standing still behind `row`.
+pub fn mark(ui: &Ui, place: egui::layers::ShapeIdx, row: Rect) {
+    let surface = row.shrink2(egui::vec2(6.0, 1.0));
+    let accent = crate::theme::accent(ui.ctx());
+    let radius = crate::theme::CONTROL_RADIUS;
+    let bar = Rect::from_min_size(
+        surface.left_center() - egui::vec2(0.0, 9.0),
+        egui::vec2(3.0, 18.0),
+    );
+    ui.painter().set(
+        place,
+        egui::Shape::Vec(vec![
+            egui::Shape::rect_filled(surface, radius, ui.visuals().selection.bg_fill),
+            egui::Shape::rect_filled(bar, 1.5, accent),
+        ]),
+    );
+}
+
 pub fn row(
     ui: &mut Ui,
     icon: Icon,
@@ -282,30 +325,18 @@ pub fn row(
     });
     let v = ui.visuals();
     let surface = rect.shrink2(egui::vec2(6.0, 1.0));
-    if selected || response.hovered() || response.has_focus() {
-        let fill = if selected {
-            v.selection.bg_fill
-        } else {
-            v.widgets.hovered.bg_fill
-        };
-        ui.painter().rect_filled(surface, 0.0, fill);
+    let radius = crate::theme::CONTROL_RADIUS;
+    // The current page's own marker is painted by `marker`, below the rows.
+    if !selected && (response.hovered() || response.has_focus()) {
+        ui.painter()
+            .rect_filled(surface, radius, v.widgets.hovered.bg_fill);
     }
     if response.has_focus() {
         ui.painter().rect_stroke(
             surface,
-            0.0,
+            radius,
             Stroke::new(1.5, crate::theme::accent_text(ui)),
             egui::StrokeKind::Inside,
-        );
-    }
-    if selected {
-        ui.painter().rect_filled(
-            Rect::from_min_size(
-                rect.left_top() + egui::vec2(6.0, 7.0),
-                egui::vec2(2.0, 18.0),
-            ),
-            0.0,
-            crate::theme::accent(ui.ctx()),
         );
     }
     let color = if selected {

@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "32-બિટ અને સહી વિનાના પ્રોગ્રામ ચિહ્નિત કરો",
   "Signatures are checked on this PC, without going online.": "સહીઓ આ PC પર, ઑનલાઇન ગયા વિના તપાસાય છે.",
   "Untrusted signature": "અવિશ્વસનીય સહી",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "પ્રોગ્રામ ફાઇલ પર સહી છે, પરંતુ આ PC સહી કરનાર પર વિશ્વાસ કરતું નથી. પ્રમાણપત્ર જાતે બનાવેલું, પાછું ખેંચાયેલું અથવા આ PC માટે અજાણ્યું હોઈ શકે છે."
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "પ્રોગ્રામ ફાઇલ પર સહી છે, પરંતુ આ PC સહી કરનાર પર વિશ્વાસ કરતું નથી. પ્રમાણપત્ર જાતે બનાવેલું, પાછું ખેંચાયેલું અથવા આ PC માટે અજાણ્યું હોઈ શકે છે.",
+  "Live map": "લાઇવ નકશો",
+  "Your running apps, moving with what they use": "તમારી ચાલુ ઍપ્સ, તેઓ જે વાપરે છે તેની સાથે ફરતી",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "કદ એટલે મેમરી. વધુ નજીક, વધુ ગરમ રંગ અને વધુ ઝડપી એટલે વધુ CPU. ડૅશ એ ડિસ્ક અને I/O છે, ટપકાં એ નેટવર્ક ટ્રાફિક છે.",
+  "{0} quieter apps are not shown": "વધુ શાંત {0} ઍપ્સ બતાવી નથી"
 }

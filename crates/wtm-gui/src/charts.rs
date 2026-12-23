@@ -795,6 +795,13 @@ impl State {
                     if points.len() == 1 {
                         plot.points(Points::new(label, points).color(color).radius(2.5));
                     } else {
+                        // A wide, faint line below the thin one: its light.
+                        plot.line(
+                            Line::new("", points.clone())
+                                .color(color.gamma_multiply(0.16))
+                                .width(6.0)
+                                .allow_hover(false),
+                        );
                         plot.line(
                             Line::new(label, points)
                                 .color(color)

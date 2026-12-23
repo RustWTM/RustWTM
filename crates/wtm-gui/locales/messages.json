@@ -14554,5 +14554,29 @@
     "de": "Die Programmdatei ist signiert, aber dieser PC vertraut dem Unterzeichner nicht. Das Zertifikat kann selbst erstellt, zurückgezogen oder diesem PC unbekannt sein.",
     "fr": "Le fichier du programme est signé, mais ce PC ne fait pas confiance au signataire. Le certificat peut être auto-signé, révoqué ou inconnu de ce PC.",
     "es": "El archivo del programa está firmado, pero este PC no confía en quien lo firmó. El certificado puede ser de creación propia, estar retirado o ser desconocido para este PC."
+  },
+  "Live map": {
+    "tr": "Canlı harita",
+    "de": "Live-Karte",
+    "fr": "Carte en direct",
+    "es": "Mapa en vivo"
+  },
+  "Your running apps, moving with what they use": {
+    "tr": "Çalışan uygulamaların, kullandıkları kaynakla birlikte hareket halinde",
+    "de": "Ihre laufenden Apps, bewegt von dem, was sie verbrauchen",
+    "fr": "Vos applications en cours, animées par ce qu'elles utilisent",
+    "es": "Tus aplicaciones en ejecución, en movimiento según lo que usan"
+  },
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": {
+    "tr": "Büyüklük bellektir. Daha yakın, daha sıcak renkli ve daha hızlı olan daha çok CPU kullanır. Çizgiler disk ve G/Ç, noktalar ağ trafiğidir.",
+    "de": "Größe ist Arbeitsspeicher. Näher, wärmer und schneller bedeutet mehr CPU. Striche sind Datenträger und E/A, Punkte sind Netzwerkverkehr.",
+    "fr": "La taille représente la mémoire. Plus proche, plus chaud et plus rapide signifie plus de CPU. Les tirets sont le disque et les E/S, les points le trafic réseau.",
+    "es": "El tamaño es la memoria. Más cerca, más cálido y más rápido es más CPU. Los trazos son disco y E/S; los puntos, tráfico de red."
+  },
+  "{0} quieter apps are not shown": {
+    "tr": "Daha sakin {0} uygulama gösterilmiyor",
+    "de": "{0} ruhigere Apps werden nicht angezeigt",
+    "fr": "{0} applications plus calmes ne sont pas affichées",
+    "es": "No se muestran {0} aplicaciones más tranquilas"
   }
 }

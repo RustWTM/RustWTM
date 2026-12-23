@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "32-பிட் மற்றும் கையொப்பமில்லாத நிரல்களைக் குறியிடு",
   "Signatures are checked on this PC, without going online.": "கையொப்பங்கள் இணையத்துடன் இணையாமல் இந்தக் கணினியிலேயே சரிபார்க்கப்படுகின்றன.",
   "Untrusted signature": "நம்பப்படாத கையொப்பம்",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "நிரல் கோப்பு கையொப்பமிடப்பட்டுள்ளது, ஆனால் கையொப்பமிட்டவரை இந்தக் கணினி நம்பவில்லை. சான்றிதழ் சுயமாக உருவாக்கியதாக, திரும்பப் பெறப்பட்டதாக அல்லது இந்தக் கணினிக்குத் தெரியாததாக இருக்கலாம்."
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "நிரல் கோப்பு கையொப்பமிடப்பட்டுள்ளது, ஆனால் கையொப்பமிட்டவரை இந்தக் கணினி நம்பவில்லை. சான்றிதழ் சுயமாக உருவாக்கியதாக, திரும்பப் பெறப்பட்டதாக அல்லது இந்தக் கணினிக்குத் தெரியாததாக இருக்கலாம்.",
+  "Live map": "நேரடி வரைபடம்",
+  "Your running apps, moving with what they use": "இயங்கும் உங்கள் செயலிகள், அவை பயன்படுத்துவதற்கேற்ப நகர்கின்றன",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "அளவு என்பது நினைவகம். அதிக அருகில், அதிக சூடான நிறம், அதிக வேகம் என்றால் அதிக CPU. கோடுகள் வட்டு மற்றும் I/O, புள்ளிகள் பிணையப் போக்குவரத்து.",
+  "{0} quieter apps are not shown": "அமைதியான {0} செயலிகள் காட்டப்படவில்லை"
 }

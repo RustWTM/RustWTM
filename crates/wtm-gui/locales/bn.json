@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "৩২-বিট ও স্বাক্ষরহীন প্রোগ্রাম চিহ্নিত করুন",
   "Signatures are checked on this PC, without going online.": "স্বাক্ষর এই পিসিতেই, অনলাইনে না গিয়ে যাচাই করা হয়।",
   "Untrusted signature": "অবিশ্বস্ত স্বাক্ষর",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "প্রোগ্রাম ফাইলটি স্বাক্ষরিত, কিন্তু এই পিসি স্বাক্ষরকারীকে বিশ্বাস করে না। সার্টিফিকেটটি নিজে তৈরি, প্রত্যাহার করা বা এই পিসির অজানা হতে পারে।"
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "প্রোগ্রাম ফাইলটি স্বাক্ষরিত, কিন্তু এই পিসি স্বাক্ষরকারীকে বিশ্বাস করে না। সার্টিফিকেটটি নিজে তৈরি, প্রত্যাহার করা বা এই পিসির অজানা হতে পারে।",
+  "Live map": "লাইভ মানচিত্র",
+  "Your running apps, moving with what they use": "আপনার চলমান অ্যাপগুলো, যা ব্যবহার করছে তার সঙ্গে নড়ছে",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "আকার হলো মেমরি। আরও কাছে, আরও উষ্ণ রঙের ও আরও দ্রুত মানে বেশি CPU। ড্যাশ হলো ডিস্ক ও I/O, বিন্দু হলো নেটওয়ার্ক ট্রাফিক।",
+  "{0} quieter apps are not shown": "আরও {0}টি শান্ত অ্যাপ দেখানো হয়নি"
 }

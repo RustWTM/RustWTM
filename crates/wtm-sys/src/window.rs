@@ -26,6 +26,26 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, PCWSTR, w};
 
+/// Whether Windows animates windows: "Animation effects" under
+/// Accessibility > Visual effects. `true` when it cannot be read.
+pub fn animations_wanted() -> bool {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        SPI_GETCLIENTAREAANIMATION, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
+    };
+    let mut on = BOOL(1);
+    // SAFETY: this action writes one BOOL to the pointer, which is a live,
+    // writable BOOL for the whole call.
+    let read = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some((&raw mut on).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    };
+    read.is_err() || on.as_bool()
+}
+
 /// The process owning the foreground window of the calling thread's desktop;
 /// `None` when there is none (locked screen, service desktop).
 pub fn foreground_pid() -> Option<u32> {

@@ -48,14 +48,16 @@ impl Display {
         let zoom = f32::from(self.scale) / 100.0;
         if *applied != Some(*self) || (ctx.zoom_factor() - zoom).abs() > 0.001 {
             crate::theme::geometry(ctx);
+            // Off here, or for all of Windows.
+            let still = self.reduced_motion || !crate::motion::system_wants(ctx);
             ctx.all_styles_mut(|style| {
                 style.spacing.interact_size.y = match self.density {
                     Density::Compact => 22.0,
                     Density::Standard => 28.0,
                     Density::Comfortable => 34.0,
                 };
-                style.animation_time = if self.reduced_motion { 0.0 } else { 0.1 };
-                style.scroll_animation = if self.reduced_motion {
+                style.animation_time = if still { 0.0 } else { 0.1 };
+                style.scroll_animation = if still {
                     egui::style::ScrollAnimation::none()
                 } else {
                     egui::style::ScrollAnimation::default()

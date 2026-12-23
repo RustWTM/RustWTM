@@ -197,9 +197,17 @@ Expanded or compact sidebar | Page title       Search       Page actions
 - Keep native window decoration and snap behaviour. Mica/system-accent support
   is optional polish after readability and performance are established; it
   must have an opaque fallback on unsupported systems or reduced transparency.
-- Animate only short user-triggered transitions when enabled. Chart motion
-  must respect real sample times; no artificial values or permanent 60 Hz
-  repaint loop. Reduced motion disables transitions without changing data.
+- All motion goes through `motion.rs`. It changes geometry and opacity only:
+  numbers, labels and chart samples are never interpolated. Transitions the
+  user triggers last under a fifth of a second. Movement that follows a sample
+  (gauges, the newest chart point) ends within 0.35 s, draws about 30 frames a
+  second and runs only in the window in use. A still page draws no extra
+  frames.
+- The Live map is the one page that draws continuously: about 30 frames a
+  second in use and 15 beside another window, only while it is open. It has a
+  Pause button and stands still for outdated data.
+- "Reduce interface animation", or Windows' own "Animation effects" setting
+  turned off, stops all of it without changing the data shown.
 
 ## Milestones
 

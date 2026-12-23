@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "32 ビットと未署名のプログラムに印を付ける",
   "Signatures are checked on this PC, without going online.": "署名はオンラインに接続せず、この PC 上で確認します。",
   "Untrusted signature": "信頼されていない署名",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "プログラム ファイルは署名されていますが、この PC は署名者を信頼していません。証明書が自作のもの、取り消されたもの、またはこの PC にとって未知のものである可能性があります。"
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "プログラム ファイルは署名されていますが、この PC は署名者を信頼していません。証明書が自作のもの、取り消されたもの、またはこの PC にとって未知のものである可能性があります。",
+  "Live map": "ライブ マップ",
+  "Your running apps, moving with what they use": "実行中のアプリを、使用量に合わせた動きで表示",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "大きさはメモリです。中心に近く、暖色で、速いほど CPU 使用量が多くなります。破線はディスクと I/O、点はネットワーク通信です。",
+  "{0} quieter apps are not shown": "負荷の低い {0} 個のアプリは表示していません"
 }

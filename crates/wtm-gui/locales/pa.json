@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "32-ਬਿੱਟ ਅਤੇ ਬਿਨਾਂ ਦਸਤਖ਼ਤ ਵਾਲੇ ਪ੍ਰੋਗਰਾਮਾਂ 'ਤੇ ਨਿਸ਼ਾਨ ਲਗਾਓ",
   "Signatures are checked on this PC, without going online.": "ਦਸਤਖ਼ਤ ਔਨਲਾਈਨ ਗਏ ਬਿਨਾਂ ਇਸੇ PC 'ਤੇ ਜਾਂਚੇ ਜਾਂਦੇ ਹਨ।",
   "Untrusted signature": "ਗੈਰ-ਭਰੋਸੇਯੋਗ ਦਸਤਖ਼ਤ",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "ਪ੍ਰੋਗਰਾਮ ਫਾਈਲ 'ਤੇ ਦਸਤਖ਼ਤ ਹਨ, ਪਰ ਇਹ PC ਦਸਤਖ਼ਤ ਕਰਨ ਵਾਲੇ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦਾ। ਸਰਟੀਫਿਕੇਟ ਖੁਦ ਬਣਾਇਆ, ਵਾਪਸ ਲਿਆ ਜਾਂ ਇਸ PC ਲਈ ਅਣਜਾਣ ਹੋ ਸਕਦਾ ਹੈ।"
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "ਪ੍ਰੋਗਰਾਮ ਫਾਈਲ 'ਤੇ ਦਸਤਖ਼ਤ ਹਨ, ਪਰ ਇਹ PC ਦਸਤਖ਼ਤ ਕਰਨ ਵਾਲੇ 'ਤੇ ਭਰੋਸਾ ਨਹੀਂ ਕਰਦਾ। ਸਰਟੀਫਿਕੇਟ ਖੁਦ ਬਣਾਇਆ, ਵਾਪਸ ਲਿਆ ਜਾਂ ਇਸ PC ਲਈ ਅਣਜਾਣ ਹੋ ਸਕਦਾ ਹੈ।",
+  "Live map": "ਲਾਈਵ ਨਕਸ਼ਾ",
+  "Your running apps, moving with what they use": "ਤੁਹਾਡੀਆਂ ਚੱਲ ਰਹੀਆਂ ਐਪਾਂ, ਆਪਣੀ ਵਰਤੋਂ ਨਾਲ ਹਿਲਦੀਆਂ",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "ਆਕਾਰ ਮੈਮੋਰੀ ਹੈ। ਵੱਧ ਨੇੜੇ, ਵੱਧ ਗਰਮ ਰੰਗ ਅਤੇ ਵੱਧ ਤੇਜ਼ ਦਾ ਮਤਲਬ ਵੱਧ CPU। ਡੈਸ਼ ਡਿਸਕ ਅਤੇ I/O ਹਨ, ਬਿੰਦੀਆਂ ਨੈੱਟਵਰਕ ਟ੍ਰੈਫਿਕ ਹਨ।",
+  "{0} quieter apps are not shown": "{0} ਸ਼ਾਂਤ ਐਪਾਂ ਨਹੀਂ ਦਿਖਾਈਆਂ ਗਈਆਂ"
 }

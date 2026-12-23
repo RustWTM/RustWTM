@@ -2424,5 +2424,9 @@
   "Mark 32-bit and unsigned programs": "標記 32 位元和未簽署的程式",
   "Signatures are checked on this PC, without going online.": "簽章在這部電腦上離線檢查，不會連線。",
   "Untrusted signature": "不受信任的簽章",
-  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "程式檔案已簽署，但這部電腦不信任簽署者。憑證可能是自行製作、已遭撤銷，或這部電腦不認識。"
+  "The program file is signed, but this PC does not trust who signed it. The certificate may be self-made, withdrawn, or not known to this PC.": "程式檔案已簽署，但這部電腦不信任簽署者。憑證可能是自行製作、已遭撤銷，或這部電腦不認識。",
+  "Live map": "即時地圖",
+  "Your running apps, moving with what they use": "正在執行的應用程式，隨其資源使用而動",
+  "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "大小代表記憶體。越靠近中心、顏色越暖、移動越快，CPU 使用越多。短線代表磁碟和 I/O，圓點代表網路流量。",
+  "{0} quieter apps are not shown": "另有 {0} 個較安靜的應用程式未顯示"
 }

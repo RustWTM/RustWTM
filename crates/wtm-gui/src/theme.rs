@@ -1534,7 +1534,7 @@ pub fn rate_ceiling(peak: f64) -> f64 {
 }
 
 /// A small history graph: area and line of `values` (0..=`max`, newest
-/// last) in `rect`, oldest on the left.
+/// last) in `rect`, oldest on the left. Returns where the newest one is.
 pub fn sparkline(
     painter: &egui::Painter,
     rect: Rect,
@@ -1542,9 +1542,9 @@ pub fn sparkline(
     max: f32,
     slots: usize,
     color: Color32,
-) {
+) -> Option<Pos2> {
     if values.len() < 2 || max <= 0.0 {
-        return;
+        return None;
     }
     let painter = painter.with_clip_rect(rect);
     // Reserve the stroke/endpoint footprint, including antialiasing, at 0/100%.
@@ -1563,7 +1563,7 @@ pub fn sparkline(
         .collect();
     // The area below the line, as one quad per segment.
     let mut mesh = epaint::Mesh::default();
-    let fill = color.gamma_multiply(0.30);
+    let fill = color.gamma_multiply(0.38);
     let clear = color.gamma_multiply(0.015);
     for w in points.windows(2) {
         let base = mesh.vertices.len() as u32;
@@ -1580,12 +1580,23 @@ pub fn sparkline(
     }
     painter.add(Shape::mesh(mesh));
     let last = points.last().copied();
+    // Two wide, faint lines under the thin one read as light.
+    if rect.height() >= 24.0 {
+        for (width, strength) in [(7.0, 0.07), (4.0, 0.14)] {
+            painter.add(Shape::line(
+                points.clone(),
+                Stroke::new(width, color.gamma_multiply(strength)),
+            ));
+        }
+    }
     painter.add(Shape::line(points, Stroke::new(1.75, color)));
     if rect.height() >= 24.0
         && let Some(last) = last
     {
+        painter.circle_filled(last, 4.5, color.gamma_multiply(0.22));
         painter.circle_filled(last, 2.25, color);
     }
+    last
 }
 
 /// A ring filled to `percent`, with `center` text inside.
@@ -1645,6 +1656,18 @@ pub fn ring_gauge(
         let points: Vec<Pos2> = (0..=steps)
             .map(|i| point(frac * i as f32 / steps as f32, r))
             .collect();
+        // The arc's own light, within the gauge's allocation.
+        for (width, strength) in [(thickness * 2.0, 0.07), (thickness * 1.5, 0.11)] {
+            let stroke = Stroke::new(width, color.gamma_multiply(strength));
+            painter.add(if frac < 1.0 {
+                Shape::line(points.clone(), stroke)
+            } else {
+                Shape::closed_line(
+                    (0..n).map(|i| point(i as f32 / n as f32, r)).collect(),
+                    stroke,
+                )
+            });
+        }
         // A spatial tint and round end caps, with no timers or idle animation.
         let tint = move |_: Rect, p: Pos2| {
             let t = ((p.y - c.y) / (2.0 * r) + 0.5).clamp(0.0, 1.0);

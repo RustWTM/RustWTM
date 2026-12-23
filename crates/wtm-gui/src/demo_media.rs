@@ -34,7 +34,8 @@ const MIB: u64 = 1 << 20;
 const GIB: u64 = 1 << 30;
 /// As many as `hybrid_topology` describes.
 const CORES: usize = 8;
-const CLIPS: [&str; 5] = [
+const CLIPS: [&str; 6] = [
+    "live-map",
     "processes",
     "performance",
     "incidents",
@@ -467,6 +468,8 @@ struct Film {
     frame: usize,
     sample: usize,
     pointer: Pos2,
+    /// Frames a second: more where movement itself is the subject.
+    rate: usize,
 }
 
 impl Film {
@@ -478,10 +481,12 @@ impl Film {
         std::fs::create_dir_all(&root).unwrap();
         let out = std::fs::File::create(root.join(format!("{clip}.rgba"))).unwrap();
         let size = Vec2::new(960.0, 700.0);
+        let rate = if clip == "live-map" { 20 } else { 10 };
         let (backend, _commands) = Backend::offline(data());
         let h = Harness::builder()
             .allow_missing_glyphs()
             .with_size(size)
+            .with_step_dt(1.0 / rate as f32)
             .with_pixels_per_point(1.4)
             .with_theme(egui::Theme::Dark)
             .build_eframe(|cc| {
@@ -510,6 +515,7 @@ impl Film {
             frame: 0,
             sample: 0,
             pointer: (size * 0.8).to_pos2(),
+            rate,
         };
         film.h.event(egui::Event::PointerMoved(film.pointer));
         film.h.run_steps(4);
@@ -519,8 +525,12 @@ impl Film {
     /// Shows the screen for `tenths` of a second; readings change once a
     /// second.
     fn hold(&mut self, tenths: usize) {
-        for _ in 0..tenths {
-            if self.frame % 10 == 9 {
+        self.frames(tenths * self.rate / 10);
+    }
+
+    fn frames(&mut self, count: usize) {
+        for _ in 0..count {
+            if self.frame % self.rate == self.rate - 1 {
                 self.sample += 1;
                 let next = snapshot(crate::backend::HISTORY_LEN - 1 + self.sample);
                 let mut live = self.h.state().backend.data();
@@ -541,11 +551,12 @@ impl Film {
 
     fn move_to(&mut self, target: Pos2) {
         let from = self.pointer;
-        for step in 1..=6 {
-            let t = step as f32 / 6.0;
+        let steps = 6 * self.rate / 10;
+        for step in 1..=steps {
+            let t = step as f32 / steps as f32;
             self.pointer = from + (target - from) * (t * t * (3.0 - 2.0 * t));
             self.h.event(egui::Event::PointerMoved(self.pointer));
-            self.hold(1);
+            self.frames(1);
         }
     }
 
@@ -637,6 +648,22 @@ fn render_demo_clip() {
             film.hold(16);
             film.click("Inspect process");
             film.hold(16);
+        }
+        "live-map" => {
+            let mut film = Film::new(&clip, state);
+            film.hold(6);
+            film.click("Live map");
+            film.hold(35);
+            let target = film
+                .h
+                .get_by_label_contains("browser.exe: CPU")
+                .rect()
+                .center();
+            film.move_to(target);
+            film.hold(12);
+            film.move_to(Pos2::new(900.0, 640.0));
+            film.hold(10);
+            assert!(film.h.state().state.tab == Tab::LiveMap);
         }
         "ports" => {
             state.tab = Tab::Ports;
