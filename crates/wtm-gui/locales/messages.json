@@ -14578,5 +14578,17 @@
     "de": "{0} ruhigere Apps werden nicht angezeigt",
     "fr": "{0} applications plus calmes ne sont pas affichées",
     "es": "No se muestran {0} aplicaciones más tranquilas"
+  },
+  "Not checked yet": {
+    "tr": "Henüz kontrol edilmedi",
+    "de": "Noch nicht geprüft",
+    "fr": "Pas encore vérifié",
+    "es": "Aún sin comprobar"
+  },
+  "This program started again a moment ago. Its file is checked again within two minutes.": {
+    "tr": "Bu program az önce yeniden başladı. Dosyası iki dakika içinde tekrar kontrol edilecek.",
+    "de": "Dieses Programm wurde gerade erneut gestartet. Seine Datei wird innerhalb von zwei Minuten erneut geprüft.",
+    "fr": "Ce programme vient de redémarrer. Son fichier sera vérifié à nouveau dans les deux minutes.",
+    "es": "Este programa se ha iniciado de nuevo hace un momento. Su archivo se comprobará otra vez en dos minutos como máximo."
   }
 }

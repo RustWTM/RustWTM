@@ -117,7 +117,11 @@ impl Checker {
                     self.checking.remove(&path);
                     let rest = (took * REST).min(LONGEST_REST);
                     self.rests.insert(path.clone(), now + rest);
-                    data.trust.insert(path, trust);
+                    data.trust.insert(path.clone(), trust);
+                    // Its file may be newer than the one just checked.
+                    if self.owed.contains(&path) {
+                        withdraw(&mut data.trust, &path);
+                    }
                 }
                 Err(TryRecvError::Empty) => return,
                 Err(TryRecvError::Disconnected) => break,
@@ -147,11 +151,15 @@ impl Checker {
         for (key, path) in image_paths.iter() {
             if !path.is_empty() && !self.seen.contains(key) {
                 self.owed.insert(path.clone());
+                if self.rests.contains_key(path) {
+                    withdraw(trust, path);
+                }
             }
         }
         // A result holds for the processes it was found for. Once they have
-        // all ended, a new one is not judged by it.
-        trust.retain(|path, _| known.contains(path));
+        // all ended it is forgotten, unless the program has to rest: a warning
+        // then stays until the next check.
+        trust.retain(|path, _| known.contains(path) || self.rests.contains_key(path));
         let running: HashSet<&String> = image_paths.values().collect();
         self.owed.retain(|path| running.contains(path));
         self.seen = image_paths.keys().copied().collect();
@@ -168,6 +176,14 @@ impl Checker {
             .collect();
         pending.sort_unstable();
         pending
+    }
+}
+
+/// A process started whose own check is still owed: a good result no longer
+/// speaks for the program. A warning stays, as the safer of the two.
+fn withdraw(trust: &mut Trust, path: &str) {
+    if let Some(known @ (FileTrust::Signed | FileTrust::Unknown)) = trust.get_mut(path) {
+        *known = FileTrust::Unchecked;
     }
 }
 
@@ -204,6 +220,8 @@ pub struct Marks {
     pub unsigned: bool,
     pub altered: bool,
     pub untrusted: bool,
+    /// Started again while its file rests between two checks.
+    pub unchecked: bool,
 }
 
 impl Marks {
@@ -213,6 +231,7 @@ impl Marks {
             unsigned: self.unsigned || other.unsigned,
             altered: self.altered || other.altered,
             untrusted: self.untrusted || other.untrusted,
+            unchecked: self.unchecked || other.unchecked,
         }
     }
 
@@ -221,8 +240,10 @@ impl Marks {
             Some("Changed after signing")
         } else if self.untrusted {
             Some("Untrusted signature")
+        } else if self.unsigned {
+            Some("Unsigned")
         } else {
-            self.unsigned.then_some("Unsigned")
+            self.unchecked.then_some("Not checked yet")
         };
         signature.into_iter().chain(self.x86.then_some("32-bit"))
     }
@@ -267,6 +288,11 @@ impl Marks {
             ui.label(RichText::new(crate::i18n::tr("Unsigned")).weak().small())
                 .on_hover_text(crate::i18n::tr(
                     "The program file has no digital signature. Many small or self-built programs have none; it alone does not mean harm.",
+                ));
+        } else if self.unchecked {
+            ui.label(RichText::new(crate::i18n::tr("Not checked yet")).weak().small())
+                .on_hover_text(crate::i18n::tr(
+                    "This program started again a moment ago. Its file is checked again within two minutes.",
                 ));
         }
         if self.x86 {
@@ -370,12 +396,14 @@ mod tests {
         let second = Duration::from_secs(1);
         let mut checker = Checker::default();
         let mut checks = 0;
+        let mut trust = Trust::new();
         for tick in 0..600_u32 {
             let now = start + second * tick;
             // Every second the last process has ended and a new one runs.
             let mut data = running(&[]);
             let key = (tick, i64::from(tick));
             data.image_paths.insert(key, "large.exe".into());
+            data.trust = std::mem::take(&mut trust);
             let pending = queued(&mut checker, &mut data, now);
             if !pending.is_empty() {
                 checks += 1;
@@ -384,11 +412,14 @@ mod tests {
                     &mut checker,
                     &mut data,
                     pending,
-                    FileTrust::Signed,
+                    FileTrust::Unsigned,
                     took,
                     now,
                 );
             }
+            // Its warning shows all the time, also while it rests.
+            assert_eq!(data.trust.get("large.exe"), Some(&FileTrust::Unsigned));
+            trust = std::mem::take(&mut data.trust);
         }
         assert_eq!(checks, 5, "every two minutes, not 600 times");
         assert!(checker.rests.len() <= 1);
@@ -399,6 +430,39 @@ mod tests {
         assert_eq!(queued(&mut checker, &mut data, later), ["large.exe"]);
         // One that ended before its turn is never read.
         assert!(queued(&mut checker, &mut running(&[]), later).is_empty());
+    }
+
+    #[test]
+    fn a_good_signature_does_not_speak_for_a_process_started_later() {
+        let now = Instant::now();
+        let second = Duration::from_secs(1);
+        let mut checker = Checker::default();
+        let mut data = running(&["a.exe"]);
+        let pending = queued(&mut checker, &mut data, now);
+        checked(
+            &mut checker,
+            &mut data,
+            pending,
+            FileTrust::Signed,
+            second,
+            now,
+        );
+        assert_eq!(data.trust["a.exe"], FileTrust::Signed);
+        data.image_paths.insert((9, 9), "a.exe".into());
+        assert!(queued(&mut checker, &mut data, now + second).is_empty());
+        assert_eq!(data.trust["a.exe"], FileTrust::Unchecked);
+        let later = now + second * 101;
+        let pending = queued(&mut checker, &mut data, later);
+        assert_eq!(pending, ["a.exe"]);
+        checked(
+            &mut checker,
+            &mut data,
+            pending,
+            FileTrust::Signed,
+            second,
+            later,
+        );
+        assert_eq!(data.trust["a.exe"], FileTrust::Signed);
     }
 
     #[test]
@@ -445,7 +509,11 @@ mod tests {
         send(FileTrust::Signed);
         drop(tx);
         checker.collect(&mut data, now);
-        assert_eq!(data.trust.get("a.exe"), Some(&FileTrust::Signed));
+        assert_eq!(
+            data.trust.get("a.exe"),
+            Some(&FileTrust::Unchecked),
+            "the check began before the newest a.exe"
+        );
         assert!(checker.results.is_none(), "done");
         // b.exe had no result before the thread stopped.
         assert_eq!(checker.pending(now), ["a.exe", "b.exe"]);

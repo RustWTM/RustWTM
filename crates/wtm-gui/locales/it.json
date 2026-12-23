@@ -2428,5 +2428,7 @@
   "Live map": "Mappa dal vivo",
   "Your running apps, moving with what they use": "Le app in esecuzione, in movimento con ciò che usano",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "La dimensione è la memoria. Più vicino, più caldo e più veloce significa più CPU. I trattini sono disco e I/O, i punti sono traffico di rete.",
-  "{0} quieter apps are not shown": "{0} app più tranquille non sono mostrate"
+  "{0} quieter apps are not shown": "{0} app più tranquille non sono mostrate",
+  "Not checked yet": "Non ancora controllato",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "Questo programma è stato appena riavviato. Il suo file verrà controllato di nuovo entro due minuti."
 }

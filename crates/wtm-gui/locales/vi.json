@@ -2428,5 +2428,7 @@
   "Live map": "Bản đồ trực tiếp",
   "Your running apps, moving with what they use": "Các ứng dụng đang chạy, chuyển động theo mức sử dụng",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Kích thước là bộ nhớ. Gần hơn, màu ấm hơn và nhanh hơn là dùng nhiều CPU hơn. Vạch là đĩa và I/O, chấm là lưu lượng mạng.",
-  "{0} quieter apps are not shown": "{0} ứng dụng ít hoạt động hơn không được hiển thị"
+  "{0} quieter apps are not shown": "{0} ứng dụng ít hoạt động hơn không được hiển thị",
+  "Not checked yet": "Chưa kiểm tra",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "Chương trình này vừa khởi động lại. Tệp của nó sẽ được kiểm tra lại trong vòng hai phút."
 }

@@ -2428,5 +2428,7 @@
   "Live map": "లైవ్ మ్యాప్",
   "Your running apps, moving with what they use": "నడుస్తున్న మీ యాప్‌లు, అవి వాడే వాటితో కదులుతాయి",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "పరిమాణం అంటే మెమరీ. మరింత దగ్గర, మరింత వెచ్చని రంగు, మరింత వేగం అంటే ఎక్కువ CPU. గీతలు డిస్క్ మరియు I/O, చుక్కలు నెట్‌వర్క్ ట్రాఫిక్.",
-  "{0} quieter apps are not shown": "మరో {0} నిశ్శబ్ద యాప్‌లు చూపబడలేదు"
+  "{0} quieter apps are not shown": "మరో {0} నిశ్శబ్ద యాప్‌లు చూపబడలేదు",
+  "Not checked yet": "ఇంకా తనిఖీ చేయలేదు",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "ఈ ప్రోగ్రామ్ ఇప్పుడే మళ్లీ ప్రారంభమైంది. దాని ఫైల్ రెండు నిమిషాల్లో మళ్లీ తనిఖీ చేయబడుతుంది."
 }

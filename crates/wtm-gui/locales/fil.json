@@ -2428,5 +2428,7 @@
   "Live map": "Live na mapa",
   "Your running apps, moving with what they use": "Ang mga tumatakbo mong app, gumagalaw ayon sa ginagamit nila",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Ang laki ay memory. Mas malapit, mas mainit ang kulay, at mas mabilis ay mas maraming CPU. Ang mga gitling ay disk at I/O, ang mga tuldok ay trapiko sa network.",
-  "{0} quieter apps are not shown": "{0} mas tahimik na app ang hindi ipinapakita"
+  "{0} quieter apps are not shown": "{0} mas tahimik na app ang hindi ipinapakita",
+  "Not checked yet": "Hindi pa nasusuri",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "Kakasimula lang muli ng program na ito. Susuriing muli ang file nito sa loob ng dalawang minuto."
 }

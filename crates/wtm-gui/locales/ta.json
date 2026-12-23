@@ -2428,5 +2428,7 @@
   "Live map": "நேரடி வரைபடம்",
   "Your running apps, moving with what they use": "இயங்கும் உங்கள் செயலிகள், அவை பயன்படுத்துவதற்கேற்ப நகர்கின்றன",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "அளவு என்பது நினைவகம். அதிக அருகில், அதிக சூடான நிறம், அதிக வேகம் என்றால் அதிக CPU. கோடுகள் வட்டு மற்றும் I/O, புள்ளிகள் பிணையப் போக்குவரத்து.",
-  "{0} quieter apps are not shown": "அமைதியான {0} செயலிகள் காட்டப்படவில்லை"
+  "{0} quieter apps are not shown": "அமைதியான {0} செயலிகள் காட்டப்படவில்லை",
+  "Not checked yet": "இன்னும் சரிபார்க்கப்படவில்லை",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "இந்த நிரல் இப்போதுதான் மீண்டும் தொடங்கியது. அதன் கோப்பு இரண்டு நிமிடங்களுக்குள் மீண்டும் சரிபார்க்கப்படும்."
 }

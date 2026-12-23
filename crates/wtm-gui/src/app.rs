@@ -1170,7 +1170,7 @@ impl eframe::App for App {
         state.window_focused = focused;
         if state.accent_epoch != Some(epoch) || regained_focus {
             state.accent_epoch = Some(epoch);
-            if crate::motion::set_system(&ctx, wtm_sys::window::animations_wanted()) {
+            if crate::motion::set_system(&ctx, crate::motion::windows_animates()) {
                 state.applied_display = None;
             }
             if crate::theme::sync_system_accent(&ctx) {

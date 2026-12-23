@@ -414,6 +414,7 @@ impl Extra<'_> {
                 && !self.facts(p).is_some_and(|f| f.signed_package),
             untrusted: trust == Some(FileTrust::Untrusted),
             altered: trust == Some(FileTrust::Altered),
+            unchecked: trust == Some(FileTrust::Unchecked),
         }
     }
 

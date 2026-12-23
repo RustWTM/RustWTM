@@ -195,10 +195,6 @@ impl Entry {
 /// disk, each network adapter, each GPU. Combined network and GPU entries
 /// stand in only when no single device is reported.
 pub fn entries(data: &crate::backend::Data) -> Vec<Entry> {
-    data.gpu_sensors_wanted_ms.store(
-        wtm_core::hardware::unix_ms(),
-        std::sync::atomic::Ordering::Relaxed,
-    );
     use crate::theme::{cpu, disk_read, disk_write, gpu, memory, net_rx, net_tx};
     let history = &data.history;
     let mut out = vec![

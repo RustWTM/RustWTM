@@ -2428,5 +2428,7 @@
   "Live map": "Live kaart",
   "Your running apps, moving with what they use": "Je actieve apps, in beweging met wat ze gebruiken",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Grootte is geheugen. Dichterbij, warmer en sneller is meer CPU. Streepjes zijn schijf en I/O, stippen zijn netwerkverkeer.",
-  "{0} quieter apps are not shown": "{0} rustigere apps worden niet getoond"
+  "{0} quieter apps are not shown": "{0} rustigere apps worden niet getoond",
+  "Not checked yet": "Nog niet gecontroleerd",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "Dit programma is zojuist opnieuw gestart. Het bestand wordt binnen twee minuten opnieuw gecontroleerd."
 }

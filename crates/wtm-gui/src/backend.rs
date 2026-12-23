@@ -439,11 +439,9 @@ pub struct Data {
     pub mark_programs: bool,
     /// When the process list last showed the marks, in Unix ms.
     pub marks_wanted_ms: AtomicU64,
-    /// When the CPU page last showed clock speeds and scheduler activity,
-    /// and the Performance page GPU sensors, in Unix ms: reading them costs
-    /// more than the rest of a sample together.
+    /// When the CPU page last showed clock speeds and scheduler activity, in
+    /// Unix ms: reading them costs more than the rest of a sample together.
     pub cpu_activity_wanted_ms: AtomicU64,
-    pub gpu_sensors_wanted_ms: AtomicU64,
     /// What each image's digital signature says, while they are marked.
     pub trust: crate::program_marks::Trust,
     /// File version per image path; `None` when the file has none.
@@ -1188,7 +1186,6 @@ impl Worker {
             let wanted = Wanted {
                 wifi: recent(&data.wifi_wanted_ms),
                 cpu_activity: recent(&data.cpu_activity_wanted_ms),
-                gpu_sensors: recent(&data.gpu_sensors_wanted_ms),
                 disk: recent(&data.disk_wanted_ms)
                     .then(|| data.disk_wanted.load(Ordering::Relaxed).checked_sub(1))
                     .flatten(),
@@ -3546,17 +3543,13 @@ mod tests {
         part("device facts", &mut || {
             facts.collect(&disks, &gpus, Default::default());
         });
-        for (name, cpu_activity, gpu_sensors) in [
-            ("  with CPU activity", true, false),
-            ("  with GPU sensors", false, true),
-        ] {
-            let wanted = crate::device_facts::Wanted {
-                cpu_activity,
-                gpu_sensors,
-                ..Default::default()
-            };
-            part(name, &mut || drop(facts.collect(&disks, &gpus, wanted)));
-        }
+        let wanted = crate::device_facts::Wanted {
+            cpu_activity: true,
+            ..Default::default()
+        };
+        part("  with CPU activity", &mut || {
+            facts.collect(&disks, &gpus, wanted);
+        });
         part("snapshot from the service", &mut || {
             client.call(&Request::Snapshot).unwrap();
         });

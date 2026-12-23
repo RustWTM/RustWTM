@@ -2428,5 +2428,7 @@
   "Live map": "লাইভ মানচিত্র",
   "Your running apps, moving with what they use": "আপনার চলমান অ্যাপগুলো, যা ব্যবহার করছে তার সঙ্গে নড়ছে",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "আকার হলো মেমরি। আরও কাছে, আরও উষ্ণ রঙের ও আরও দ্রুত মানে বেশি CPU। ড্যাশ হলো ডিস্ক ও I/O, বিন্দু হলো নেটওয়ার্ক ট্রাফিক।",
-  "{0} quieter apps are not shown": "আরও {0}টি শান্ত অ্যাপ দেখানো হয়নি"
+  "{0} quieter apps are not shown": "আরও {0}টি শান্ত অ্যাপ দেখানো হয়নি",
+  "Not checked yet": "এখনও যাচাই করা হয়নি",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "এই প্রোগ্রামটি এইমাত্র আবার চালু হয়েছে। দুই মিনিটের মধ্যে এর ফাইল আবার যাচাই করা হবে।"
 }

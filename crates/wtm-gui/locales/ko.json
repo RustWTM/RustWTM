@@ -2428,5 +2428,7 @@
   "Live map": "실시간 맵",
   "Your running apps, moving with what they use": "실행 중인 앱이 사용량에 따라 움직입니다",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "크기는 메모리입니다. 더 가깝고 따뜻한 색이며 빠를수록 CPU를 더 많이 씁니다. 대시는 디스크 및 I/O, 점은 네트워크 트래픽입니다.",
-  "{0} quieter apps are not shown": "사용량이 적은 앱 {0}개는 표시되지 않음"
+  "{0} quieter apps are not shown": "사용량이 적은 앱 {0}개는 표시되지 않음",
+  "Not checked yet": "아직 확인되지 않음",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "이 프로그램이 방금 다시 시작되었습니다. 파일은 2분 이내에 다시 확인됩니다."
 }

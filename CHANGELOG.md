@@ -24,13 +24,13 @@ All notable changes to this project are documented here. The format follows
 - Interface motion also stops when "Animation effects" is off in Windows, as
   with "Reduce interface animation" in Settings > Appearance.
 - **Lighter in the background**: CPU speed and scheduler counters are read only
-  while the CPU page is open, and GPU sensors only on the Performance page. On
-  a PC with 1,000 processes this took about 33 ms of every second.
-- Program signatures are checked only while the process list is open, and a
-  program that keeps starting is checked again at most every two minutes or
-  after 100 times its last check, whichever is sooner. Checking a large
-  program takes a second of processor time, and 0.43.0 did so for every
-  process it started. A new mark can therefore appear a little later.
+  while the CPU page is open. On a PC with 1,000 processes this took about
+  33 ms of every second.
+- Program signatures are checked only while the process list is open. Checking
+  a large program takes a second of processor time, and 0.43.0 did so for
+  every process it started. A program that keeps starting now rests for 100
+  times as long as its last check took, at most two minutes. Until the next
+  check the list says "Not checked yet", or keeps the last warning.
 
 ## [0.43.0] - 2026-12-23
 

@@ -2428,5 +2428,7 @@
   "Live map": "લાઇવ નકશો",
   "Your running apps, moving with what they use": "તમારી ચાલુ ઍપ્સ, તેઓ જે વાપરે છે તેની સાથે ફરતી",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "કદ એટલે મેમરી. વધુ નજીક, વધુ ગરમ રંગ અને વધુ ઝડપી એટલે વધુ CPU. ડૅશ એ ડિસ્ક અને I/O છે, ટપકાં એ નેટવર્ક ટ્રાફિક છે.",
-  "{0} quieter apps are not shown": "વધુ શાંત {0} ઍપ્સ બતાવી નથી"
+  "{0} quieter apps are not shown": "વધુ શાંત {0} ઍપ્સ બતાવી નથી",
+  "Not checked yet": "હજુ તપાસ્યું નથી",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "આ પ્રોગ્રામ હમણાં જ ફરી શરૂ થયો. તેની ફાઇલ બે મિનિટમાં ફરી તપાસાશે."
 }

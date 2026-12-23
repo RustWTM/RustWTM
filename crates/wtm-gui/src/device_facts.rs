@@ -205,8 +205,6 @@ pub struct Wanted {
     /// The CPU page: reading these counters took about 30 ms a time on a PC
     /// with 1,000 processes, more than the rest of a sample together.
     pub cpu_activity: bool,
-    /// The Performance page: a question to the driver per GPU.
-    pub gpu_sensors: bool,
 }
 
 impl Facts {
@@ -256,6 +254,8 @@ pub struct Collector {
     gpus_at: Option<Instant>,
     gpus_for: Vec<String>,
     health_at: Option<Instant>,
+    /// Whether the CPU counters were read for the last sample.
+    cpu_counted: bool,
 }
 
 /// Drives in Windows' list of page files in use
@@ -325,11 +325,17 @@ impl Collector {
         }
         // Nothing old is kept: the page shows a dash until the next sample.
         (f.activity, f.core_mhz) = if wanted.cpu_activity {
-            let activity = wtm_sys::cpu_info::activity();
-            (activity, wtm_sys::cpu_info::core_mhz())
+            let read = (wtm_sys::cpu_info::activity(), wtm_sys::cpu_info::core_mhz());
+            // The first rates cover all the time the page was closed.
+            if self.cpu_counted {
+                read
+            } else {
+                Default::default()
+            }
         } else {
             Default::default()
         };
+        self.cpu_counted = wanted.cpu_activity;
         f.battery = wtm_sys::power::battery();
         f.uptime = Some(wtm_sys::cpu_info::uptime());
         if due(self.addresses_at, ADDRESSES_EVERY, now) {
@@ -369,7 +375,7 @@ impl Collector {
         // A kernel query per GPU, answered by the driver at once.
         f.gpu_perf = gpus
             .iter()
-            .take(if wanted.gpu_sensors { 16 } else { 0 })
+            .take(16)
             .filter_map(|l| Some((l.clone(), wtm_sys::gpu_perf::read(l)?)))
             .collect();
         let wanted_disk = wanted
@@ -406,6 +412,20 @@ mod tests {
             .iter()
             .map(|v| v.is_finite().then_some(*v))
             .collect()
+    }
+
+    #[test]
+    fn cpu_counters_show_a_dash_first_and_nothing_old() {
+        let mut c = Collector::default();
+        let shown = Wanted {
+            cpu_activity: true,
+            ..Wanted::default()
+        };
+        let nothing = |f: &Facts| f.activity == Default::default() && f.core_mhz.is_empty();
+        assert!(nothing(&c.collect(&[], &[], shown)));
+        assert!(c.cpu_counted, "from the second sample on");
+        assert!(nothing(&c.collect(&[], &[], Wanted::default())));
+        assert!(nothing(&c.collect(&[], &[], shown)), "opened again");
     }
 
     #[test]

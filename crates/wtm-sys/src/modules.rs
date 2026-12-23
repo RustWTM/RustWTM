@@ -163,6 +163,9 @@ pub enum FileTrust {
     /// Cannot be told: the file cannot be read, or its certificates cannot
     /// be followed offline.
     Unknown,
+    /// Not looked at since the program last started; said by callers that
+    /// check later, never by [`file_trust`].
+    Unchecked,
 }
 
 /// Like [`signature`], but keeps "cannot tell" apart from "unsigned" and

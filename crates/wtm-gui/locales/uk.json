@@ -2428,5 +2428,7 @@
   "Live map": "Жива карта",
   "Your running apps, moving with what they use": "Запущені програми, що рухаються відповідно до навантаження",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Розмір — це пам'ять. Ближче, тепліше й швидше — більше ЦП. Штрихи — диск і введення-виведення, крапки — мережевий трафік.",
-  "{0} quieter apps are not shown": "Не показано менш активних програм: {0}"
+  "{0} quieter apps are not shown": "Не показано менш активних програм: {0}",
+  "Not checked yet": "Ще не перевірено",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "Ця програма щойно запустилася знову. Її файл буде перевірено повторно протягом двох хвилин."
 }

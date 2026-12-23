@@ -34,6 +34,12 @@ pub fn set_system(ctx: &Context, wanted: bool) -> bool {
     })
 }
 
+/// "Animation effects" in Windows' own settings; on in tests, whatever the
+/// PC that runs them says.
+pub fn windows_animates() -> bool {
+    cfg!(test) || wtm_sys::window::animations_wanted()
+}
+
 pub fn system_wants(ctx: &Context) -> bool {
     ctx.data(|d| d.get_temp(system_id())).unwrap_or(true)
 }

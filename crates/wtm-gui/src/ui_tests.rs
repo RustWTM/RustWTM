@@ -3404,8 +3404,7 @@ fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
     let trust: crate::program_marks::Trust = [
         ("alpha.exe", FileTrust::Unsigned),
         ("alpha-child.exe", FileTrust::Altered),
-        // Neither is a finding about the program.
-        ("beta.exe", FileTrust::Unknown),
+        ("beta.exe", FileTrust::Unchecked),
         ("System", FileTrust::Untrusted),
         // Below, this one runs from an app package.
         ("System Idle Process", FileTrust::Unsigned),
@@ -3462,6 +3461,7 @@ fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
             "Unsigned",
             "Changed after signing",
             "Untrusted signature",
+            "Not checked yet",
             "32-bit",
         ] {
             assert_eq!(count(&h, label), 1, "{label} in {mode:?}");

@@ -2428,5 +2428,7 @@
   "Live map": "थेट नकाशा",
   "Your running apps, moving with what they use": "तुमची चालू अ‍ॅप्स, ती जे वापरतात त्यानुसार हलणारी",
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "आकार म्हणजे मेमरी. अधिक जवळ, अधिक उष्ण रंग आणि अधिक वेगवान म्हणजे अधिक CPU. डॅश म्हणजे डिस्क आणि I/O, ठिपके म्हणजे नेटवर्क ट्रॅफिक.",
-  "{0} quieter apps are not shown": "आणखी {0} शांत अ‍ॅप्स दाखवलेली नाहीत"
+  "{0} quieter apps are not shown": "आणखी {0} शांत अ‍ॅप्स दाखवलेली नाहीत",
+  "Not checked yet": "अद्याप तपासले नाही",
+  "This program started again a moment ago. Its file is checked again within two minutes.": "हा प्रोग्राम नुकताच पुन्हा सुरू झाला. त्याची फाइल दोन मिनिटांत पुन्हा तपासली जाईल."
 }
