@@ -34,9 +34,9 @@ All notable changes to this project are documented here. The format follows
 
 - **Recorded incidents show the time**: the graph's time axis shows the local
   date and time instead of the seconds since the first recorded moment.
-- **README**: short clips of the main features, a comparison with Windows Task
-  Manager, and Turkish and Simplified Chinese versions. Release screenshots of
-  Overview, Processes and Performance show a lifelike, made-up PC.
+- **README**: short clips of the main features and a comparison with Windows
+  Task Manager. Release screenshots of Overview, Processes and Performance
+  show a lifelike, made-up PC.
 
 ### Fixed
 

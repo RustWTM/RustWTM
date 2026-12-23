@@ -6,8 +6,6 @@
 
 <p align="center"><b>A task manager for Windows that also shows what happened, and keeps your PC responsive.</b></p>
 
-<p align="center"><b>English</b> · <a href="docs/readme/README.tr.md">Türkçe</a> · <a href="docs/readme/README.zh-CN.md">简体中文</a></p>
-
 <p align="center">
   <a href="https://github.com/rustwtm/rustwtm/releases/latest"><img src="https://img.shields.io/github/v/release/rustwtm/rustwtm" alt="Latest release"></a>
   <a href="https://github.com/rustwtm/rustwtm/releases"><img src="https://img.shields.io/github/downloads/rustwtm/rustwtm/total" alt="Downloads"></a>
