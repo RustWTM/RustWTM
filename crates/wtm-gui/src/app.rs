@@ -1820,6 +1820,10 @@ impl eframe::App for App {
                                 trust: &data.trust,
                                 process_states: &data.process_states,
                             };
+                            data.marks_wanted_ms.store(
+                                wtm_core::hardware::unix_ms(),
+                                std::sync::atomic::Ordering::Relaxed,
+                            );
                             // GDI and USER objects, I/O priority and
                             // efficiency mode are read only while shown.
                             if state.processes.visible.iter().any(|c| c.live()) {

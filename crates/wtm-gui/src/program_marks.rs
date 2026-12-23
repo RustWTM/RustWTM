@@ -2,15 +2,18 @@
 //! by nobody this PC trusts, and changed after signing.
 //!
 //! Signatures are checked offline on one background thread at the lowest
-//! priority, as the whole file has to be read and hashed. Each new process has
-//! its file checked again: nothing cheaper proves that it is unchanged (its
-//! times can be set back, and writes through a mapping leave no trace in the
-//! change journal).
+//! priority, as the whole file has to be read and hashed: a second of work for
+//! a large program. So they are checked only while the process list is open,
+//! and a program that keeps starting waits longer between checks. Each new
+//! process still has its file checked again: nothing cheaper proves that it is
+//! unchanged (its times can be set back, and writes through a mapping leave no
+//! trace in the change journal).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex, PoisonError};
+use std::time::{Duration, Instant};
 
 use eframe::egui::{self, RichText, Ui};
 use wtm_sys::modules::FileTrust;
@@ -20,6 +23,17 @@ use crate::backend::Data;
 /// Results per image path of the running programs.
 pub type Trust = HashMap<String, FileTrust>;
 
+/// How long the process list may be away before checking stops, in ms.
+const WANTED_FOR_MS: u64 = 5_000;
+/// A program is checked again at most after this many times what its last
+/// check took, so one that keeps starting costs about 1 % of a core ...
+const REST: u32 = 100;
+/// ... but never later than this.
+const LONGEST_REST: Duration = Duration::from_secs(120);
+
+/// A program, what its signature says, and how long finding out took.
+type Checked = (String, FileTrust, Duration);
+
 /// Finds programs that newly run and has their files checked.
 ///
 /// The checking thread runs only when nothing else wants the processor, so it
@@ -27,11 +41,17 @@ pub type Trust = HashMap<String, FileTrust>;
 /// stopped while holding it. It sends results and shares nothing but `stop`.
 #[derive(Default)]
 pub struct Checker {
-    /// Processes that ran at the last look. Not their paths: a file may be
+    /// Processes seen at the last look. Not their paths: a file may be
     /// replaced while another copy of it still runs.
-    live: HashSet<(u32, i64)>,
+    seen: HashSet<(u32, i64)>,
+    /// Programs of new processes whose files have not been checked since.
+    owed: HashSet<String>,
+    /// Handed to the running thread, without a result so far.
+    checking: HashSet<String>,
+    /// When a program that was checked may be checked again.
+    rests: HashMap<String, Instant>,
     /// The results of the running thread; closed when it is done.
-    results: Option<Receiver<(String, FileTrust)>>,
+    results: Option<Receiver<Checked>>,
     stop: Arc<AtomicBool>,
 }
 
@@ -40,43 +60,63 @@ impl Checker {
     pub fn refresh(&mut self, data: &Mutex<Data>) {
         let pending = {
             let mut data = data.lock().unwrap_or_else(PoisonError::into_inner);
-            self.stop.store(!data.mark_programs, Ordering::Relaxed);
-            self.collect(&mut data);
+            let shown = data.mark_programs
+                && wtm_core::hardware::unix_ms()
+                    .saturating_sub(data.marks_wanted_ms.load(Ordering::Relaxed))
+                    < WANTED_FOR_MS;
+            self.stop.store(!shown, Ordering::Relaxed);
+            let now = Instant::now();
+            self.collect(&mut data, now);
+            if data.mark_programs && !shown {
+                return;
+            }
+            self.notice(&mut data);
             if self.results.is_some() {
                 return;
             }
-            self.pending(&mut data)
+            self.pending(now)
         };
         if pending.is_empty() {
             return;
         }
         let (tx, rx) = mpsc::channel();
         let stop = self.stop.clone();
+        let paths = pending.clone();
         let started = std::thread::Builder::new()
             .name("signatures".into())
             .spawn(move || {
                 let _ = wtm_core::control::enter_background_mode();
                 check(
-                    pending,
+                    paths,
                     &stop,
                     wtm_sys::volumes::stays_on_fixed_drives,
                     wtm_sys::modules::file_trust,
                     &tx,
                 );
             });
-        match started {
-            Ok(_) => self.results = Some(rx),
-            // Tried again with the next sample.
-            Err(_) => self.live.clear(),
+        // Without a thread they stay owed: tried again with the next sample.
+        if started.is_ok() {
+            self.hand_over(pending, rx);
         }
     }
 
+    fn hand_over(&mut self, pending: Vec<String>, results: Receiver<Checked>) {
+        for path in &pending {
+            self.owed.remove(path);
+        }
+        self.checking = pending.into_iter().collect();
+        self.results = Some(results);
+    }
+
     /// Takes over the results that are ready.
-    fn collect(&mut self, data: &mut Data) {
+    fn collect(&mut self, data: &mut Data, now: Instant) {
         let Some(results) = &self.results else { return };
         loop {
             match results.try_recv() {
-                Ok((path, trust)) => {
+                Ok((path, trust, took)) => {
+                    self.checking.remove(&path);
+                    let rest = (took * REST).min(LONGEST_REST);
+                    self.rests.insert(path.clone(), now + rest);
                     data.trust.insert(path, trust);
                 }
                 Err(TryRecvError::Empty) => return,
@@ -84,26 +124,49 @@ impl Checker {
             }
         }
         self.results = None;
+        // Stopped before it got to these.
+        self.owed.extend(self.checking.drain());
     }
 
-    /// The programs of the processes that started since the last look.
-    fn pending(&mut self, data: &mut Data) -> Vec<String> {
+    /// Notes the programs of the processes that started since the last look.
+    fn notice(&mut self, data: &mut Data) {
         if !data.mark_programs {
-            self.live.clear();
+            self.seen.clear();
+            self.owed.clear();
             data.trust.clear();
-            return Vec::new();
+            return;
         }
-        let running: HashSet<&String> = data.image_paths.values().collect();
-        data.trust.retain(|path, _| running.contains(path));
-        let mut pending: Vec<_> = data
-            .image_paths
+        let Data {
+            image_paths, trust, ..
+        } = data;
+        let known: HashSet<&String> = image_paths
             .iter()
-            .filter(|(key, path)| !path.is_empty() && !self.live.contains(*key))
-            .map(|(_, path)| path.clone())
+            .filter(|(key, _)| self.seen.contains(*key))
+            .map(|(_, path)| path)
+            .collect();
+        for (key, path) in image_paths.iter() {
+            if !path.is_empty() && !self.seen.contains(key) {
+                self.owed.insert(path.clone());
+            }
+        }
+        // A result holds for the processes it was found for. Once they have
+        // all ended, a new one is not judged by it.
+        trust.retain(|path, _| known.contains(path));
+        let running: HashSet<&String> = image_paths.values().collect();
+        self.owed.retain(|path| running.contains(path));
+        self.seen = image_paths.keys().copied().collect();
+    }
+
+    /// The owed programs that need not wait.
+    fn pending(&mut self, now: Instant) -> Vec<String> {
+        self.rests.retain(|_, until| *until > now);
+        let mut pending: Vec<_> = self
+            .owed
+            .iter()
+            .filter(|path| !self.rests.contains_key(*path))
+            .cloned()
             .collect();
         pending.sort_unstable();
-        pending.dedup();
-        self.live = data.image_paths.keys().copied().collect();
         pending
     }
 }
@@ -116,18 +179,19 @@ fn check(
     stop: &AtomicBool,
     local: impl Fn(&str) -> bool,
     trust: impl Fn(&str) -> FileTrust,
-    results: &Sender<(String, FileTrust)>,
+    results: &Sender<Checked>,
 ) {
     for path in paths {
         if stop.load(Ordering::Relaxed) {
             return;
         }
+        let start = Instant::now();
         let found = if local(&path) {
             trust(&path)
         } else {
             FileTrust::Unknown
         };
-        if results.send((path, found)).is_err() {
+        if results.send((path, found, start.elapsed())).is_err() {
             return;
         }
     }
@@ -227,47 +291,168 @@ mod tests {
         }
     }
 
+    fn queued(checker: &mut Checker, data: &mut Data, now: Instant) -> Vec<String> {
+        checker.notice(data);
+        checker.pending(now)
+    }
+
+    /// Hands `pending` to a pretended thread that finds `trust` in `took`.
+    fn checked(
+        checker: &mut Checker,
+        data: &mut Data,
+        pending: Vec<String>,
+        trust: FileTrust,
+        took: Duration,
+        now: Instant,
+    ) {
+        let (tx, rx) = mpsc::channel();
+        for path in &pending {
+            tx.send((path.clone(), trust, took)).unwrap();
+        }
+        checker.hand_over(pending, rx);
+        drop(tx);
+        checker.collect(data, now);
+    }
+
     #[test]
     fn each_program_is_queued_when_it_starts_and_only_then() {
+        let now = Instant::now();
         let mut checker = Checker::default();
         let mut data = running(&["a.exe", "a.exe", "b.exe", ""]);
-        assert_eq!(checker.pending(&mut data), ["a.exe", "b.exe"]);
-        assert!(checker.pending(&mut data).is_empty());
+        let pending = queued(&mut checker, &mut data, now);
+        assert_eq!(pending, ["a.exe", "b.exe"]);
+        let quick = Duration::ZERO;
+        checked(
+            &mut checker,
+            &mut data,
+            pending,
+            FileTrust::Signed,
+            quick,
+            now,
+        );
+        assert!(queued(&mut checker, &mut data, now).is_empty());
         // Another copy of a.exe: its file may have been replaced meanwhile.
         data.image_paths.insert((9, 9), "a.exe".into());
-        assert_eq!(checker.pending(&mut data), ["a.exe"]);
+        let pending = queued(&mut checker, &mut data, now);
+        assert_eq!(pending, ["a.exe"]);
+        assert!(data.trust.contains_key("a.exe"), "others still run it");
+        checked(
+            &mut checker,
+            &mut data,
+            pending,
+            FileTrust::Signed,
+            quick,
+            now,
+        );
         // All but the first process end and start again: their files may be
         // new, a.exe's too.
+        let trust = data.trust.clone();
         let mut without = running(&["a.exe"]);
-        assert!(checker.pending(&mut without).is_empty());
-        assert_eq!(checker.pending(&mut data), ["a.exe", "b.exe"]);
+        without.trust = trust.clone();
+        assert!(queued(&mut checker, &mut without, now).is_empty());
+        data.trust = trust;
+        assert_eq!(queued(&mut checker, &mut data, now), ["a.exe", "b.exe"]);
+        assert!(
+            !data.trust.contains_key("b.exe"),
+            "a new process is not judged by what an ended one ran"
+        );
         // Off: nothing is read. On again: everything is.
         data.mark_programs = false;
-        assert!(checker.pending(&mut data).is_empty());
+        assert!(queued(&mut checker, &mut data, now).is_empty());
+        assert!(data.trust.is_empty());
         data.mark_programs = true;
-        assert_eq!(checker.pending(&mut data).len(), 2);
+        assert_eq!(queued(&mut checker, &mut data, now).len(), 2);
+    }
+
+    #[test]
+    fn a_program_that_keeps_starting_is_checked_at_a_steady_cost() {
+        let start = Instant::now();
+        let second = Duration::from_secs(1);
+        let mut checker = Checker::default();
+        let mut checks = 0;
+        for tick in 0..600_u32 {
+            let now = start + second * tick;
+            // Every second the last process has ended and a new one runs.
+            let mut data = running(&[]);
+            let key = (tick, i64::from(tick));
+            data.image_paths.insert(key, "large.exe".into());
+            let pending = queued(&mut checker, &mut data, now);
+            if !pending.is_empty() {
+                checks += 1;
+                let took = Duration::from_millis(1700);
+                checked(
+                    &mut checker,
+                    &mut data,
+                    pending,
+                    FileTrust::Signed,
+                    took,
+                    now,
+                );
+            }
+        }
+        assert_eq!(checks, 5, "every two minutes, not 600 times");
+        assert!(checker.rests.len() <= 1);
+        // The last one stays owed and gets its turn.
+        let mut data = running(&[]);
+        data.image_paths.insert((599, 599), "large.exe".into());
+        let later = start + second * 800;
+        assert_eq!(queued(&mut checker, &mut data, later), ["large.exe"]);
+        // One that ended before its turn is never read.
+        assert!(queued(&mut checker, &mut running(&[]), later).is_empty());
+    }
+
+    #[test]
+    fn files_are_read_only_while_the_process_list_is_open() {
+        let mut checker = Checker::default();
+        let mut data = running(&["C:\\none\\a.exe"]);
+        data.trust.insert("kept.exe".into(), FileTrust::Signed);
+        let data = Mutex::new(data);
+        checker.refresh(&data);
+        assert!(checker.results.is_none() && checker.seen.is_empty());
+        assert_eq!(data.lock().unwrap().trust.len(), 1, "found before, kept");
+        let now = wtm_core::hardware::unix_ms();
+        data.lock()
+            .unwrap()
+            .marks_wanted_ms
+            .store(now, Ordering::Relaxed);
+        checker.refresh(&data);
+        assert!(checker.results.is_some());
+        assert!(!checker.stop.load(Ordering::Relaxed));
+        data.lock()
+            .unwrap()
+            .marks_wanted_ms
+            .store(now - 2 * WANTED_FOR_MS, Ordering::Relaxed);
+        checker.refresh(&data);
+        assert!(checker.stop.load(Ordering::Relaxed), "left: it stops");
     }
 
     #[test]
     fn results_arrive_without_the_checking_thread_touching_the_data() {
+        let now = Instant::now();
         let mut checker = Checker::default();
         let mut data = running(&["a.exe", "b.exe"]);
+        let pending = queued(&mut checker, &mut data, now);
         let (tx, rx) = mpsc::channel();
-        checker.results = Some(rx);
-        tx.send(("a.exe".into(), FileTrust::Altered)).unwrap();
-        checker.collect(&mut data);
+        checker.hand_over(pending, rx);
+        let send = |trust| tx.send(("a.exe".into(), trust, Duration::ZERO)).unwrap();
+        send(FileTrust::Altered);
+        checker.collect(&mut data, now);
         assert_eq!(data.trust.get("a.exe"), Some(&FileTrust::Altered));
         assert!(checker.results.is_some(), "still checking");
-        // A later check of the same file replaces the result.
-        tx.send(("a.exe".into(), FileTrust::Signed)).unwrap();
+        // Another a.exe starts during the check: it is owed one of its own.
+        data.image_paths.insert((9, 9), "a.exe".into());
+        checker.notice(&mut data);
+        send(FileTrust::Signed);
         drop(tx);
-        checker.collect(&mut data);
+        checker.collect(&mut data, now);
         assert_eq!(data.trust.get("a.exe"), Some(&FileTrust::Signed));
         assert!(checker.results.is_none(), "done");
+        // b.exe had no result before the thread stopped.
+        assert_eq!(checker.pending(now), ["a.exe", "b.exe"]);
         // Forgotten with the last process that runs it.
         data.image_paths.clear();
-        checker.pending(&mut data);
-        assert!(data.trust.is_empty());
+        checker.notice(&mut data);
+        assert!(data.trust.is_empty() && checker.pending(now).is_empty());
     }
 
     #[test]
@@ -295,6 +480,7 @@ mod tests {
             |_| panic!("opened"),
             &tx,
         );
-        assert_eq!(rx.try_recv(), Ok((path, FileTrust::Unknown)));
+        let (found, trust, _) = rx.try_recv().unwrap();
+        assert_eq!((found, trust), (path, FileTrust::Unknown));
     }
 }

@@ -202,6 +202,11 @@ pub struct Wanted {
     pub wifi: bool,
     /// A disk's page: reading its temperature may wake a sleeping drive.
     pub disk: Option<u32>,
+    /// The CPU page: reading these counters took about 30 ms a time on a PC
+    /// with 1,000 processes, more than the rest of a sample together.
+    pub cpu_activity: bool,
+    /// The Performance page: a question to the driver per GPU.
+    pub gpu_sensors: bool,
 }
 
 impl Facts {
@@ -318,8 +323,13 @@ impl Collector {
         if f.memory.is_none() {
             f.memory = Some(wtm_sys::smbios::memory_modules().unwrap_or_default());
         }
-        f.activity = wtm_sys::cpu_info::activity();
-        f.core_mhz = wtm_sys::cpu_info::core_mhz();
+        // Nothing old is kept: the page shows a dash until the next sample.
+        (f.activity, f.core_mhz) = if wanted.cpu_activity {
+            let activity = wtm_sys::cpu_info::activity();
+            (activity, wtm_sys::cpu_info::core_mhz())
+        } else {
+            Default::default()
+        };
         f.battery = wtm_sys::power::battery();
         f.uptime = Some(wtm_sys::cpu_info::uptime());
         if due(self.addresses_at, ADDRESSES_EVERY, now) {
@@ -359,7 +369,7 @@ impl Collector {
         // A kernel query per GPU, answered by the driver at once.
         f.gpu_perf = gpus
             .iter()
-            .take(16)
+            .take(if wanted.gpu_sensors { 16 } else { 0 })
             .filter_map(|l| Some((l.clone(), wtm_sys::gpu_perf::read(l)?)))
             .collect();
         let wanted_disk = wanted

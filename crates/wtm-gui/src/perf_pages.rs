@@ -208,6 +208,10 @@ fn device_series<'a>(data: &'a Data, key: &str, empty: &'a VecDeque<f32>) -> &'a
 /// What Task Manager lists under the CPU graph, and the scheduler activity
 /// System Informer adds.
 pub fn cpu_details(ui: &mut Ui, data: &Data, s: &wtm_core::SystemStats) {
+    data.cpu_activity_wanted_ms.store(
+        wtm_core::hardware::unix_ms(),
+        std::sync::atomic::Ordering::Relaxed,
+    );
     let f = &data.perf_facts;
     let info = f.cpu.as_ref();
     let ghz = |mhz: f64| crate::i18n::decimal(format!("{:.2} GHz", mhz / 1000.0));

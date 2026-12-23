@@ -437,6 +437,13 @@ pub struct Data {
     pub publishers: std::collections::HashMap<String, Option<String>>,
     /// Mark 32-bit and unsigned programs, as the window's setting says.
     pub mark_programs: bool,
+    /// When the process list last showed the marks, in Unix ms.
+    pub marks_wanted_ms: AtomicU64,
+    /// When the CPU page last showed clock speeds and scheduler activity,
+    /// and the Performance page GPU sensors, in Unix ms: reading them costs
+    /// more than the rest of a sample together.
+    pub cpu_activity_wanted_ms: AtomicU64,
+    pub gpu_sensors_wanted_ms: AtomicU64,
     /// What each image's digital signature says, while they are marked.
     pub trust: crate::program_marks::Trust,
     /// File version per image path; `None` when the file has none.
@@ -1180,6 +1187,8 @@ impl Worker {
             let recent = |at: &AtomicU64| now.saturating_sub(at.load(Ordering::Relaxed)) < 10_000;
             let wanted = Wanted {
                 wifi: recent(&data.wifi_wanted_ms),
+                cpu_activity: recent(&data.cpu_activity_wanted_ms),
+                gpu_sensors: recent(&data.gpu_sensors_wanted_ms),
                 disk: recent(&data.disk_wanted_ms)
                     .then(|| data.disk_wanted.load(Ordering::Relaxed).checked_sub(1))
                     .flatten(),
@@ -3488,6 +3497,131 @@ mod tests {
             sampler_paused: false,
             facts: crate::device_facts::Collector::default(),
             program_marks: Default::default(),
+        }
+    }
+
+    /// What each part of a second's work costs on this PC, reading from the
+    /// installed service, which must run. Changes nothing. Run with
+    /// `cargo test -p wtm-gui --release tick_cost -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "benchmark; reads from the installed service"]
+    fn tick_cost() {
+        const ROUNDS: usize = 40;
+        let mut w = worker();
+        w.pipe = wtm_ipc::PIPE_NAME.to_owned();
+        w.next_connect = Instant::now();
+        // The first ticks look every running program up once.
+        for _ in 0..3 {
+            w.tick();
+            std::thread::sleep(Duration::from_secs(1));
+        }
+        assert!(matches!(w.data().mode, Mode::Service { .. }));
+        let mut client = w.client.take().unwrap();
+        let mut facts = std::mem::take(&mut w.facts);
+        let snapshot = || w.data().snapshot.clone().unwrap();
+        let count = snapshot().processes.len();
+        let mut spent: Vec<(&str, Vec<f64>)> = Vec::new();
+        let mut part = |name: &'static str, run: &mut dyn FnMut()| {
+            let mut ms: Vec<f64> = (0..ROUNDS)
+                .map(|_| {
+                    let start = Instant::now();
+                    run();
+                    start.elapsed().as_secs_f64() * 1000.0
+                })
+                .collect();
+            ms.sort_by(f64::total_cmp);
+            spent.push((name, ms));
+        };
+        let (disks, gpus): (Vec<(u32, Vec<String>)>, Vec<String>) = {
+            let s = &snapshot().system;
+            let letters = |d: &wtm_core::DiskUsage| d.letters().map(str::to_owned).collect();
+            (
+                s.disks
+                    .iter()
+                    .filter_map(|d| Some((d.number()?, letters(d))))
+                    .collect(),
+                s.gpus.iter().map(|g| g.luid.clone()).collect(),
+            )
+        };
+        part("device facts", &mut || {
+            facts.collect(&disks, &gpus, Default::default());
+        });
+        for (name, cpu_activity, gpu_sensors) in [
+            ("  with CPU activity", true, false),
+            ("  with GPU sensors", false, true),
+        ] {
+            let wanted = crate::device_facts::Wanted {
+                cpu_activity,
+                gpu_sensors,
+                ..Default::default()
+            };
+            part(name, &mut || drop(facts.collect(&disks, &gpus, wanted)));
+        }
+        part("snapshot from the service", &mut || {
+            client.call(&Request::Snapshot).unwrap();
+        });
+        let json = serde_json::to_vec(&Response::Snapshot((*snapshot()).clone())).unwrap();
+        part("  decoding alone", &mut || {
+            serde_json::from_slice::<Response>(&json).unwrap();
+        });
+        part("status and events", &mut || {
+            client.call(&Request::Status).unwrap();
+            client.call(&Request::Events { after: u64::MAX }).unwrap();
+        });
+        let current = snapshot();
+        part("lookups, nothing new", &mut || {
+            Lookups::fetch(&w.data, &current.processes);
+        });
+        part("lookups, ten new", &mut || {
+            for p in current.processes.iter().rev().take(10) {
+                w.data().facts.remove(&(p.pid, p.create_time));
+                w.data().command_lines.remove(&(p.pid, p.create_time));
+                w.data().image_paths.remove(&(p.pid, p.create_time));
+            }
+            let found = Lookups::fetch(&w.data, &current.processes);
+            found.apply(&mut w.data());
+        });
+        part("windows not responding", &mut || drop(hung_map()));
+        let mut at = current.taken_at_ms;
+        part("publish", &mut || {
+            at += 1000;
+            let mut next = (*current).clone();
+            next.taken_at_ms = at;
+            publish(&mut w.data(), next);
+        });
+        part("icons", &mut || refresh_icons(&w.data));
+        let mut marks = crate::program_marks::Checker::default();
+        w.data().mark_programs = true;
+        w.data().marks_wanted_ms = u64::MAX.into();
+        part("marks, nothing new", &mut || {
+            marks.refresh(&w.data);
+        });
+        println!("{count} processes, {} KiB per snapshot", json.len() / 1024);
+        for (name, ms) in &spent {
+            println!(
+                "  {name:<28} median {:>8.2} ms, slowest {:>8.2} ms",
+                ms[ms.len() / 2],
+                ms[ms.len() - 1]
+            );
+        }
+        // The files of the programs running now, as `marks` has them checked.
+        let mut paths: Vec<String> = w.data().image_paths.values().cloned().collect();
+        paths.sort();
+        paths.dedup();
+        let mut checks: Vec<(f64, String)> = paths
+            .into_iter()
+            .filter(|p| !p.is_empty() && wtm_sys::volumes::stays_on_fixed_drives(p))
+            .map(|p| {
+                let start = Instant::now();
+                wtm_sys::modules::file_trust(&p);
+                (start.elapsed().as_secs_f64() * 1000.0, p)
+            })
+            .collect();
+        checks.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let total: f64 = checks.iter().map(|c| c.0).sum();
+        println!("  {} signature checks: {total:.0} ms in all", checks.len());
+        for (ms, path) in checks.iter().take(8) {
+            println!("    {ms:>8.1} ms  {}", path.rsplit('\\').next().unwrap());
         }
     }
 
