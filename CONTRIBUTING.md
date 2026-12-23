@@ -18,6 +18,23 @@ For sensors, install the .NET 8 SDK or newer and run
 fake-control lease/range checks without changing physical fan speeds.
 See [hardware setup](docs/hardware.md) for packaging and live validation limits.
 
+### Windows on ARM64
+
+The `arm64` CI job provides an unsigned portable test build as the
+`rustwtm-aarch64-pc-windows-msvc` artifact. To build locally on Windows
+ARM64, install the Visual Studio ARM64 C++ tools and Windows SDK, then run
+
+```powershell
+rustup target add aarch64-pc-windows-msvc
+cargo build --locked --workspace --target aarch64-pc-windows-msvc
+$bin = 'target/aarch64-pc-windows-msvc/debug'
+./scripts/build-hardware.ps1 -RuntimeIdentifier win-arm64 -OutputDir "$bin/hardware"
+& "$bin/wtm.exe" sensors --json
+& "$bin/rustwtm.exe"
+```
+
+### Tests
+
 Some tests spawn short-lived child processes (`cmd.exe`, `ping.exe`) and
 apply limits to them; they never touch other processes.
 

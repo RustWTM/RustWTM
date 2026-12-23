@@ -24,6 +24,27 @@ checkout's `target/debug/hardware`. No PATH search or arbitrary provider command
 is accepted. When the helper is absent, the installed NVIDIA driver's
 `System32/nvidia-smi.exe` supplies read-only GPU telemetry if available.
 
+The script defaults to `win-x64` and runs the published helper's self-test.
+On Windows ARM64, build into the `hardware` directory beside the ARM64 app.
+For example, for the LLVM-MinGW release build, run
+
+```powershell
+./scripts/build-hardware.ps1 -RuntimeIdentifier win-arm64 -OutputDir target/aarch64-pc-windows-gnullvm/release/hardware
+./target/aarch64-pc-windows-gnullvm/release/wtm.exe sensors --json
+```
+
+LibreHardwareMonitor 0.9.6 fails during CPU detection on Snapdragon. The ARM64
+helper skips that probe, enables battery and memory sensors and reads Windows
+performance counters. **CPU (Windows)** shows total load, measured frequency
+per logical processor and power for each CPU cluster that Windows exposes.
+The first sample takes about one extra second to measure rates.
+
+**Thermal zones (ACPI)** uses firmware zone names. A zone such as `\_SB.TZ0`
+does not establish which component it measures. The helper leaves those
+temperatures separate from CPU readings and ignores inactive zones.
+If the app already checked for a missing helper, restart it after adding the
+`hardware` directory.
+
 The GUI reads cached data from the service, or starts a dedicated read-only
 worker in local mode. The CLI reads locally. Neither collection path runs on
 the GUI frame or the governor's process-sampling loop. Discovery/update is
@@ -31,7 +52,7 @@ roughly every two seconds; device calls can take longer. Samples older than
 ten seconds are marked stale and cannot authorize software fan control. A
 collection error immediately clears cached readings and cooling status.
 
-The pinned LibreHardwareMonitor library uses PawnIO for CPU and motherboard
+On x64 the pinned LibreHardwareMonitor library uses PawnIO for CPU and motherboard
 features that need kernel access. The upstream project replaced WinRing0
 before 0.9.6. The RustWTM ZIP and MSI ship the user-mode helper and library
 notices. PawnIO-dependent sensors need a compatible PawnIO driver already

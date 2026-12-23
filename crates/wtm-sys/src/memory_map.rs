@@ -635,13 +635,15 @@ mod tests {
         let heaps: Vec<_> = before.iter().filter(|h| after.contains(h)).collect();
         assert!(!heaps.is_empty());
 
-        // Every heap Windows reports is named, the default one as such.
+        // Labels belong to allocations. On Windows ARM64 a second heap
+        // can share the reservation that contains the default heap.
         // SAFETY: plain call.
         let default = unsafe { windows::Win32::System::Memory::GetProcessHeap() }.unwrap();
+        let default_base = containing(&map, default.0 as usize as u64).base;
         for heap in heaps {
             let a = containing(&map, heap.0 as usize as u64);
             let usage = Usage::Heap {
-                default: *heap == default,
+                default: a.base == default_base,
                 wow64: false,
             };
             assert_eq!(a.usage, vec![usage], "{a:?}");

@@ -13,6 +13,10 @@ All notable changes to this project are documented here. The format follows
   are disk and I/O, and dots are network traffic. Point at an app for its
   numbers, or click it to find it in the process list. The page moves only
   while it is open, has a Pause button, and stands still for outdated data.
+- The optional hardware helper now builds for Windows ARM64 with
+  `-RuntimeIdentifier win-arm64`. It reads CPU clocks, load, cluster power
+  and thermal zones from Windows where available, avoiding a CPU detection
+  failure on Snapdragon. It also reports battery and memory sensors.
 
 ### Changed
 
