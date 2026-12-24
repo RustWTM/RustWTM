@@ -12,3 +12,6 @@
 !.claude/settings.json
 !.claude/hooks/
 .dfmt/
+
+.wrongstack/
+acp-sessions/
