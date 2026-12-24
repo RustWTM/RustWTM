@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-24
+
+[Release scope and validation](docs/0.45.0-review.md)
+
 ### Added
 
 - **Sidebar Mica effect**: on Windows 11 22H2 and later, Settings > Appearance

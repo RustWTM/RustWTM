@@ -320,6 +320,8 @@ jobs:
             sha256: '24b56e1b772c17fee9965c67f600381df0d4cc558616a03b978af6465f6face9'
           - baseline: '0.43.0'
             sha256: 'd7d96ab44a85e5865f9bceae16fcd90f4cf149bc9338c61a5a74f3bd5aad167f'
+          - baseline: '0.44.0'
+            sha256: '3cf0ab215421b8695453be7da7a0d360f547fc663c6b922cbdf77799c31efbbb'
     env:
       BASELINE_VERSION: ${{ matrix.baseline }}
       BASELINE_SHA256: ${{ matrix.sha256 }}
