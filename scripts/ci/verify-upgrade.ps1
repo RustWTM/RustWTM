@@ -3,6 +3,8 @@
     Installs real services ONLY on a disposable GitHub Actions Windows VM.
     Proves baseline -> candidate upgrade, config/history preservation, repair,
     downgrade rejection and uninstall retention. Never run on a developer PC.
+    CI runs the parts in this order, each as its own workflow step: a machine
+    that hangs leaves no log, but GitHub still shows the step it was in.
 #>
 [CmdletBinding()]
 param(
@@ -10,6 +12,9 @@ param(
     [Parameter(Mandatory)][string]$CandidateMsi,
     [Parameter(Mandatory)][version]$BaselineVersion,
     [Parameter(Mandatory)][version]$CandidateVersion,
+    [Parameter(Mandatory)]
+    [ValidateSet('baseline', 'upgrade', 'startup', 'repair', 'downgrade', 'uninstall')]
+    [string]$Part,
     [switch]$DisposableMachine
 )
 $ErrorActionPreference = 'Stop'
@@ -24,12 +29,16 @@ $install = Join-Path $env:ProgramFiles 'RustWTM'
 $data = Join-Path $env:ProgramData 'RustWTM'
 $config = Join-Path $data 'config.toml'
 $database = Join-Path $data 'history.sqlite'
-if ((Get-Service RustWTM -ErrorAction SilentlyContinue) -or
-    (Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $config) -or
-    (Test-Path -LiteralPath $database)) {
-    throw 'Upgrade test requires a clean VM without an existing RustWTM installation or data.'
+$taskManagerKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe'
+# What a later part compares with, written by the part that set it up.
+$stateFile = Join-Path $env:RUNNER_TEMP 'rustwtm-upgrade-state.json'
+if ($Part -eq 'baseline') {
+    $state = @{ fixture = 'rustwtm-upgrade-' + [Guid]::NewGuid().ToString('N') + '.exe' }
+} else {
+    $state = Get-Content -LiteralPath $stateFile -Raw | ConvertFrom-Json -AsHashtable
 }
-$fixture = 'rustwtm-upgrade-' + [Guid]::NewGuid().ToString('N') + '.exe'
+$fixture = $state.fixture
+function Save-State { $state | ConvertTo-Json | Set-Content -LiteralPath $stateFile }
 function Assert([bool]$Condition, [string]$Message) {
     if (-not $Condition) { throw "ASSERTION FAILED: $Message" }
     Write-Host "ok - $Message"
@@ -71,7 +80,7 @@ with sqlite3.connect(db, timeout=10) as conn:
 print('PASS: owned history row is intact')
 '@
 function Check-Preserved {
-    Assert ((Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -ceq $script:configHash) 'configuration bytes retained'
+    Assert ((Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -ceq $state.configHash) 'configuration bytes retained'
     & python -c $sqlite $database $fixture 'assert'
     Assert ($LASTEXITCODE -eq 0) 'persistent history values retained'
     $history = & (Join-Path $install 'wtm.exe') history --hours 1 -n 10000
@@ -109,54 +118,74 @@ function Check-AdministratorTasks {
         Assert $userCanRun "$kind task grants current user read and execute"
     }
 }
-Msi '/i' $baseline 'upgrade-baseline.log'
-Installed $BaselineVersion
-Wait-Until { Test-Path -LiteralPath $database } 'history database creation'
-Write-Host 'stopping the service'
-$service = Get-Service RustWTM
-$service.Stop()
-$service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60))
-Add-Content -LiteralPath $config -Value "`n# Owned upgrade retention fixture: $fixture"
-$script:configHash = (Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash
-& python -c $sqlite $database $fixture 'seed'
-Assert ($LASTEXITCODE -eq 0) 'history fixture seeded while service stopped'
-Start-Service RustWTM
-Installed $BaselineVersion
-Check-Preserved
-Msi '/i' $candidate 'upgrade-candidate.log'
-Installed $CandidateVersion
-Check-Preserved
-# Real persistent privileged tasks are tested only behind this script's
-# disposable-VM guard. Repeat configuration to verify existing-task validation.
-foreach ($attempt in 1..2) {
-    $startup = & (Join-Path $install 'wtm.exe') gui-startup --administrator true --autostart true
-    Assert ($LASTEXITCODE -eq 0) "administrator startup configuration attempt $attempt"
-    $settings = $startup | ConvertFrom-Json
-    Assert ($settings.administrator -and $settings.autostart) 'administrator and logon preferences remembered'
-    Check-AdministratorTasks
+switch ($Part) {
+    'baseline' {
+        if ((Get-Service RustWTM -ErrorAction SilentlyContinue) -or
+            (Test-Path -LiteralPath $install) -or (Test-Path -LiteralPath $config) -or
+            (Test-Path -LiteralPath $database)) {
+            throw 'Upgrade test requires a clean VM without an existing RustWTM installation or data.'
+        }
+        Msi '/i' $baseline 'upgrade-baseline.log'
+        Installed $BaselineVersion
+        Wait-Until { Test-Path -LiteralPath $database } 'history database creation'
+        Write-Host 'stopping the service'
+        $service = Get-Service RustWTM
+        $service.Stop()
+        $service.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60))
+        Add-Content -LiteralPath $config -Value "`n# Owned upgrade retention fixture: $fixture"
+        $state.configHash = (Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash
+        & python -c $sqlite $database $fixture 'seed'
+        Assert ($LASTEXITCODE -eq 0) 'history fixture seeded while service stopped'
+        Start-Service RustWTM
+        Installed $BaselineVersion
+        Check-Preserved
+        Save-State
+    }
+    'upgrade' {
+        Msi '/i' $candidate 'upgrade-candidate.log'
+        Installed $CandidateVersion
+        Check-Preserved
+    }
+    'startup' {
+        # Real persistent privileged tasks are tested only behind this script's
+        # disposable-VM guard. Repeat configuration to verify existing-task validation.
+        foreach ($attempt in 1..2) {
+            $startup = & (Join-Path $install 'wtm.exe') gui-startup --administrator true --autostart true
+            Assert ($LASTEXITCODE -eq 0) "administrator startup configuration attempt $attempt"
+            $settings = $startup | ConvertFrom-Json
+            Assert ($settings.administrator -and $settings.autostart) 'administrator and logon preferences remembered'
+            Check-AdministratorTasks
+        }
+        & (Join-Path $install 'wtm.exe') task-manager --enable
+        Assert ($LASTEXITCODE -eq 0) 'Task Manager replacement configured before repair'
+        $state.taskManagerDebugger = (Get-ItemPropertyValue $taskManagerKey -Name Debugger)
+        Save-State
+    }
+    'repair' {
+        Msi '/fa' $candidate 'upgrade-repair.log'
+        Installed $CandidateVersion
+        Check-Preserved
+        Check-AdministratorTasks
+        Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq $state.taskManagerDebugger) 'repair preserves Task Manager replacement'
+    }
+    'downgrade' {
+        Msi '/i' $baseline 'upgrade-downgrade.log' -ExpectFailure
+        Installed $CandidateVersion
+        Check-Preserved
+        Check-AdministratorTasks
+        Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq $state.taskManagerDebugger) 'rejected downgrade preserves Task Manager replacement'
+    }
+    'uninstall' {
+        Msi '/x' $candidate 'upgrade-uninstall.log'
+        Wait-Until { -not (Get-Service RustWTM -ErrorAction SilentlyContinue) } 'service removal'
+        Assert (Test-Path -LiteralPath $config) 'configuration retained after uninstall'
+        Assert ((Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -ceq $state.configHash) 'configuration unchanged after uninstall'
+        & python -c $sqlite $database $fixture 'assert'
+        Assert ($LASTEXITCODE -eq 0) 'history retained after uninstall'
+        Assert (-not (Test-Path -LiteralPath (Join-Path $install 'wtm-service.exe'))) 'installed service binary removed'
+        $remaining = @(Get-ScheduledTask | Where-Object { $_.TaskName -like 'RustWTM-Administrator-*' })
+        Assert ($remaining.Count -eq 0) 'uninstall removed administrator launch tasks'
+        Assert ($null -eq (Get-ItemProperty $taskManagerKey -Name Debugger -ErrorAction SilentlyContinue)) 'uninstall restored Windows Task Manager'
+        Write-Host 'Upgrade / repair / downgrade rejection / uninstall retention verification passed.'
+    }
 }
-$taskManagerKey = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\taskmgr.exe'
-& (Join-Path $install 'wtm.exe') task-manager --enable
-Assert ($LASTEXITCODE -eq 0) 'Task Manager replacement configured before repair'
-$taskManagerDebugger = (Get-ItemPropertyValue $taskManagerKey -Name Debugger)
-Msi '/fa' $candidate 'upgrade-repair.log'
-Installed $CandidateVersion
-Check-Preserved
-Check-AdministratorTasks
-Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq $taskManagerDebugger) 'repair preserves Task Manager replacement'
-Msi '/i' $baseline 'upgrade-downgrade.log' -ExpectFailure
-Installed $CandidateVersion
-Check-Preserved
-Check-AdministratorTasks
-Assert ((Get-ItemPropertyValue $taskManagerKey -Name Debugger) -ceq $taskManagerDebugger) 'rejected downgrade preserves Task Manager replacement'
-Msi '/x' $candidate 'upgrade-uninstall.log'
-Wait-Until { -not (Get-Service RustWTM -ErrorAction SilentlyContinue) } 'service removal'
-Assert (Test-Path -LiteralPath $config) 'configuration retained after uninstall'
-Assert ((Get-FileHash -LiteralPath $config -Algorithm SHA256).Hash -ceq $script:configHash) 'configuration unchanged after uninstall'
-& python -c $sqlite $database $fixture 'assert'
-Assert ($LASTEXITCODE -eq 0) 'history retained after uninstall'
-Assert (-not (Test-Path -LiteralPath (Join-Path $install 'wtm-service.exe'))) 'installed service binary removed'
-$remaining = @(Get-ScheduledTask | Where-Object { $_.TaskName -like 'RustWTM-Administrator-*' })
-Assert ($remaining.Count -eq 0) 'uninstall removed administrator launch tasks'
-Assert ($null -eq (Get-ItemProperty $taskManagerKey -Name Debugger -ErrorAction SilentlyContinue)) 'uninstall restored Windows Task Manager'
-Write-Host 'Upgrade / repair / downgrade rejection / uninstall retention verification passed.'

@@ -290,6 +290,8 @@ jobs:
     env:
       BASELINE_VERSION: ${{ matrix.baseline }}
       BASELINE_SHA256: ${{ matrix.sha256 }}
+      BASELINE_MSI: dist/baseline/RustWTM-${{ matrix.baseline }}-x64.msi
+      RUSTWTM_DISPOSABLE_INSTALL_TESTS: '1'
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -308,18 +310,36 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           $actual = (Get-FileHash (Join-Path dist/baseline $asset) -Algorithm SHA256).Hash.ToLowerInvariant()
           if ($actual -cne $env:BASELINE_SHA256) { throw 'Upgrade baseline digest mismatch' }
-
-      - name: Upgrade, repair, reject downgrade, preserve data
-        shell: pwsh
-        # Below the job limit, so a hang fails this step and the log and the
-        # diagnostics below are kept instead of the job being cancelled.
-        timeout-minutes: 10
-        env:
-          RUSTWTM_DISPOSABLE_INSTALL_TESTS: '1'
-        run: |
           $version = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "([^"]+)"').Groups[1].Value
-          $baseline = "dist/baseline/RustWTM-${env:BASELINE_VERSION}-x64.msi"
-          scripts/ci/verify-upgrade.ps1 -BaselineMsi $baseline -CandidateMsi dist/RustWTM-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $version -DisposableMachine
+          "CANDIDATE_VERSION=$version" >> $env:GITHUB_ENV
+
+      # One step for each part. A machine that hangs or crashes takes its log
+      # with it, but GitHub still shows which step it was in. The limits are
+      # below the job limit, so a part that only waits fails with its log.
+      - name: Install the baseline and seed its data
+        shell: pwsh
+        timeout-minutes: 5
+        run: scripts/ci/verify-upgrade.ps1 -BaselineMsi $env:BASELINE_MSI -CandidateMsi dist/RustWTM-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $env:CANDIDATE_VERSION -DisposableMachine -Part baseline
+      - name: Upgrade to the candidate
+        shell: pwsh
+        timeout-minutes: 5
+        run: scripts/ci/verify-upgrade.ps1 -BaselineMsi $env:BASELINE_MSI -CandidateMsi dist/RustWTM-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $env:CANDIDATE_VERSION -DisposableMachine -Part upgrade
+      - name: Configure administrator startup and Task Manager
+        shell: pwsh
+        timeout-minutes: 5
+        run: scripts/ci/verify-upgrade.ps1 -BaselineMsi $env:BASELINE_MSI -CandidateMsi dist/RustWTM-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $env:CANDIDATE_VERSION -DisposableMachine -Part startup
+      - name: Repair
+        shell: pwsh
+        timeout-minutes: 5
+        run: scripts/ci/verify-upgrade.ps1 -BaselineMsi $env:BASELINE_MSI -CandidateMsi dist/RustWTM-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $env:CANDIDATE_VERSION -DisposableMachine -Part repair
+      - name: Reject the downgrade
+        shell: pwsh
+        timeout-minutes: 5
+        run: scripts/ci/verify-upgrade.ps1 -BaselineMsi $env:BASELINE_MSI -CandidateMsi dist/RustWTM-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $env:CANDIDATE_VERSION -DisposableMachine -Part downgrade
+      - name: Uninstall and keep the data
+        shell: pwsh
+        timeout-minutes: 5
+        run: scripts/ci/verify-upgrade.ps1 -BaselineMsi $env:BASELINE_MSI -CandidateMsi dist/RustWTM-test.msi -BaselineVersion $env:BASELINE_VERSION -CandidateVersion $env:CANDIDATE_VERSION -DisposableMachine -Part uninstall
 
       - name: Collect upgrade diagnostics
         if: failure() || cancelled()
