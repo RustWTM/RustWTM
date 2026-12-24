@@ -89,3 +89,19 @@ cargo build --locked --release --workspace
 
 The hardware helper is optional. See [hardware setup](hardware.md) for its
 .NET build requirement and [Telegram](telegram.md) for custom build profiles.
+
+## Dark or broken window
+
+RustWTM draws its window with OpenGL. Some old graphics drivers draw it dark,
+with missing parts, or crash. RustWTM can use the software renderer of Windows
+10 and later instead. Close RustWTM, also in the tray, and start it with:
+
+```powershell
+.\rustwtm.exe --software-rendering
+```
+
+If that helps, keep it for every start, including at sign-in and as
+administrator: in *Edit environment variables for your account*, add
+`RUSTWTM_SOFTWARE_RENDERING` with the value `1`, then sign out and in again.
+Delete the variable to go back. Software rendering uses more processor time
+and memory, so leave it off when the window looks right.

@@ -59,6 +59,7 @@ mod process_columns;
 mod processes;
 mod program_marks;
 mod release_notes;
+mod renderer;
 mod resource_strip;
 mod rules;
 mod screen_awake;
@@ -203,9 +204,18 @@ fn main() -> eframe::Result {
             None
         };
     harden();
+    let mut options = options(!background);
+    if renderer::software(&args, std::env::var_os(renderer::SOFTWARE_VAR).as_deref()) {
+        // wgpu loads Direct3D by bare file names, which would also be looked
+        // for beside a portable rustwtm.exe. Only here: it stays in force.
+        match wtm_sys::modules::load_only_from_system32() {
+            Ok(()) => renderer::use_software(&mut options),
+            Err(error) => eprintln!("software rendering unavailable: {error}"),
+        }
+    }
     eframe::run_native(
         "RustWTM",
-        options(!background),
+        options,
         Box::new(move |cc| {
             // Signing out, shutting down or an installer replacing our files
             // closes RustWTM even while it waits in the tray.

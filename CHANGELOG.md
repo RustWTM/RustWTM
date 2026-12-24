@@ -20,6 +20,9 @@ All notable changes to this project are documented here. The format follows
 - **Windows on ARM64**: releases include a portable ZIP built for ARM64,
   `rustwtm-aarch64-pc-windows-msvc.zip`. There is no ARM64 installer yet; the
   update notice there opens the release page.
+- **Software rendering**: `rustwtm.exe --software-rendering` draws the window
+  without the graphics driver, for PCs whose OpenGL driver shows it dark or
+  broken. See [installation](docs/installation.md#dark-or-broken-window).
 
 ### Changed
 

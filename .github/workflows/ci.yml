@@ -43,6 +43,11 @@ jobs:
         # A normal run takes minutes; a stuck test must not hold the job for hours.
         timeout-minutes: 30
         run: cargo test --workspace
+
+      # This machine has no usable OpenGL, like a PC with a broken driver.
+      - name: Software rendering draws a real window
+        timeout-minutes: 10
+        run: cargo test -p wtm-gui renderer::tests::software_rendering_draws_a_real_window -- --ignored --exact
         env:
           # The runner is an elevated, disposable VM: also exercise service
           # install / uninstall, from the build folder.

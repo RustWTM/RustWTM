@@ -27,7 +27,8 @@ wtm-ipc.workspace = true
 wtm-policy.workspace = true
 chrono.workspace = true
 # Rendered with OpenGL (glow): the default wgpu back end loads Direct3D and
-# Vulkan drivers and costs the window close to 200 MB more memory.
+# Vulkan drivers and costs the window close to 200 MB more memory. wgpu is
+# built in with Direct3D 12 alone, for `--software-rendering` (renderer.rs).
 eframe = { workspace = true, features = [
     "accesskit",
     "clipboard",
@@ -36,6 +37,7 @@ eframe = { workspace = true, features = [
     "links",
     "persistence",
     "system_fonts",
+    "wgpu_no_default_features",
 ] }
 egui_extras.workspace = true
 egui_plot.workspace = true
@@ -44,6 +46,7 @@ raw-window-handle = "0.6.2"
 serde.workspace = true
 serde_json.workspace = true
 tray-icon.workspace = true
+wgpu = { workspace = true, features = ["dx12", "std", "wgsl"] }
 winreg.workspace = true
 
 [build-dependencies]

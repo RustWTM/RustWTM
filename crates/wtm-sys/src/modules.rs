@@ -573,6 +573,18 @@ fn signer_name(state: HANDLE) -> Option<String> {
     }
 }
 
+/// From now on this process finds DLLs loaded by bare file name only in
+/// System32, not beside its program, in the current folder or on PATH.
+/// Loads by full path are unaffected.
+pub fn load_only_from_system32() -> crate::Result<()> {
+    use windows::Win32::System::LibraryLoader::{
+        LOAD_LIBRARY_SEARCH_SYSTEM32, SetDefaultDllDirectories,
+    };
+    // SAFETY: plain call with a valid flag.
+    unsafe { SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_SYSTEM32)? };
+    Ok(())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
