@@ -815,7 +815,9 @@ mod tests {
         let mut snap = d.snapshot.as_deref().unwrap().clone();
         snap.processes = (0..apps)
             .map(|i| {
-                let mut p = proc(1000 + i * 4, 4, &format!("app{i}.exe"), 0.1);
+                // Windows numbers processes in fours: never this test's own
+                // number, which the map leaves out as RustWTM itself.
+                let mut p = proc(1001 + i * 4, 4, &format!("app{i}.exe"), 0.1);
                 p.private_working_set = u64::from(apps - i) << 26;
                 p
             })
