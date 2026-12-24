@@ -19,6 +19,10 @@ All notable changes to this project are documented here. The format follows
   Protect, so related pages stand together. Click a group's heading to fold it
   away; RustWTM remembers it, and the page you are on always stays listed. No
   page is hidden by itself. The idea came from @drizxy2 (#26).
+- **Missing CPU temperature is explained where you see it**: when the PawnIO
+  driver is not installed, Sensors & cooling says so in a coloured box in your
+  language, with a link to the driver and a button that copies its install
+  command (#31).
 
 ## [0.44.0] - 2026-12-24
 

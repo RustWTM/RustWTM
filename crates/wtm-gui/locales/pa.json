@@ -2435,5 +2435,9 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "ਖੱਬੇ ਨੈਵੀਗੇਸ਼ਨ ਸਾਈਡਬਾਰ ਉੱਤੇ ਹਲਕਾ Windows 11 ਮਾਈਕਾ ਪਿਛੋਕੜ ਲਾਗੂ ਕਰੋ",
   "Restart RustWTM for the Mica window change to take effect.": "Mica ਵਿੰਡੋ ਤਬਦੀਲੀ ਲਾਗੂ ਕਰਨ ਲਈ RustWTM ਨੂੰ ਮੁੜ-ਚਾਲੂ ਕਰੋ।",
   "HARDWARE": "ਹਾਰਡਵੇਅਰ",
-  "APPS": "ਐਪਸ"
+  "APPS": "ਐਪਸ",
+  "CPU temperature needs the PawnIO driver": "CPU ਤਾਪਮਾਨ ਲਈ PawnIO ਡਰਾਈਵਰ ਲੋੜੀਂਦਾ ਹੈ",
+  "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "CPU ਪਾਵਰ ਅਤੇ ਕਲਾਕ ਅਤੇ ਮਦਰਬੋਰਡ ਸੈਂਸਰਾਂ ਲਈ ਵੀ ਇਹ ਲੋੜੀਂਦਾ ਹੈ। ਇੰਸਟਾਲ ਕਰਨ ਤੋਂ ਬਾਅਦ Windows ਜਾਂ RustWTM ਸੇਵਾ ਮੁੜ ਚਾਲੂ ਕਰੋ।",
+  "Get PawnIO": "PawnIO ਪ੍ਰਾਪਤ ਕਰੋ",
+  "Copy install command": "ਇੰਸਟਾਲ ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ"
 }

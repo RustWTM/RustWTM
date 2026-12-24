@@ -2435,5 +2435,9 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Zastosuj subtelne tło Windows 11 Mica dla lewego paska nawigacji",
   "Restart RustWTM for the Mica window change to take effect.": "Uruchom ponownie RustWTM, aby zmiana okna Mica zaczęła obowiązywać.",
   "HARDWARE": "SPRZĘT",
-  "APPS": "APLIKACJE"
+  "APPS": "APLIKACJE",
+  "CPU temperature needs the PawnIO driver": "Temperatura CPU wymaga sterownika PawnIO",
+  "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "Wymagają go też moc i taktowanie CPU oraz czujniki płyty głównej. Po instalacji uruchom ponownie system Windows lub usługę RustWTM.",
+  "Get PawnIO": "Pobierz PawnIO",
+  "Copy install command": "Kopiuj polecenie instalacji"
 }

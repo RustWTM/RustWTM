@@ -110,6 +110,46 @@ fn range(kind: SensorKind, min: f32, max: f32) -> String {
     crate::i18n::decimal(format!("{min:.digits$} – {max:.digits$} {}", kind.unit()))
 }
 
+/// What the hardware helper's notice says when only the driver is missing.
+const PAWNIO_MISSING: &str = "need the PawnIO driver, which is not installed.";
+
+/// Why the CPU temperature is missing, and the two ways to get the driver.
+fn pawnio_missing(ui: &mut Ui) {
+    let color = crate::theme::warn();
+    crate::overview::tinted(ui, color, |ui| {
+        ui.horizontal(|ui| {
+            crate::overview::disc(ui, color, "!", 22.0);
+            ui.vertical(|ui| {
+                ui.add(
+                    egui::Label::new(
+                        RichText::new(crate::i18n::tr("CPU temperature needs the PawnIO driver"))
+                            .size(15.0)
+                            .color(crate::theme::text_color(ui, color)),
+                    )
+                    .wrap(),
+                );
+                ui.add(
+                    egui::Label::new(crate::i18n::tr(
+                        "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.",
+                    ))
+                    .wrap(),
+                );
+                ui.horizontal_wrapped(|ui| {
+                    ui.hyperlink_to(crate::i18n::tr("Get PawnIO"), "https://pawnio.eu");
+                    let command = "winget install namazso.PawnIO";
+                    if ui
+                        .button(crate::i18n::tr("Copy install command"))
+                        .on_hover_text(command)
+                        .clicked()
+                    {
+                        ui.ctx().copy_text(command.into());
+                    }
+                });
+            });
+        });
+    });
+}
+
 pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiCommand> {
     let report = &data.hardware;
     view.observe(report);
@@ -155,8 +195,17 @@ pub fn sensors(ui: &mut Ui, data: &Data, view: &mut SensorsView) -> Vec<UiComman
             view.reset_extremes(report);
         }
     });
-    if !report.notice.is_empty() {
-        ui.label(RichText::new(crate::i18n::message(&report.notice).as_ref()).weak());
+    let notice = match report.notice.split_once(PAWNIO_MISSING) {
+        Some((_, rest)) => {
+            pawnio_missing(ui);
+            // Errors of single devices follow the sentence on the driver.
+            rest.split_once("or Windows.")
+                .map_or("", |(_, errors)| errors.trim())
+        }
+        None => report.notice.as_str(),
+    };
+    if !notice.is_empty() {
+        ui.label(RichText::new(crate::i18n::message(notice).as_ref()).weak());
     }
     if !fresh && !report.sensors.is_empty() {
         ui.colored_label(
@@ -667,6 +716,37 @@ mod tests {
                 },
             )
     }
+    #[test]
+    fn a_missing_driver_is_explained_with_a_way_to_get_it() {
+        // Keep in step with `Notice` in hardware/Wtm.Hardware/Program.cs.
+        let helper = include_str!("../../../hardware/Wtm.Hardware/Program.cs");
+        assert!(helper.contains(PAWNIO_MISSING));
+        let title = "CPU temperature needs the PawnIO driver";
+        let mut h = harness();
+        h.run_steps(2);
+        assert!(h.query_by_label(title).is_none());
+        h.state_mut().data.hardware.notice = format!(
+            "CPU temperature {PAWNIO_MISSING} Install it, then restart the RustWTM service or Windows. Disk 1: no answer"
+        );
+        h.run_steps(2);
+        assert!(h.query_by_label(title).is_some());
+        assert!(h.query_by_label("Get PawnIO").is_some());
+        assert!(h.query_by_label("Disk 1: no answer").is_some());
+        h.get_by_label("Copy install command").click();
+        h.step();
+        let copied = |h: &Harness<'_, State>| {
+            h.output().platform_output.commands.iter().any(|c| {
+                matches!(c, egui::OutputCommand::CopyText(t) if t == "winget install namazso.PawnIO")
+            })
+        };
+        assert!(copied(&h));
+        // Any other notice stays as it was.
+        h.state_mut().data.hardware.notice = "Sensor collection failed: x".into();
+        h.run_steps(2);
+        assert!(h.query_by_label(title).is_none());
+        assert!(h.query_by_label("Sensor collection failed: x").is_some());
+    }
+
     #[test]
     fn resetting_min_max_keeps_each_sample_once() {
         let report = fixture();

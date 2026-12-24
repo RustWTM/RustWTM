@@ -2435,5 +2435,9 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "为左侧导航栏应用柔和的 Windows 11 云母背景",
   "Restart RustWTM for the Mica window change to take effect.": "重启 RustWTM 以使 Mica 窗口更改生效。",
   "HARDWARE": "硬件",
-  "APPS": "应用"
+  "APPS": "应用",
+  "CPU temperature needs the PawnIO driver": "读取 CPU 温度需要 PawnIO 驱动程序",
+  "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "CPU 功耗、频率和主板传感器也需要它。安装后，请重新启动 Windows 或 RustWTM 服务。",
+  "Get PawnIO": "获取 PawnIO",
+  "Copy install command": "复制安装命令"
 }

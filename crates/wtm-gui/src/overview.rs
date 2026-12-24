@@ -684,7 +684,7 @@ impl Bands {
 }
 
 /// A full-width surface tinted with `color`, marked on its left edge.
-fn tinted<R>(ui: &mut Ui, color: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
+pub(crate) fn tinted<R>(ui: &mut Ui, color: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
     let strength = if ui.visuals().dark_mode { 0.15 } else { 0.11 };
     let out = egui::Frame::new()
         .fill(mix(crate::theme::card_fill(ui), color, strength))
@@ -712,7 +712,7 @@ fn tinted<R>(ui: &mut Ui, color: Color32, add: impl FnOnce(&mut Ui) -> R) -> R {
 }
 
 /// A filled disc with a white glyph in a soft halo.
-fn disc(ui: &mut Ui, color: Color32, glyph: &str, diameter: f32) {
+pub(crate) fn disc(ui: &mut Ui, color: Color32, glyph: &str, diameter: f32) {
     let (rect, _) = ui.allocate_exact_size(egui::Vec2::splat(diameter + 8.0), egui::Sense::hover());
     let painter = ui.painter();
     painter.circle_filled(

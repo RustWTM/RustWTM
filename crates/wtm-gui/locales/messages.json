@@ -14620,5 +14620,29 @@
     "de": "APPS",
     "fr": "APPLICATIONS",
     "es": "APLICACIONES"
+  },
+  "CPU temperature needs the PawnIO driver": {
+    "tr": "CPU sıcaklığı için PawnIO sürücüsü gerekir",
+    "de": "Für die CPU-Temperatur wird der PawnIO-Treiber benötigt",
+    "fr": "La température du CPU nécessite le pilote PawnIO",
+    "es": "La temperatura de la CPU necesita el controlador PawnIO"
+  },
+  "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": {
+    "tr": "CPU gücü ve saat hızları ile anakart sensörleri için de gerekir. Kurduktan sonra Windows'u veya RustWTM servisini yeniden başlatın.",
+    "de": "CPU-Leistung, CPU-Takt und Mainboard-Sensoren benötigen ihn ebenfalls. Starten Sie nach der Installation Windows oder den RustWTM-Dienst neu.",
+    "fr": "La puissance et les fréquences du CPU ainsi que les capteurs de la carte mère en ont aussi besoin. Après l'installation, redémarrez Windows ou le service RustWTM.",
+    "es": "La potencia y las frecuencias de la CPU y los sensores de la placa base también lo necesitan. Después de instalarlo, reinicia Windows o el servicio RustWTM."
+  },
+  "Get PawnIO": {
+    "tr": "PawnIO'yu edinin",
+    "de": "PawnIO herunterladen",
+    "fr": "Obtenir PawnIO",
+    "es": "Obtener PawnIO"
+  },
+  "Copy install command": {
+    "tr": "Kurulum komutunu kopyala",
+    "de": "Installationsbefehl kopieren",
+    "fr": "Copier la commande d'installation",
+    "es": "Copiar comando de instalación"
   }
 }
