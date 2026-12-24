@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-24
+
+[Release scope and validation](docs/0.44.0-review.md)
+
 ### Added
 
 - **Live map**: a new page shows your running apps as orbs around the
@@ -13,20 +17,18 @@ All notable changes to this project are documented here. The format follows
   are disk and I/O, and dots are network traffic. Point at an app for its
   numbers, or click it to find it in the process list. The page moves only
   while it is open, has a Pause button, and stands still for outdated data.
-- The optional hardware helper now builds for Windows ARM64 with
-  `-RuntimeIdentifier win-arm64`. It reads CPU clocks, load, cluster power
-  and thermal zones from Windows where available, avoiding a CPU detection
-  failure on Snapdragon. It also reports battery and memory sensors.
-- **Windows on ARM64**: releases include a portable ZIP built for ARM64,
-  `rustwtm-aarch64-pc-windows-msvc.zip`. There is no ARM64 installer yet; the
-  update notice there opens the release page.
+- **Windows on ARM64**: releases now include a portable ZIP built for ARM64,
+  `rustwtm-aarch64-pc-windows-msvc.zip`. On Snapdragon PCs the hardware page
+  reads CPU clocks, load, cluster power, thermal zones, battery and memory
+  from Windows, where the PC offers them. There is no ARM64 installer yet:
+  the update notice opens the release page. Thanks to @drussilla (#29).
 - **Software rendering**: `rustwtm.exe --software-rendering` draws the window
   without the graphics driver, for PCs whose OpenGL driver shows it dark or
-  broken. See [installation](docs/installation.md#dark-or-broken-window).
+  broken (#30). See
+  [installation](docs/installation.md#dark-or-broken-window).
 
 ### Changed
 
-- The updater takes only the installer for its own processor type.
 - **Motion and light**: opened pages rise into place, the sidebar highlight
   slides to the page you choose, Overview gauges glide to each new reading and
   the newest point of its charts beats once. Charts and gauges have a soft
@@ -34,14 +36,15 @@ All notable changes to this project are documented here. The format follows
   animated: what you read is what was measured.
 - Interface motion also stops when "Animation effects" is off in Windows, as
   with "Reduce interface animation" in Settings > Appearance.
-- **Lighter in the background**: CPU speed and scheduler counters are read only
-  while the CPU page is open. On a PC with 1,000 processes this took about
-  33 ms of every second.
-- Program signatures are checked only while the process list is open. Checking
-  a large program takes a second of processor time, and 0.43.0 did so for
-  every process it started. A program that keeps starting now rests for 100
-  times as long as its last check took, at most two minutes. Until the next
-  check the list says "Not checked yet", or keeps the last warning.
+- **Less work in the background**: CPU speed and scheduler counters are read
+  only while the CPU page is open. On a PC with 1,000 processes this took
+  about 33 ms of every second.
+- Program signatures are checked only while the process list is open. A
+  program that keeps starting rests between checks, at most two minutes.
+  Until the next check the list says "Not checked yet", or keeps the last
+  warning.
+- The updater takes only the installer for its own processor type.
+- `rustwtm.exe` is about 4.5 MB larger, for the software renderer.
 
 ## [0.43.0] - 2026-12-23
 
