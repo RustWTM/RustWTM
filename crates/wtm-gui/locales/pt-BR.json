@@ -2430,5 +2430,8 @@
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "O tamanho é a memória. Mais perto, mais quente e mais rápido é mais CPU. Traços são disco e E/S, pontos são tráfego de rede.",
   "{0} quieter apps are not shown": "{0} aplicativos mais tranquilos não são mostrados",
   "Not checked yet": "Ainda não verificado",
-  "This program started again a moment ago. Its file is checked again within two minutes.": "Este programa acabou de ser iniciado novamente. Seu arquivo será verificado de novo em até dois minutos."
+  "This program started again a moment ago. Its file is checked again within two minutes.": "Este programa acabou de ser iniciado novamente. Seu arquivo será verificado de novo em até dois minutos.",
+  "Sidebar Mica effect": "Efeito Mica na barra lateral",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Aplicar um sutil efeito Mica do Windows 11 à barra de navegação esquerda",
+  "Restart RustWTM for the Mica window change to take effect.": "Reinicie o RustWTM para que a alteração da janela Mica entre em vigor."
 }

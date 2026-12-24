@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **Sidebar Mica effect**: on Windows 11 22H2 and later, Settings > Appearance
+  can let the desktop's colours show softly through the sidebar. It is off by
+  default and takes effect after a restart of RustWTM. The OLED theme and
+  software rendering keep a solid sidebar. Thanks to @Phatdeptraiqua0807 (#15).
+
 ## [0.44.0] - 2026-12-24
 
 [Release scope and validation](docs/0.44.0-review.md)

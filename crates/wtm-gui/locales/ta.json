@@ -2430,5 +2430,8 @@
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "அளவு என்பது நினைவகம். அதிக அருகில், அதிக சூடான நிறம், அதிக வேகம் என்றால் அதிக CPU. கோடுகள் வட்டு மற்றும் I/O, புள்ளிகள் பிணையப் போக்குவரத்து.",
   "{0} quieter apps are not shown": "அமைதியான {0} செயலிகள் காட்டப்படவில்லை",
   "Not checked yet": "இன்னும் சரிபார்க்கப்படவில்லை",
-  "This program started again a moment ago. Its file is checked again within two minutes.": "இந்த நிரல் இப்போதுதான் மீண்டும் தொடங்கியது. அதன் கோப்பு இரண்டு நிமிடங்களுக்குள் மீண்டும் சரிபார்க்கப்படும்."
+  "This program started again a moment ago. Its file is checked again within two minutes.": "இந்த நிரல் இப்போதுதான் மீண்டும் தொடங்கியது. அதன் கோப்பு இரண்டு நிமிடங்களுக்குள் மீண்டும் சரிபார்க்கப்படும்.",
+  "Sidebar Mica effect": "பக்கப்பட்டி மைக்கா விளைவு",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "இடது வழிசெலுத்தல் பக்கப்பட்டியில் மென்மையான Windows 11 மைக்கா பின்னணியைப் பயன்படுத்து",
+  "Restart RustWTM for the Mica window change to take effect.": "Mica சாளர மாற்றம் நடைமுறைக்கு வர RustWTM-ஐ மறுதொடக்கம் செய்யவும்."
 }

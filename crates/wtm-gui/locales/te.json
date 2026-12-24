@@ -2430,5 +2430,8 @@
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "పరిమాణం అంటే మెమరీ. మరింత దగ్గర, మరింత వెచ్చని రంగు, మరింత వేగం అంటే ఎక్కువ CPU. గీతలు డిస్క్ మరియు I/O, చుక్కలు నెట్‌వర్క్ ట్రాఫిక్.",
   "{0} quieter apps are not shown": "మరో {0} నిశ్శబ్ద యాప్‌లు చూపబడలేదు",
   "Not checked yet": "ఇంకా తనిఖీ చేయలేదు",
-  "This program started again a moment ago. Its file is checked again within two minutes.": "ఈ ప్రోగ్రామ్ ఇప్పుడే మళ్లీ ప్రారంభమైంది. దాని ఫైల్ రెండు నిమిషాల్లో మళ్లీ తనిఖీ చేయబడుతుంది."
+  "This program started again a moment ago. Its file is checked again within two minutes.": "ఈ ప్రోగ్రామ్ ఇప్పుడే మళ్లీ ప్రారంభమైంది. దాని ఫైల్ రెండు నిమిషాల్లో మళ్లీ తనిఖీ చేయబడుతుంది.",
+  "Sidebar Mica effect": "సైడ్‌బార్ మైకా ప్రభావం",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "ఎడమ నావిగేషన్ సైడ్‌బార్‌కు సున్నితమైన Windows 11 మైకా నేపథ్యాన్ని వర్తింపజేయండి",
+  "Restart RustWTM for the Mica window change to take effect.": "Mica విండో మార్పు అమలు కావడానికి RustWTMని పునఃప్రారంభించండి."
 }

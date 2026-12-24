@@ -2430,5 +2430,8 @@
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "大きさはメモリです。中心に近く、暖色で、速いほど CPU 使用量が多くなります。破線はディスクと I/O、点はネットワーク通信です。",
   "{0} quieter apps are not shown": "負荷の低い {0} 個のアプリは表示していません",
   "Not checked yet": "未確認",
-  "This program started again a moment ago. Its file is checked again within two minutes.": "このプログラムは再び開始されたばかりです。ファイルは 2 分以内に再確認されます。"
+  "This program started again a moment ago. Its file is checked again within two minutes.": "このプログラムは再び開始されたばかりです。ファイルは 2 分以内に再確認されます。",
+  "Sidebar Mica effect": "サイドバーのマイカ効果",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "左側のナビゲーションサイドバーに控えめな Windows 11 マイカ背景を適用します",
+  "Restart RustWTM for the Mica window change to take effect.": "Mica ウィンドウの変更を反映するには RustWTM を再起動してください。"
 }

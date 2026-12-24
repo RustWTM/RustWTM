@@ -23,6 +23,12 @@ Language and theme keep their own existing persistence.
 Reduced interface animation also disables automatic scroll-to-item animations
 in either theme. Turning it off restores normal automatic scrolling.
 
+**Sidebar Mica effect** (Windows 11 22H2 and later, off by default) lets the
+desktop's colours show softly through the sidebar after a restart of RustWTM.
+Windows draws a plain colour instead while **Transparency effects** is off in
+its Settings > Personalization > Colors. The sidebar stays solid in the OLED
+theme, and the option is not offered with software rendering.
+
 **Settings → This window → Quick setup** reopens the skippable five-step welcome
 flow. It also appears on first use and once after each version change. Current
 language, theme, display, process and tray choices become the starting draft;

@@ -2430,5 +2430,8 @@
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "大小表示内存。越靠近中心、颜色越暖、移动越快，CPU 使用越多。短线表示磁盘和 I/O，圆点表示网络流量。",
   "{0} quieter apps are not shown": "还有 {0} 个较安静的应用未显示",
   "Not checked yet": "尚未检查",
-  "This program started again a moment ago. Its file is checked again within two minutes.": "此程序刚刚再次启动。其文件将在两分钟内重新检查。"
+  "This program started again a moment ago. Its file is checked again within two minutes.": "此程序刚刚再次启动。其文件将在两分钟内重新检查。",
+  "Sidebar Mica effect": "侧边栏云母效果",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "为左侧导航栏应用柔和的 Windows 11 云母背景",
+  "Restart RustWTM for the Mica window change to take effect.": "重启 RustWTM 以使 Mica 窗口更改生效。"
 }

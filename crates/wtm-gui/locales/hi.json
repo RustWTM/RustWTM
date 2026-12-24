@@ -2430,5 +2430,8 @@
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "आकार मेमोरी है। अधिक पास, अधिक गर्म रंग और अधिक तेज़ यानी अधिक CPU। डैश डिस्क और I/O हैं, बिंदु नेटवर्क ट्रैफ़िक हैं।",
   "{0} quieter apps are not shown": "{0} शांत ऐप नहीं दिखाए गए",
   "Not checked yet": "अभी जाँचा नहीं गया",
-  "This program started again a moment ago. Its file is checked again within two minutes.": "यह प्रोग्राम अभी-अभी फिर से शुरू हुआ है। इसकी फ़ाइल दो मिनट के भीतर फिर से जाँची जाएगी।"
+  "This program started again a moment ago. Its file is checked again within two minutes.": "यह प्रोग्राम अभी-अभी फिर से शुरू हुआ है। इसकी फ़ाइल दो मिनट के भीतर फिर से जाँची जाएगी।",
+  "Sidebar Mica effect": "साइडबार माइका प्रभाव",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "बाएँ नेविगेशन साइडबार पर हल्का Windows 11 माइका बैकड्रॉप लागू करें",
+  "Restart RustWTM for the Mica window change to take effect.": "Mica विंडो परिवर्तन लागू होने के लिए RustWTM को पुनः आरंभ करें।"
 }

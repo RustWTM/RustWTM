@@ -2430,5 +2430,8 @@
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "Ukubwa ni kumbukumbu. Karibu zaidi, rangi ya joto zaidi na kasi zaidi ni CPU zaidi. Vistari ni diski na I/O, nukta ni trafiki ya mtandao.",
   "{0} quieter apps are not shown": "Programu {0} tulivu zaidi hazionyeshwi",
   "Not checked yet": "Bado haijakaguliwa",
-  "This program started again a moment ago. Its file is checked again within two minutes.": "Programu hii imeanza tena muda mfupi uliopita. Faili yake itakaguliwa tena ndani ya dakika mbili."
+  "This program started again a moment ago. Its file is checked again within two minutes.": "Programu hii imeanza tena muda mfupi uliopita. Faili yake itakaguliwa tena ndani ya dakika mbili.",
+  "Sidebar Mica effect": "Athari ya Mica ya upau wa kando",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Tumia mandharinyuma hafifu ya Windows 11 Mica kwenye upau wa kushoto wa usogezaji",
+  "Restart RustWTM for the Mica window change to take effect.": "Anzisha tena RustWTM ili mabadiliko ya dirisha la Mica yaanze kutumika."
 }

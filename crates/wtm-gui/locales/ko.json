@@ -2430,5 +2430,8 @@
   "Size is memory. Closer, warmer and faster is more CPU. Dashes are disk and I/O, dots are network traffic.": "크기는 메모리입니다. 더 가깝고 따뜻한 색이며 빠를수록 CPU를 더 많이 씁니다. 대시는 디스크 및 I/O, 점은 네트워크 트래픽입니다.",
   "{0} quieter apps are not shown": "사용량이 적은 앱 {0}개는 표시되지 않음",
   "Not checked yet": "아직 확인되지 않음",
-  "This program started again a moment ago. Its file is checked again within two minutes.": "이 프로그램이 방금 다시 시작되었습니다. 파일은 2분 이내에 다시 확인됩니다."
+  "This program started again a moment ago. Its file is checked again within two minutes.": "이 프로그램이 방금 다시 시작되었습니다. 파일은 2분 이내에 다시 확인됩니다.",
+  "Sidebar Mica effect": "사이드바 마이카 효과",
+  "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "왼쪽 탐색 사이드바에 은은한 Windows 11 마이카 배경을 적용합니다",
+  "Restart RustWTM for the Mica window change to take effect.": "Mica 창 변경 사항을 적용하려면 RustWTM을 다시 시작하세요."
 }

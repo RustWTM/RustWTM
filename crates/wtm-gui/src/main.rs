@@ -102,21 +102,28 @@ fn restore_window_bounds(viewport: egui::ViewportBuilder) -> egui::ViewportBuild
 }
 
 /// `visible: false` starts hidden in the tray (`--background`, used at sign-in).
-fn options(visible: bool) -> eframe::NativeOptions {
+/// `transparent: true` is only requested when the user opted into Windows 11
+/// sidebar Mica, so standard opaque OpenGL windows keep zero extra composition
+/// overhead.
+fn options(visible: bool, transparent: bool) -> eframe::NativeOptions {
+    let mut viewport = egui::ViewportBuilder::default()
+        .with_title("RustWTM")
+        .with_visible(visible)
+        .with_inner_size(DEFAULT_WINDOW_SIZE)
+        .with_min_inner_size(MIN_WINDOW_SIZE)
+        .with_icon(std::sync::Arc::new(egui::IconData {
+            rgba: logo::rgba(64),
+            width: 64,
+            height: 64,
+        }));
+    if transparent {
+        viewport = viewport.with_transparent(true);
+    }
     eframe::NativeOptions {
         // OpenGL: the window needs nothing more, and it loads far fewer
         // driver libraries than wgpu's Direct3D/Vulkan back ends.
         renderer: eframe::Renderer::Glow,
-        viewport: egui::ViewportBuilder::default()
-            .with_title("RustWTM")
-            .with_visible(visible)
-            .with_inner_size(DEFAULT_WINDOW_SIZE)
-            .with_min_inner_size(MIN_WINDOW_SIZE)
-            .with_icon(std::sync::Arc::new(egui::IconData {
-                rgba: logo::rgba(64),
-                width: 64,
-                height: 64,
-            })),
+        viewport,
         window_builder: Some(Box::new(restore_window_bounds)),
         ..Default::default()
     }
@@ -204,8 +211,12 @@ fn main() -> eframe::Result {
             None
         };
     harden();
-    let mut options = options(!background);
-    if renderer::software(&args, std::env::var_os(renderer::SOFTWARE_VAR).as_deref()) {
+    let software = renderer::software(&args, std::env::var_os(renderer::SOFTWARE_VAR).as_deref());
+    // The software renderer's window cannot be transparent.
+    let mica = (!software && wtm_core::window::is_mica_supported())
+        .then(preferences::sidebar_mica_preference);
+    let mut options = options(!background, mica == Some(true));
+    if software {
         // wgpu loads Direct3D by bare file names, which would also be looked
         // for beside a portable rustwtm.exe. Only here: it stays in force.
         match wtm_sys::modules::load_only_from_system32() {
@@ -223,7 +234,7 @@ fn main() -> eframe::Result {
             wtm_core::window::watch_session_end(move || tray::request_exit(&ctx));
             let accent_ctx = cc.egui_ctx.clone();
             wtm_core::window::watch_accent_change(move || accent_ctx.request_repaint());
-            Ok(Box::new(app::App::new(cc, background, startup_error)))
+            Ok(Box::new(app::App::new(cc, background, startup_error, mica)))
         }),
     )
 }
@@ -371,12 +382,14 @@ mod tests {
     #[test]
     fn window_options() {
         assert!(matches!(
-            super::options(true).renderer,
+            super::options(true, false).renderer,
             eframe::Renderer::Glow
         ));
-        let viewport = super::options(true).viewport;
-        assert_eq!(super::options(false).viewport.visible, Some(false));
+        let viewport = super::options(true, false).viewport;
+        assert_eq!(super::options(false, false).viewport.visible, Some(false));
         assert_eq!(viewport.title.as_deref(), Some("RustWTM"));
+        assert_eq!(viewport.transparent, None);
+        assert_eq!(super::options(true, true).viewport.transparent, Some(true));
         assert_eq!(viewport.inner_size, Some(eframe::egui::vec2(1240.0, 780.0)));
         assert_eq!(
             viewport.min_inner_size,
@@ -388,7 +401,7 @@ mod tests {
     #[test]
     fn startup_window_restoration_clamps_stale_small_geometry() {
         use eframe::egui;
-        let mut options = super::options(true);
+        let mut options = super::options(true, false);
         // eframe replaces inner_size with the saved geometry before invoking
         // the window-builder hook. This is the observed 64x64 startup state.
         let saved = options

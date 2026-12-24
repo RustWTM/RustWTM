@@ -557,6 +557,17 @@ struct UiState {
     accent_epoch: Option<u64>,
     /// Tracks window focus transitions to refresh the Windows accent on regain.
     window_focused: bool,
+    /// Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar.
+    sidebar_mica: bool,
+    /// Whether Mica can be used here: Windows supports it and the graphics
+    /// card draws the window.
+    mica_available: bool,
+    /// Whether this window was created with an alpha-capable viewport for Mica.
+    window_transparent: bool,
+    /// Last `(want_mica, dark_mode)` synchronized to the native window handle.
+    mica_applied: Option<(bool, bool)>,
+    /// Whether Windows DWM currently has Mica active on this window.
+    mica_active: bool,
     /// The Run new task dialog: command line and "as administrator".
     run_task: Option<(String, bool)>,
     overview_layout: crate::overview_layout::Layout,
@@ -615,11 +626,13 @@ struct UiState {
 mod onboarding_tests;
 
 impl App {
-    /// `background`: start hidden in the tray.
+    /// `background`: start hidden in the tray. `mica`: whether the window was
+    /// made transparent for Mica; `None` where Mica cannot be used at all.
     pub fn new(
         cc: &eframe::CreationContext<'_>,
         background: bool,
         startup_error: Option<String>,
+        mica: Option<bool>,
     ) -> Self {
         // Effective only when started elevated; harmless otherwise.
         wtm_core::control::enable_debug_privilege();
@@ -636,6 +649,21 @@ impl App {
                 .store(w.hwnd.get(), std::sync::atomic::Ordering::Relaxed);
         }
         let mut state = UiState::restored(cc.storage);
+        let window_transparent = mica == Some(true);
+        state.window_transparent = window_transparent;
+        state.mica_available = mica.is_some();
+        if !cfg!(test) {
+            state.sidebar_mica = crate::preferences::sidebar_mica_preference();
+        }
+        let hwnd = backend.window.load(std::sync::atomic::Ordering::Relaxed);
+        if window_transparent && hwnd != 0 {
+            let dark = cc.egui_ctx.theme() == egui::Theme::Dark;
+            let want_mica = state.sidebar_mica && !crate::theme::is_oled(&cc.egui_ctx);
+            if want_mica {
+                state.mica_active = wtm_core::window::set_mica_backdrop(hwnd, true, dark);
+                state.mica_applied = Some((true, dark));
+            }
+        }
         backend
             .notifications
             .store(state.notifications, std::sync::atomic::Ordering::Relaxed);
@@ -712,6 +740,7 @@ struct Prefs {
     tab: Tab,
     start_tab: Option<Tab>,
     nav_collapsed: Option<bool>,
+    sidebar_mica: bool,
     process_mode: crate::processes::ViewMode,
     process_sort: crate::processes::Col,
     process_descending: bool,
@@ -823,6 +852,7 @@ impl UiState {
             tab: self.tab,
             start_tab: self.start_tab,
             nav_collapsed: self.nav_collapsed,
+            sidebar_mica: self.sidebar_mica,
             process_mode: p.mode,
             process_sort: p.sort,
             process_descending: p.descending,
@@ -886,6 +916,7 @@ impl UiState {
         self.start_tab = prefs.start_tab.filter(|t| NAV.iter().any(|n| n.0 == *t));
         self.tab = self.start_tab.unwrap_or(prefs.tab);
         self.nav_collapsed = prefs.nav_collapsed;
+        self.sidebar_mica = prefs.sidebar_mica;
         let p = &mut self.processes;
         p.mode = prefs.process_mode;
         p.sort = prefs.process_sort;
@@ -983,6 +1014,11 @@ impl Default for UiState {
             nav_collapsed: None,
             accent_epoch: None,
             window_focused: false,
+            sidebar_mica: false,
+            mica_available: false,
+            window_transparent: false,
+            mica_applied: None,
+            mica_active: false,
             run_task: None,
             overview_layout: Default::default(),
             overview_editor: None,
@@ -1154,6 +1190,14 @@ impl eframe::App for App {
         }
     }
 
+    fn clear_color(&self, visuals: &egui::Visuals) -> [f32; 4] {
+        if self.state.mica_active {
+            egui::Rgba::TRANSPARENT.to_array()
+        } else {
+            visuals.window_fill().to_normalized_gamma_f32()
+        }
+    }
+
     fn ui(&mut self, ui: &mut Ui, _frame: &mut eframe::Frame) {
         let _language = crate::i18n::scope(self.state.language);
         let ctx = ui.ctx().clone();
@@ -1182,6 +1226,18 @@ impl eframe::App for App {
         state
             .desktop_monitor
             .show(&ctx, backend.shared_data(), &backend.window);
+        let dark = ctx.theme() == egui::Theme::Dark;
+        let want_mica =
+            state.window_transparent && state.sidebar_mica && !crate::theme::is_oled(&ctx);
+        let hwnd = backend.window.load(std::sync::atomic::Ordering::Relaxed);
+        if !state.window_transparent || hwnd == 0 {
+            state.mica_active = false;
+        } else if state.mica_applied != Some((want_mica, dark)) && (want_mica || state.mica_active)
+        {
+            state.mica_active = wtm_core::window::set_mica_backdrop(hwnd, want_mica, dark);
+            state.mica_applied = Some((want_mica, dark));
+            ctx.request_repaint();
+        }
         let frame_start = Instant::now();
         let mut data = backend.data();
         let data_ready = Instant::now();
@@ -1293,8 +1349,13 @@ impl eframe::App for App {
             nav_width(&ctx),
         );
         let collapsed = budget.nav_collapsed;
+        let nav_frame = if state.mica_active {
+            crate::theme::mica_surface()
+        } else {
+            crate::theme::surface(ui)
+        };
         egui::Panel::left("nav")
-            .frame(crate::theme::surface(ui))
+            .frame(nav_frame)
             .resizable(false)
             .exact_size(if collapsed { NAV_RAIL } else { nav_width(&ctx) })
             .show(ui, |ui| {
@@ -1337,6 +1398,23 @@ impl eframe::App for App {
                         },
                     );
                 });
+                if state.mica_active {
+                    let rect = ui.max_rect();
+                    let edge = ui
+                        .visuals()
+                        .widgets
+                        .noninteractive
+                        .bg_stroke
+                        .color
+                        .gamma_multiply(0.55);
+                    ui.painter().line_segment(
+                        [
+                            egui::pos2(rect.right() - 0.5, rect.top()),
+                            egui::pos2(rect.right() - 0.5, rect.bottom()),
+                        ],
+                        egui::Stroke::new(1.0, edge),
+                    );
+                }
             });
         egui::Panel::bottom("status")
             .frame(crate::theme::surface(ui).inner_margin(egui::Margin::symmetric(10, 4)))
@@ -2051,6 +2129,9 @@ impl eframe::App for App {
                                 ui,
                                 &mut state.display,
                                 &mut state.nav_collapsed,
+                                &mut state.sidebar_mica,
+                                state.mica_available,
+                                state.window_transparent,
                             );
                             crate::theme::option_group(ui, crate::i18n::tr("Overview"));
                             if ui
@@ -8898,7 +8979,7 @@ mod tests {
             .allow_missing_glyphs()
             .with_size([1300.0, 850.0])
             .build_eframe(|cc| {
-                let mut app = App::new(cc, false, None);
+                let mut app = App::new(cc, false, None, None);
                 app.state.language = crate::i18n::Language::English;
                 app
             });
@@ -9385,6 +9466,7 @@ mod tests {
             tab: Tab::Performance,
             language: crate::i18n::Language::French,
             nav_collapsed: Some(true),
+            sidebar_mica: true,
             // Turned off from the tray menu.
             notifications: false,
             ..UiState::default()
@@ -13484,6 +13566,25 @@ o-such-folder",
             h.run_steps(2);
             assert_eq!(h.state().state.tab, Tab::Settings);
         }
+    }
+
+    #[test]
+    fn clear_color_is_transparent_only_when_mica_is_active() {
+        use eframe::App as _;
+        let (backend, _rx) = Backend::offline(data());
+        let mut app = App {
+            backend,
+            state: UiState::default(),
+            tray: None,
+            frames: Default::default(),
+        };
+        let visuals = egui::Visuals::dark();
+        assert_eq!(
+            app.clear_color(&visuals),
+            visuals.window_fill().to_normalized_gamma_f32()
+        );
+        app.state.mica_active = true;
+        assert_eq!(app.clear_color(&visuals), [0.0, 0.0, 0.0, 0.0]);
     }
 
     #[test]
