@@ -17,9 +17,13 @@ All notable changes to this project are documented here. The format follows
   `-RuntimeIdentifier win-arm64`. It reads CPU clocks, load, cluster power
   and thermal zones from Windows where available, avoiding a CPU detection
   failure on Snapdragon. It also reports battery and memory sensors.
+- **Windows on ARM64**: releases include a portable ZIP built for ARM64,
+  `rustwtm-aarch64-pc-windows-msvc.zip`. There is no ARM64 installer yet; the
+  update notice there opens the release page.
 
 ### Changed
 
+- The updater takes only the installer for its own processor type.
 - **Motion and light**: opened pages rise into place, the sidebar highlight
   slides to the page you choose, Overview gauges glide to each new reading and
   the newest point of its charts beats once. Charts and gauges have a soft

@@ -72,8 +72,22 @@ struct ApiAsset {
     browser_download_url: String,
 }
 
+/// How the name of the installer for this build's processor type ends. A
+/// release may hold packages for others, which Windows would refuse to
+/// install here.
+const INSTALLER_SUFFIX: &str = if cfg!(target_arch = "aarch64") {
+    "-arm64.msi"
+} else {
+    "-x64.msi"
+};
+
 /// Reads the API's answer for one release.
 pub fn parse_release(json: &[u8]) -> Result<Release, String> {
+    parse_release_for(json, INSTALLER_SUFFIX)
+}
+
+/// [`parse_release`] with the installer whose name ends in `suffix`.
+fn parse_release_for(json: &[u8], suffix: &str) -> Result<Release, String> {
     let r: ApiRelease =
         serde_json::from_slice(json).map_err(|e| format!("unexpected answer: {e}"))?;
     if r.draft || r.prerelease {
@@ -90,7 +104,7 @@ pub fn parse_release(json: &[u8]) -> Result<Release, String> {
     let msi = r
         .assets
         .iter()
-        .find(|a| a.name.to_ascii_lowercase().ends_with(".msi"))
+        .find(|a| a.name.to_ascii_lowercase().ends_with(suffix))
         .and_then(|a| {
             Some((
                 a.browser_download_url.clone(),
@@ -514,12 +528,12 @@ mod tests {
     fn repository_transfer_keeps_discovery_and_asset_pairs_on_the_same_identity() {
         for repository in ["ersinkoc/RustWTM", "rustwtm/rustwtm"] {
             let base = format!("https://github.com/{repository}/releases");
-            let installer = format!("{base}/download/v0.28.0/RustWTM-0.28.0-x64.msi");
+            let installer = format!("{base}/download/v0.28.0/RustWTM-0.28.0{INSTALLER_SUFFIX}");
             let json = serde_json::json!({
                 "tag_name": "v0.28.0", "html_url": format!("{base}/tag/v0.28.0"),
                 "assets": [
-                    {"name":"RustWTM-0.28.0-x64.msi","browser_download_url":installer},
-                    {"name":"RustWTM-0.28.0-x64.msi.sha256","browser_download_url":format!("{installer}.sha256")}
+                    {"name":format!("RustWTM-0.28.0{INSTALLER_SUFFIX}"),"browser_download_url":installer},
+                    {"name":format!("RustWTM-0.28.0{INSTALLER_SUFFIX}.sha256"),"browser_download_url":format!("{installer}.sha256")}
                 ]
             });
             let release = latest_with(|url| {
@@ -583,8 +597,24 @@ mod tests {
     }
 
     #[test]
+    fn offers_only_the_installer_for_this_processor_type() {
+        let both = r#"{"tag_name": "v1.0.0", "html_url": "https://page", "assets": [
+            {"name": "RustWTM-1.0.0-arm64.msi", "browser_download_url": "https://dl/arm"},
+            {"name": "RustWTM-1.0.0-arm64.msi.sha256", "browser_download_url": "https://dl/arm.sha256"},
+            {"name": "RustWTM-1.0.0-x64.msi", "browser_download_url": "https://dl/x64"},
+            {"name": "RustWTM-1.0.0-x64.msi.sha256", "browser_download_url": "https://dl/x64.sha256"}
+        ]}"#;
+        let msi = |json: &str, suffix| parse_release_for(json.as_bytes(), suffix).unwrap().msi;
+        let pair = |url: &str| Some((url.to_owned(), format!("{url}.sha256")));
+        assert_eq!(msi(both, "-x64.msi"), pair("https://dl/x64"));
+        assert_eq!(msi(both, "-arm64.msi"), pair("https://dl/arm"));
+        // Only an x64 installer: an ARM64 build offers the release page.
+        assert_eq!(msi(JSON, "-arm64.msi"), None);
+    }
+
+    #[test]
     fn reads_a_release_and_its_installer() {
-        let r = parse_release(JSON.as_bytes()).unwrap();
+        let r = parse_release_for(JSON.as_bytes(), "-x64.msi").unwrap();
         assert_eq!(r.version, (0, 8, 1));
         assert_eq!(r.version_text(), "0.8.1");
         assert_eq!(

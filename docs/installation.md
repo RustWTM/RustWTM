@@ -46,6 +46,10 @@ The release also includes `rustwtm-x86_64-pc-windows-msvc.zip`, its checksum and
 an attestation. Substitute the ZIP name for `$msi` in the verification commands
 above. Extract it and run `rustwtm.exe` for portable use.
 
+On Windows ARM64, use `rustwtm-aarch64-pc-windows-msvc.zip` in the same way. It
+is portable only: the MSI and `install.ps1` install the x64 build. To update,
+extract the ZIP of the new release over the old folder with RustWTM closed.
+
 To choose install options, use the local `install.ps1` from the verified ZIP
 or a reviewed checkout. The script downloads the chosen tag's ZIP and checks
 it against the published SHA-256. To install the exact MSI bytes already

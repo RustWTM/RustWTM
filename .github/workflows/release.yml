@@ -13,6 +13,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   ASSET: rustwtm-x86_64-pc-windows-msvc.zip
+  ARM64_ASSET: rustwtm-aarch64-pc-windows-msvc.zip
   # The tag, read from the environment rather than pasted into scripts.
   TAG: ${{ github.ref_name }}
 
@@ -129,6 +130,60 @@ jobs:
             dist/notes.md
           if-no-files-found: error
 
+  # A portable ZIP only. RustWTM up to 0.43.0 updates itself from the first
+  # .msi a release lists, whatever its processor type: an ARM64 installer here
+  # could stop updates on x64 computers.
+  arm64:
+    # The signing job covers x64 only; a signed release has no unsigned ZIP.
+    if: vars.WINDOWS_SIGNING_PROVIDER != 'azure-artifact-signing'
+    runs-on: windows-11-arm
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_TARGET: aarch64-pc-windows-msvc
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - name: Build
+        shell: pwsh
+        run: |
+          scripts/ci/verify-release.ps1 -Tag $env:TAG
+          rustup target add $env:CARGO_BUILD_TARGET
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cargo build --locked --release --workspace
+      - name: Test
+        timeout-minutes: 30
+        run: >-
+          cargo test --locked --release -p wtm-core -p wtm-sys --lib --
+          hardware::tests update::tests memory_map::tests::names_its_own_heaps_stacks_peb_and_tebs
+      - name: Hardware provider
+        shell: pwsh
+        run: scripts/build-hardware.ps1 -RuntimeIdentifier win-arm64 -OutputDir "target/$env:CARGO_BUILD_TARGET/release/hardware"
+      - name: Package
+        shell: pwsh
+        run: |
+          $bin = "target/$env:CARGO_BUILD_TARGET/release"
+          $version = & "$bin/wtm.exe" --version
+          if ($LASTEXITCODE -ne 0 -or $version -cne "wtm $($env:TAG.TrimStart('v'))") { throw "Unexpected version: $version" }
+          # Without install.ps1 and uninstall.ps1: they fetch the x64 ZIP.
+          $stage = New-Item -ItemType Directory -Path dist/rustwtm -Force
+          Copy-Item "$bin/rustwtm.exe", "$bin/wtm.exe", "$bin/wtm-service.exe", README.md, LICENSE, CHANGELOG.md $stage
+          Copy-Item "$bin/hardware" $stage -Recurse
+          Copy-Item docs $stage -Recurse
+          Copy-Item screenshots $stage -Recurse
+          New-Item -ItemType Directory -Path "$stage/assets" -Force | Out-Null
+          Copy-Item assets/logo.svg "$stage/assets"
+          Compress-Archive -Path "$stage/*" -DestinationPath "dist/$env:ARM64_ASSET" -Force
+          $hash = (Get-FileHash -Algorithm SHA256 "dist/$env:ARM64_ASSET").Hash.ToLowerInvariant()
+          Set-Content -Path "dist/$env:ARM64_ASSET.sha256" -Value "$hash  $env:ARM64_ASSET" -NoNewline
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: release-arm64
+          path: |
+            dist/${{ env.ARM64_ASSET }}
+            dist/${{ env.ARM64_ASSET }}.sha256
+          if-no-files-found: error
+
   sign:
     needs: build
     if: vars.WINDOWS_SIGNING_PROVIDER == 'azure-artifact-signing'
@@ -225,8 +280,8 @@ jobs:
           if-no-files-found: error
 
   provenance:
-    needs: [build, sign, website-media]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.website-media.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') }}
+    needs: [build, arm64, sign, website-media]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.website-media.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') && (needs.arm64.result == 'success' || needs.arm64.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -236,6 +291,11 @@ jobs:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: ${{ vars.WINDOWS_SIGNING_PROVIDER == 'azure-artifact-signing' && 'release-signed' || 'release-unsigned' }}
+          path: dist
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        if: needs.arm64.result == 'success'
+        with:
+          name: release-arm64
           path: dist
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -248,8 +308,8 @@ jobs:
             dist/*.msi
 
   publish:
-    needs: [build, sign, provenance, website-media]
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.provenance.result == 'success' && needs.website-media.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') }}
+    needs: [build, arm64, sign, provenance, website-media]
+    if: ${{ !cancelled() && needs.build.result == 'success' && needs.provenance.result == 'success' && needs.website-media.result == 'success' && (needs.sign.result == 'success' || needs.sign.result == 'skipped') && (needs.arm64.result == 'success' || needs.arm64.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -260,6 +320,11 @@ jobs:
           path: dist
 
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
+        if: needs.arm64.result == 'success'
+        with:
+          name: release-arm64
+          path: dist
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
           name: website-media
           path: dist
@@ -269,6 +334,8 @@ jobs:
           files: |
             dist/${{ env.ASSET }}
             dist/${{ env.ASSET }}.sha256
+            dist/rustwtm-aarch64-*.zip
+            dist/rustwtm-aarch64-*.zip.sha256
             dist/*.msi
             dist/*.msi.sha256
             dist/rustwtm-website-media.zip
