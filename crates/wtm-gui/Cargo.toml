@@ -43,6 +43,7 @@ egui_extras.workspace = true
 egui_plot.workspace = true
 notify-rust.workspace = true
 raw-window-handle = "0.6.2"
+ron.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 tray-icon.workspace = true

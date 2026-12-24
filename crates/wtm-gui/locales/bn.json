@@ -1422,7 +1422,6 @@
   "Fit columns": "কলামের প্রস্থ মেলান",
   "Path": "পথ",
   "Quick setup": "দ্রুত সেটআপ",
-  "Welcome back": "আবার স্বাগতম",
   "Choose your quick settings. You can change them later in Settings.": "আপনার দ্রুত সেটিংস বেছে নিন। পরে সেটিংস থেকে এগুলি বদলাতে পারবেন।",
   "Next": "পরবর্তী",
   "Back": "পিছনে",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "বাম নেভিগেশন সাইডবারে সূক্ষ্ম Windows 11 মাইকা ব্যাকড্রপ প্রয়োগ করুন",
   "Restart RustWTM for the Mica window change to take effect.": "Mica উইন্ডো পরিবর্তন কার্যকর করতে RustWTM পুনরায় চালু করুন।",
   "HARDWARE": "হার্ডওয়্যার",
-  "APPS": "অ্যাপস"
+  "APPS": "অ্যাপস",
+  "Some saved settings could not be read and were reset.": "কিছু সংরক্ষিত সেটিং পড়া যায়নি এবং রিসেট করা হয়েছে।"
 }

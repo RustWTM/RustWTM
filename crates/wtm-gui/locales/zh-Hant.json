@@ -1422,7 +1422,6 @@
   "Fit columns": "調整欄寬",
   "Path": "路徑",
   "Quick setup": "快速設定",
-  "Welcome back": "歡迎回來",
   "Choose your quick settings. You can change them later in Settings.": "選擇快速設定。稍後可在設定中變更。",
   "Next": "下一步",
   "Back": "上一步",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "在左側導覽列套用柔和的 Windows 11 雲母背景",
   "Restart RustWTM for the Mica window change to take effect.": "重新啟動 RustWTM 以使 Mica 視窗變更生效。",
   "HARDWARE": "硬體",
-  "APPS": "應用程式"
+  "APPS": "應用程式",
+  "Some saved settings could not be read and were reset.": "部分已儲存的設定無法讀取，已重設。"
 }

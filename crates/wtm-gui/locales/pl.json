@@ -1422,7 +1422,6 @@
   "Fit columns": "Dopasuj kolumny",
   "Path": "Ścieżka",
   "Quick setup": "Szybka konfiguracja",
-  "Welcome back": "Witamy ponownie",
   "Choose your quick settings. You can change them later in Settings.": "Wybierz szybkie ustawienia. Możesz je później zmienić w Ustawieniach.",
   "Next": "Dalej",
   "Back": "Wstecz",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Zastosuj subtelne tło Windows 11 Mica dla lewego paska nawigacji",
   "Restart RustWTM for the Mica window change to take effect.": "Uruchom ponownie RustWTM, aby zmiana okna Mica zaczęła obowiązywać.",
   "HARDWARE": "SPRZĘT",
-  "APPS": "APLIKACJE"
+  "APPS": "APLIKACJE",
+  "Some saved settings could not be read and were reset.": "Nie udało się odczytać niektórych zapisanych ustawień, więc je zresetowano."
 }

@@ -62,6 +62,7 @@ mod release_notes;
 mod renderer;
 mod resource_strip;
 mod rules;
+mod saved_prefs;
 mod screen_awake;
 mod security_view;
 mod sensors;

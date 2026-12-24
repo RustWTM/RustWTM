@@ -1422,7 +1422,6 @@
   "Fit columns": "Sesuaikan kolom",
   "Path": "Jalur",
   "Quick setup": "Penyiapan cepat",
-  "Welcome back": "Selamat datang kembali",
   "Choose your quick settings. You can change them later in Settings.": "Pilih pengaturan cepat Anda. Anda dapat mengubahnya nanti di Pengaturan.",
   "Next": "Berikutnya",
   "Back": "Kembali",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Terapkan latar belakang Windows 11 Mica halus pada bilah navigasi kiri",
   "Restart RustWTM for the Mica window change to take effect.": "Mulai ulang RustWTM agar perubahan jendela Mica berlaku.",
   "HARDWARE": "PERANGKAT KERAS",
-  "APPS": "APLIKASI"
+  "APPS": "APLIKASI",
+  "Some saved settings could not be read and were reset.": "Beberapa pengaturan tersimpan tidak dapat dibaca dan telah direset."
 }

@@ -1422,7 +1422,6 @@
   "Fit columns": "열 너비 맞춤",
   "Path": "경로",
   "Quick setup": "빠른 설정",
-  "Welcome back": "다시 오신 것을 환영합니다",
   "Choose your quick settings. You can change them later in Settings.": "빠른 설정을 선택하세요. 나중에 설정에서 변경할 수 있습니다.",
   "Next": "다음",
   "Back": "뒤로",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "왼쪽 탐색 사이드바에 은은한 Windows 11 마이카 배경을 적용합니다",
   "Restart RustWTM for the Mica window change to take effect.": "Mica 창 변경 사항을 적용하려면 RustWTM을 다시 시작하세요.",
   "HARDWARE": "하드웨어",
-  "APPS": "앱"
+  "APPS": "앱",
+  "Some saved settings could not be read and were reset.": "저장된 일부 설정을 읽을 수 없어 초기화했습니다."
 }

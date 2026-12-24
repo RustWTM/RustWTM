@@ -19,6 +19,14 @@ All notable changes to this project are documented here. The format follows
   Protect, so related pages stand together. Click a group's heading to fold it
   away; RustWTM remembers it, and the page you are on always stays listed. No
   page is hidden by itself. The idea came from @drizxy2 (#26).
+- The setup guide opens on the first launch only. An update no longer reopens
+  it; Settings still does.
+
+### Fixed
+
+- One saved setting that cannot be read, for example from another version, no
+  longer resets all the others. It keeps its default, and the saved text is
+  backed up as `prefs_backup` before it is rewritten.
 
 ## [0.44.0] - 2026-12-24
 

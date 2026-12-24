@@ -1422,7 +1422,6 @@
   "Fit columns": "నిలువు వరుసలను సర్దు",
   "Path": "మార్గం",
   "Quick setup": "త్వరిత సెటప్",
-  "Welcome back": "తిరిగి స్వాగతం",
   "Choose your quick settings. You can change them later in Settings.": "మీ త్వరిత సెట్టింగ్‌లను ఎంచుకోండి. తర్వాత సెట్టింగ్‌లలో మార్చవచ్చు.",
   "Next": "తదుపరి",
   "Back": "వెనుకకు",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "ఎడమ నావిగేషన్ సైడ్‌బార్‌కు సున్నితమైన Windows 11 మైకా నేపథ్యాన్ని వర్తింపజేయండి",
   "Restart RustWTM for the Mica window change to take effect.": "Mica విండో మార్పు అమలు కావడానికి RustWTMని పునఃప్రారంభించండి.",
   "HARDWARE": "హార్డ్‌వేర్",
-  "APPS": "యాప్‌లు"
+  "APPS": "యాప్‌లు",
+  "Some saved settings could not be read and were reset.": "సేవ్ చేసిన కొన్ని సెట్టింగ్‌లు చదవలేకపోవడంతో రీసెట్ చేయబడ్డాయి."
 }

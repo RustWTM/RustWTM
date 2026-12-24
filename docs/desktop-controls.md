@@ -87,12 +87,13 @@ entries or services. The opt-in local inventory smoke only reads hardware.
 
 ## Quick setup
 
-On first use and once after each version change, a five-step welcome flow offers
+On first use, a five-step welcome flow offers
 language, theme, scale, density, process layout and inspector, table separators,
 CPU/memory tray readouts, close-to-tray behavior and refresh/update preferences.
 It begins with the current settings. Next and Back retain draft choices; only
 Apply and finish commits them. Skip setup, Escape or clicking outside dismisses
-the flow without changing preferences, and marks that version as seen.
+the flow without changing preferences, and marks that version as seen. An update
+records the new version without reopening it.
 
 The final review groups language, appearance, process workspace and window
 behavior into compact sections. Expand Details to inspect individual switches.

@@ -1422,7 +1422,6 @@
   "Fit columns": "ಕಾಲಮ್‌ಗಳನ್ನು ಹೊಂದಿಸಿ",
   "Path": "ಮಾರ್ಗ",
   "Quick setup": "ತ್ವರಿತ ಸೆಟಪ್",
-  "Welcome back": "ಮತ್ತೆ ಸ್ವಾಗತ",
   "Choose your quick settings. You can change them later in Settings.": "ನಿಮ್ಮ ತ್ವರಿತ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಆಯ್ಕೆಮಾಡಿ. ನಂತರ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.",
   "Next": "ಮುಂದೆ",
   "Back": "ಹಿಂದೆ",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "ಎಡ ನ್ಯಾವಿಗೇಷನ್ ಸೈಡ್‌ಬಾರ್‌ಗೆ ಸೌಮ್ಯವಾದ Windows 11 ಮೈಕಾ ಹಿನ್ನೆಲೆಯನ್ನು ಅನ್ವಯಿಸಿ",
   "Restart RustWTM for the Mica window change to take effect.": "Mica ವಿಂಡೋ ಬದಲಾವಣೆ ಅನ್ವಯವಾಗಲು RustWTM ಅನ್ನು ಮರುಪ್ರಾರಂಭಿಸಿ.",
   "HARDWARE": "ಹಾರ್ಡ್‌ವೇರ್",
-  "APPS": "ಆ್ಯಪ್‌ಗಳು"
+  "APPS": "ಆ್ಯಪ್‌ಗಳು",
+  "Some saved settings could not be read and were reset.": "ಉಳಿಸಿದ ಕೆಲವು ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ, ಅವುಗಳನ್ನು ಮರುಹೊಂದಿಸಲಾಗಿದೆ."
 }

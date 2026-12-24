@@ -1422,7 +1422,6 @@
   "Fit columns": "Kolommen passend maken",
   "Path": "Pad",
   "Quick setup": "Snelle installatie",
-  "Welcome back": "Welkom terug",
   "Choose your quick settings. You can change them later in Settings.": "Kies uw snelle instellingen. U kunt deze later wijzigen in Instellingen.",
   "Next": "Volgende",
   "Back": "Terug",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Pas een subtiele Windows 11 Mica-achtergrond toe op de linker navigatiebalk",
   "Restart RustWTM for the Mica window change to take effect.": "Start RustWTM opnieuw op om de Mica-vensterwijziging toe te passen.",
   "HARDWARE": "HARDWARE",
-  "APPS": "APPS"
+  "APPS": "APPS",
+  "Some saved settings could not be read and were reset.": "Sommige opgeslagen instellingen konden niet worden gelezen en zijn hersteld."
 }

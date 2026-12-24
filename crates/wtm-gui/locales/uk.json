@@ -1422,7 +1422,6 @@
   "Fit columns": "Підігнати стовпці",
   "Path": "Шлях",
   "Quick setup": "Швидке налаштування",
-  "Welcome back": "З поверненням",
   "Choose your quick settings. You can change them later in Settings.": "Виберіть швидкі налаштування. Пізніше їх можна змінити в налаштуваннях.",
   "Next": "Далі",
   "Back": "Назад",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Застосувати легкий фон Windows 11 Mica до лівої панелі навігації",
   "Restart RustWTM for the Mica window change to take effect.": "Перезапустіть RustWTM, щоб зміни вікна Mica набули чинності.",
   "HARDWARE": "ОБЛАДНАННЯ",
-  "APPS": "ПРОГРАМИ"
+  "APPS": "ПРОГРАМИ",
+  "Some saved settings could not be read and were reset.": "Деякі збережені налаштування не вдалося прочитати, їх скинуто."
 }

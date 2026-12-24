@@ -1422,7 +1422,6 @@
   "Fit columns": "Tosheleza safu wima",
   "Path": "Njia",
   "Quick setup": "Usanidi wa haraka",
-  "Welcome back": "Karibu tena",
   "Choose your quick settings. You can change them later in Settings.": "Chagua mipangilio yako ya haraka. Unaweza kuibadilisha baadaye katika Mipangilio.",
   "Next": "Inayofuata",
   "Back": "Rudi",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Tumia mandharinyuma hafifu ya Windows 11 Mica kwenye upau wa kushoto wa usogezaji",
   "Restart RustWTM for the Mica window change to take effect.": "Anzisha tena RustWTM ili mabadiliko ya dirisha la Mica yaanze kutumika.",
   "HARDWARE": "MAUNZI",
-  "APPS": "PROGRAMU"
+  "APPS": "PROGRAMU",
+  "Some saved settings could not be read and were reset.": "Baadhi ya mipangilio iliyohifadhiwa haikuweza kusomwa na imewekwa upya."
 }

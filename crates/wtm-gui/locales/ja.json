@@ -1422,7 +1422,6 @@
   "Fit columns": "列幅を調整",
   "Path": "パス",
   "Quick setup": "クイック設定",
-  "Welcome back": "おかえりなさい",
   "Choose your quick settings. You can change them later in Settings.": "クイック設定を選択してください。後から設定で変更できます。",
   "Next": "次へ",
   "Back": "戻る",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "左側のナビゲーションサイドバーに控えめな Windows 11 マイカ背景を適用します",
   "Restart RustWTM for the Mica window change to take effect.": "Mica ウィンドウの変更を反映するには RustWTM を再起動してください。",
   "HARDWARE": "ハードウェア",
-  "APPS": "アプリ"
+  "APPS": "アプリ",
+  "Some saved settings could not be read and were reset.": "保存された一部の設定を読み込めなかったため、リセットしました。"
 }

@@ -1422,7 +1422,6 @@
   "Fit columns": "Iakma ang mga kolum",
   "Path": "Path",
   "Quick setup": "Mabilis na pag-setup",
-  "Welcome back": "Maligayang pagbabalik",
   "Choose your quick settings. You can change them later in Settings.": "Piliin ang mga mabilis na setting. Maaari mong baguhin ang mga ito sa Settings mamaya.",
   "Next": "Susunod",
   "Back": "Bumalik",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Maglapat ng banayad na Windows 11 Mica backdrop sa kaliwang navigation sidebar",
   "Restart RustWTM for the Mica window change to take effect.": "I-restart ang RustWTM upang magkabisa ang pagbabago sa Mica window.",
   "HARDWARE": "HARDWARE",
-  "APPS": "MGA APP"
+  "APPS": "MGA APP",
+  "Some saved settings could not be read and were reset.": "Hindi mabasa ang ilang naka-save na setting kaya na-reset ang mga ito."
 }

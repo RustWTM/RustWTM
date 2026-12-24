@@ -1422,7 +1422,6 @@
   "Fit columns": "நெடுவரிசைகளைப் பொருத்து",
   "Path": "பாதை",
   "Quick setup": "விரைவு அமைப்பு",
-  "Welcome back": "மீண்டும் வருக",
   "Choose your quick settings. You can change them later in Settings.": "உங்கள் விரைவு அமைப்புகளைத் தேர்வுசெய்யவும். பின்னர் அமைப்புகளில் மாற்றலாம்.",
   "Next": "அடுத்து",
   "Back": "பின்செல்",
@@ -2435,5 +2434,6 @@
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "இடது வழிசெலுத்தல் பக்கப்பட்டியில் மென்மையான Windows 11 மைக்கா பின்னணியைப் பயன்படுத்து",
   "Restart RustWTM for the Mica window change to take effect.": "Mica சாளர மாற்றம் நடைமுறைக்கு வர RustWTM-ஐ மறுதொடக்கம் செய்யவும்.",
   "HARDWARE": "வன்பொருள்",
-  "APPS": "பயன்பாடுகள்"
+  "APPS": "பயன்பாடுகள்",
+  "Some saved settings could not be read and were reset.": "சேமித்த சில அமைப்புகளைப் படிக்க முடியாததால் அவை மீட்டமைக்கப்பட்டன."
 }
