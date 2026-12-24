@@ -311,12 +311,11 @@ impl ConnectionKind {
     const ID: &str = "network_connection_kind";
 
     fn load(ui: &Ui) -> Self {
-        ui.data_mut(|d| d.get_persisted(egui::Id::unique(Self::ID)))
-            .unwrap_or_default()
+        crate::kept::load(ui.ctx(), egui::Id::unique(Self::ID)).unwrap_or_default()
     }
 
     fn store(self, ui: &Ui) {
-        ui.data_mut(|d| d.insert_persisted(egui::Id::unique(Self::ID), self));
+        crate::kept::store(ui.ctx(), egui::Id::unique(Self::ID), self);
     }
 
     pub fn matches(self, c: &wtm_core::Connection) -> bool {

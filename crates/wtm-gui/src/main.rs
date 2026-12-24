@@ -36,6 +36,7 @@ mod i18n;
 mod incidents;
 mod installed_apps;
 mod inventory;
+mod kept;
 mod kill_tab;
 mod limits_tab;
 mod live_map;

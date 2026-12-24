@@ -27,6 +27,9 @@ All notable changes to this project are documented here. The format follows
 - One saved setting that cannot be read, for example from another version, no
   longer resets all the others. It keeps its default, and the saved text is
   backed up as `prefs_backup` before it is rewritten.
+- The theme, accent, table separators, table sorts, pins and notes survive an
+  update. They were saved under an identifier that changes with every build, so
+  a new version could not find them. Choices lost that way are found again.
 
 ## [0.44.0] - 2026-12-24
 

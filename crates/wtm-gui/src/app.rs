@@ -691,6 +691,12 @@ impl App {
         wtm_core::control::enable_debug_privilege();
         crate::backend::register_app_id();
         crate::theme::install_fonts(&cc.egui_ctx);
+        if let Some(memory) = cc
+            .storage
+            .and_then(|s| s.get_string(crate::kept::STORAGE_KEY))
+        {
+            crate::kept::restore(&cc.egui_ctx, &memory);
+        }
         crate::theme::AppTheme::load(&cc.egui_ctx).apply(&cc.egui_ctx);
         let backend = Backend::start(cc.egui_ctx.clone());
         use raw_window_handle::{HasWindowHandle, RawWindowHandle};
