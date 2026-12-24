@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.45.0] - 2026-12-24
+## [0.45.0] - 2026-12-25
 
 [Release scope and validation](docs/0.45.0-review.md)
 
