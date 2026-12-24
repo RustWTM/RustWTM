@@ -2433,5 +2433,7 @@
   "This program started again a moment ago. Its file is checked again within two minutes.": "このプログラムは再び開始されたばかりです。ファイルは 2 分以内に再確認されます。",
   "Sidebar Mica effect": "サイドバーのマイカ効果",
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "左側のナビゲーションサイドバーに控えめな Windows 11 マイカ背景を適用します",
-  "Restart RustWTM for the Mica window change to take effect.": "Mica ウィンドウの変更を反映するには RustWTM を再起動してください。"
+  "Restart RustWTM for the Mica window change to take effect.": "Mica ウィンドウの変更を反映するには RustWTM を再起動してください。",
+  "HARDWARE": "ハードウェア",
+  "APPS": "アプリ"
 }

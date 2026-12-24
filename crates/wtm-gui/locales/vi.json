@@ -2433,5 +2433,7 @@
   "This program started again a moment ago. Its file is checked again within two minutes.": "Chương trình này vừa khởi động lại. Tệp của nó sẽ được kiểm tra lại trong vòng hai phút.",
   "Sidebar Mica effect": "Hiệu ứng Mica thanh bên",
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Áp dụng nền Windows 11 Mica tinh tế cho thanh điều hướng bên trái",
-  "Restart RustWTM for the Mica window change to take effect.": "Khởi động lại RustWTM để thay đổi cửa sổ Mica có hiệu lực."
+  "Restart RustWTM for the Mica window change to take effect.": "Khởi động lại RustWTM để thay đổi cửa sổ Mica có hiệu lực.",
+  "HARDWARE": "PHẦN CỨNG",
+  "APPS": "ỨNG DỤNG"
 }

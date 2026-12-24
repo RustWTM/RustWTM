@@ -14608,5 +14608,17 @@
     "de": "Starten Sie RustWTM neu, damit die Mica-Fensteränderung wirksam wird.",
     "fr": "Redémarrez RustWTM pour que la modification Mica de la fenêtre prenne effet.",
     "es": "Reinicia RustWTM para que el cambio de ventana Mica surta efecto."
+  },
+  "HARDWARE": {
+    "tr": "DONANIM",
+    "de": "HARDWARE",
+    "fr": "MATÉRIEL",
+    "es": "HARDWARE"
+  },
+  "APPS": {
+    "tr": "UYGULAMALAR",
+    "de": "APPS",
+    "fr": "APPLICATIONS",
+    "es": "APLICACIONES"
   }
 }

@@ -45,36 +45,60 @@ enum Tab {
     LiveMap,
 }
 
-/// Navigation follows the task: observe, protect, inspect the system, configure.
+/// The pages in the order of the navigation, those of one [`NavGroup`] together.
 const NAV: [(Tab, crate::navigation::Icon, &str); 24] = {
     use crate::navigation::Icon as I;
     [
         (Tab::Overview, I::Overview, "Overview"),
         (Tab::Processes, I::Processes, "Processes"),
         (Tab::Performance, I::Performance, "Performance"),
+        (Tab::History, I::History, "App history"),
+        (Tab::LiveMap, I::LiveMap, "Live map"),
         (Tab::Disks, I::Disk, "Disks"),
         (Tab::Sensors, I::Sensors, "Sensors & cooling"),
         (Tab::Hardware, I::Cpu, "Hardware specifications"),
-        (Tab::History, I::History, "App history"),
+        (Tab::InstalledApps, I::Containers, "Installed apps"),
+        (Tab::Startup, I::Startup, "Startup apps"),
+        (Tab::Services, I::Services, "Services"),
         (Tab::Containers, I::Containers, "Containers"),
-        (Tab::LiveMap, I::LiveMap, "Live map"),
+        (Tab::Network, I::Network, "Network"),
+        (Tab::Ports, I::Ports, "Ports"),
+        (Tab::Users, I::Users, "Users"),
+        (Tab::Toolkit, I::Toolkit, "Toolkit"),
         (Tab::Governor, I::Shield, "Governor"),
         (Tab::Limits, I::Limits, "Limits"),
         (Tab::Cores, I::Cpu, "Cores"),
         (Tab::AppPower, I::Power, "App power"),
         (Tab::KillList, I::Stop, "Kill list"),
         (Tab::Events, I::Events, "Events"),
-        (Tab::InstalledApps, I::Containers, "Installed apps"),
-        (Tab::Startup, I::Startup, "Startup apps"),
-        (Tab::Services, I::Services, "Services"),
-        (Tab::Users, I::Users, "Users"),
-        (Tab::Network, I::Network, "Network"),
-        (Tab::Ports, I::Ports, "Ports"),
-        (Tab::Toolkit, I::Toolkit, "Toolkit"),
         (Tab::Settings, I::Settings, "Settings"),
         (Tab::About, I::About, "About"),
     ]
 };
+
+/// A part of the navigation. The user can fold each one away.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+enum NavGroup {
+    Monitor,
+    Hardware,
+    Apps,
+    System,
+    Protect,
+    RustWtm,
+}
+
+impl NavGroup {
+    fn label(self) -> &'static str {
+        match self {
+            Self::Monitor => crate::i18n::tr("MONITOR"),
+            Self::Hardware => crate::i18n::tr("HARDWARE"),
+            Self::Apps => crate::i18n::tr("APPS"),
+            Self::System => crate::i18n::tr("SYSTEM"),
+            Self::Protect => crate::i18n::tr("PROTECT"),
+            Self::RustWtm => "RUSTWTM",
+        }
+    }
+}
 const NAV_AUTO_COLLAPSE: f32 = 1000.0;
 /// Width of a status bar message's start that is kept beside the facts;
 /// a message with less room goes to a line of its own.
@@ -311,6 +335,28 @@ impl Tab {
         crate::i18n::tr(NAV.iter().find(|n| n.0 == self).map_or("RustWTM", |n| n.2))
     }
 
+    fn group(self) -> NavGroup {
+        match self {
+            Self::Overview
+            | Self::LiveMap
+            | Self::Processes
+            | Self::Performance
+            | Self::History => NavGroup::Monitor,
+            Self::Disks | Self::Sensors | Self::Hardware => NavGroup::Hardware,
+            Self::InstalledApps | Self::Startup | Self::Services | Self::Containers => {
+                NavGroup::Apps
+            }
+            Self::Network | Self::Ports | Self::Users | Self::Toolkit => NavGroup::System,
+            Self::Governor
+            | Self::Limits
+            | Self::Cores
+            | Self::AppPower
+            | Self::KillList
+            | Self::Events => NavGroup::Protect,
+            Self::Settings | Self::About => NavGroup::RustWtm,
+        }
+    }
+
     fn subtitle(self) -> &'static str {
         match self {
             Self::Hardware => crate::i18n::tr("Device models, specifications and firmware details"),
@@ -417,34 +463,37 @@ fn nav(ui: &mut Ui, state: &mut UiState, collapsed: bool) {
     }
     let marker = crate::navigation::reserve_marker(ui);
     let list_top = ui.cursor().top();
+    let mut shown_group = None;
     for (tab, icon, label) in &NAV {
         // Settings stays pinned at the bottom-left corner of the navigation sidebar.
         if *tab == Tab::Settings {
             continue;
         }
-        let group = match tab {
-            Tab::Overview => Some(crate::i18n::tr("MONITOR")),
-            Tab::Governor => Some(crate::i18n::tr("PROTECT")),
-            Tab::InstalledApps => Some(crate::i18n::tr("SYSTEM")),
-            Tab::About => Some("RUSTWTM"),
-            _ => None,
-        };
-        if let Some(group) = group {
+        let group = tab.group();
+        if shown_group != Some(group) {
+            shown_group = Some(group);
             ui.add_space(0.0);
-            if collapsed {
+            // The icons have no headings to unfold a group with: all show.
+            // About alone needs none.
+            if collapsed || group == NavGroup::RustWtm {
                 crate::theme::divider(ui);
-            } else {
-                egui::Frame::new()
-                    .inner_margin(egui::Margin {
-                        left: 12,
-                        right: 8,
-                        top: 10,
-                        bottom: 4,
-                    })
-                    .show(ui, |ui| {
-                        ui.label(RichText::new(group).size(10.0).weak());
-                    });
+            } else if crate::navigation::group(
+                ui,
+                group.label(),
+                !state.nav_folded.contains(&group),
+            )
+            .clicked()
+            {
+                match state.nav_folded.iter().position(|g| *g == group) {
+                    Some(at) => drop(state.nav_folded.remove(at)),
+                    None => state.nav_folded.push(group),
+                }
             }
+        }
+        // The current page stays listed, so the navigation always says where
+        // the user is.
+        if !collapsed && state.tab != *tab && state.nav_folded.contains(&group) {
+            continue;
         }
         let row = crate::navigation::row(
             ui,
@@ -553,6 +602,8 @@ struct UiState {
     panic: bool,
     /// `None`: collapse automatically on narrow windows.
     nav_collapsed: Option<bool>,
+    /// Groups of the navigation the user folded away.
+    nav_folded: Vec<NavGroup>,
     /// Last observed Windows colorization/setting change epoch for accent sync.
     accent_epoch: Option<u64>,
     /// Tracks window focus transitions to refresh the Windows accent on regain.
@@ -740,6 +791,7 @@ struct Prefs {
     tab: Tab,
     start_tab: Option<Tab>,
     nav_collapsed: Option<bool>,
+    nav_folded: Vec<NavGroup>,
     sidebar_mica: bool,
     process_mode: crate::processes::ViewMode,
     process_sort: crate::processes::Col,
@@ -852,6 +904,7 @@ impl UiState {
             tab: self.tab,
             start_tab: self.start_tab,
             nav_collapsed: self.nav_collapsed,
+            nav_folded: self.nav_folded.clone(),
             sidebar_mica: self.sidebar_mica,
             process_mode: p.mode,
             process_sort: p.sort,
@@ -916,6 +969,7 @@ impl UiState {
         self.start_tab = prefs.start_tab.filter(|t| NAV.iter().any(|n| n.0 == *t));
         self.tab = self.start_tab.unwrap_or(prefs.tab);
         self.nav_collapsed = prefs.nav_collapsed;
+        self.nav_folded = prefs.nav_folded;
         self.sidebar_mica = prefs.sidebar_mica;
         let p = &mut self.processes;
         p.mode = prefs.process_mode;
@@ -1012,6 +1066,7 @@ impl Default for UiState {
             disks: crate::disks_tab::DisksView::default(),
             panic: false,
             nav_collapsed: None,
+            nav_folded: Vec::new(),
             accent_epoch: None,
             window_focused: false,
             sidebar_mica: false,
@@ -8977,10 +9032,15 @@ mod tests {
     fn full_app_navigates_every_tab() {
         let mut h = Harness::builder()
             .allow_missing_glyphs()
-            .with_size([1300.0, 850.0])
+            // Tall enough for the whole navigation: a click cannot reach an
+            // entry that is scrolled out of view.
+            .with_size([1300.0, 1000.0])
             .build_eframe(|cc| {
                 let mut app = App::new(cc, false, None, None);
                 app.state.language = crate::i18n::Language::English;
+                // This PC may be overloaded, by the other tests too: the alert
+                // would open over the page and take the click.
+                app.state.alerts.enabled = false;
                 app
             });
         let me = std::process::id();
@@ -8996,7 +9056,10 @@ mod tests {
                 .is_some_and(|s| s.processes.iter().any(|p| p.pid == me))
         });
         assert!(sampled, "no snapshot containing this test process");
-        h.step();
+        h.run_steps(2);
+        // The first start shows Quick setup, which takes the first click.
+        h.key_press(egui::Key::Escape);
+        h.run_steps(2);
 
         for tab in [
             "Performance",
@@ -9011,6 +9074,12 @@ mod tests {
         ] {
             nav_to(&mut h, tab);
             h.run_steps(2);
+            assert_eq!(
+                h.state().state.tab.label(),
+                tab,
+                "in front: {:?}",
+                h.ctx.memory(|m| m.top_modal_layer())
+            );
             // Let the backend answer the tab's load request.
             std::thread::sleep(Duration::from_millis(200));
             h.run_steps(2);
@@ -9466,6 +9535,7 @@ mod tests {
             tab: Tab::Performance,
             language: crate::i18n::Language::French,
             nav_collapsed: Some(true),
+            nav_folded: vec![NavGroup::Protect, NavGroup::Apps],
             sidebar_mica: true,
             // Turned off from the tray menu.
             notifications: false,
@@ -13512,6 +13582,60 @@ o-such-folder",
             h.query_by_label("»").is_some(),
             "narrow windows start collapsed"
         );
+    }
+
+    #[test]
+    fn navigation_groups_fold_but_keep_the_current_page() {
+        use egui_kittest::kittest::NodeT;
+        // Every group is one run of pages: its heading shows once.
+        let mut groups: Vec<_> = NAV
+            .iter()
+            .filter(|n| n.0 != Tab::Settings)
+            .map(|n| n.0.group())
+            .collect();
+        groups.dedup();
+        assert_eq!(groups.len(), 6);
+
+        let (backend, _rx) = Backend::offline(data());
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1300.0, 1100.0])
+            .build_eframe(|_| App {
+                backend,
+                state: UiState {
+                    language: crate::i18n::Language::English,
+                    tab: Tab::Limits,
+                    nav_collapsed: Some(false),
+                    ..UiState::default()
+                },
+                tray: None,
+                frames: Default::default(),
+            });
+        let listed = |h: &Harness<'_, App>, label: &str| {
+            h.query_all_by_role(egui::accesskit::Role::Button)
+                .any(|n| n.accesskit_node().label().as_deref() == Some(label))
+        };
+        h.run_steps(3);
+        // Nothing is hidden until the user folds it.
+        for (tab, _, _) in NAV {
+            assert!(listed(&h, tab.label()), "{tab:?}");
+        }
+        h.get_by_label("PROTECT").click();
+        h.run_steps(3);
+        assert!(!listed(&h, "Kill list"));
+        assert!(!listed(&h, "Governor"));
+        assert!(listed(&h, "Limits"), "the current page stays");
+        assert!(listed(&h, "Ports"), "other groups stay");
+        // The icon rail has no headings, so it shows every page.
+        h.state_mut().state.nav_collapsed = Some(true);
+        h.run_steps(3);
+        assert!(listed(&h, "Kill list"));
+        h.state_mut().state.nav_collapsed = Some(false);
+        h.run_steps(3);
+        h.get_by_label("PROTECT").click();
+        h.run_steps(3);
+        assert!(listed(&h, "Kill list"));
+        assert!(h.state().state.nav_folded.is_empty());
     }
 
     #[test]

@@ -2433,5 +2433,7 @@
   "This program started again a moment ago. Its file is checked again within two minutes.": "Program ini baru saja dimulai lagi. Filenya akan diperiksa lagi dalam dua menit.",
   "Sidebar Mica effect": "Efek Mica bilah samping",
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Terapkan latar belakang Windows 11 Mica halus pada bilah navigasi kiri",
-  "Restart RustWTM for the Mica window change to take effect.": "Mulai ulang RustWTM agar perubahan jendela Mica berlaku."
+  "Restart RustWTM for the Mica window change to take effect.": "Mulai ulang RustWTM agar perubahan jendela Mica berlaku.",
+  "HARDWARE": "PERANGKAT KERAS",
+  "APPS": "APLIKASI"
 }

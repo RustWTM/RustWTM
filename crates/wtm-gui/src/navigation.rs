@@ -306,6 +306,52 @@ pub fn mark(ui: &Ui, place: egui::layers::ShapeIdx, row: Rect) {
     );
 }
 
+/// A group's heading in the navigation: a click folds or unfolds its pages.
+pub fn group(ui: &mut Ui, label: &str, open: bool) -> egui::Response {
+    let (rect, response) =
+        ui.allocate_exact_size(egui::vec2(ui.available_width(), 24.0), Sense::click());
+    response.widget_info(|| {
+        egui::WidgetInfo::selected(egui::accesskit::Role::Button, ui.is_enabled(), open, label)
+    });
+    let active = response.hovered() || response.has_focus();
+    let color = if active {
+        ui.visuals().text_color()
+    } else {
+        ui.visuals().weak_text_color()
+    };
+    if response.has_focus() {
+        ui.painter().rect_stroke(
+            rect.shrink2(egui::vec2(6.0, 1.0)),
+            crate::theme::CONTROL_RADIUS,
+            Stroke::new(1.5, crate::theme::accent_text(ui)),
+            egui::StrokeKind::Inside,
+        );
+    }
+    let mut job =
+        egui::text::LayoutJob::simple_singleline(label.into(), FontId::proportional(10.0), color);
+    job.wrap = egui::text::TextWrapping::truncate_at_width((rect.width() - 42.0).max(0.0));
+    let galley = ui.painter().layout_job(job);
+    // Nearer to its own pages than to those above.
+    let middle = rect.center().y + 2.0;
+    ui.painter().galley(
+        Pos2::new(rect.left() + 12.0, middle - galley.size().y / 2.0),
+        galley,
+        color,
+    );
+    // Folded groups always show the chevron, as something is out of sight.
+    if active || !open {
+        let at = |x: f32, y: f32| Pos2::new(rect.right() - 18.0 + x, middle + y);
+        let points = if open {
+            vec![at(-4.0, -2.0), at(0.0, 2.0), at(4.0, -2.0)]
+        } else {
+            vec![at(-2.0, -4.0), at(2.0, 0.0), at(-2.0, 4.0)]
+        };
+        ui.painter()
+            .add(egui::Shape::line(points, Stroke::new(1.4, color)));
+    }
+    response.on_hover_cursor(egui::CursorIcon::PointingHand)
+}
+
 pub fn row(
     ui: &mut Ui,
     icon: Icon,

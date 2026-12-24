@@ -2433,5 +2433,7 @@
   "This program started again a moment ago. Its file is checked again within two minutes.": "Dit programma is zojuist opnieuw gestart. Het bestand wordt binnen twee minuten opnieuw gecontroleerd.",
   "Sidebar Mica effect": "Mica-effect zijbalk",
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Pas een subtiele Windows 11 Mica-achtergrond toe op de linker navigatiebalk",
-  "Restart RustWTM for the Mica window change to take effect.": "Start RustWTM opnieuw op om de Mica-vensterwijziging toe te passen."
+  "Restart RustWTM for the Mica window change to take effect.": "Start RustWTM opnieuw op om de Mica-vensterwijziging toe te passen.",
+  "HARDWARE": "HARDWARE",
+  "APPS": "APPS"
 }

@@ -2433,5 +2433,7 @@
   "This program started again a moment ago. Its file is checked again within two minutes.": "이 프로그램이 방금 다시 시작되었습니다. 파일은 2분 이내에 다시 확인됩니다.",
   "Sidebar Mica effect": "사이드바 마이카 효과",
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "왼쪽 탐색 사이드바에 은은한 Windows 11 마이카 배경을 적용합니다",
-  "Restart RustWTM for the Mica window change to take effect.": "Mica 창 변경 사항을 적용하려면 RustWTM을 다시 시작하세요."
+  "Restart RustWTM for the Mica window change to take effect.": "Mica 창 변경 사항을 적용하려면 RustWTM을 다시 시작하세요.",
+  "HARDWARE": "하드웨어",
+  "APPS": "앱"
 }

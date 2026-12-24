@@ -13,6 +13,13 @@ All notable changes to this project are documented here. The format follows
   default and takes effect after a restart of RustWTM. The OLED theme and
   software rendering keep a solid sidebar. Thanks to @Phatdeptraiqua0807 (#15).
 
+### Changed
+
+- **Clearer sidebar**: pages are grouped as Monitor, Hardware, Apps, System and
+  Protect, so related pages stand together. Click a group's heading to fold it
+  away; RustWTM remembers it, and the page you are on always stays listed. No
+  page is hidden by itself. The idea came from @drizxy2 (#26).
+
 ## [0.44.0] - 2026-12-24
 
 [Release scope and validation](docs/0.44.0-review.md)

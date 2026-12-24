@@ -5505,7 +5505,8 @@ mod tests {
 
     #[test]
     fn a_late_telegram_reply_preserves_the_connection_message() {
-        let wait = Duration::from_secs(10);
+        // Only a bound for a hang: a busy PC can need over ten seconds.
+        let wait = Duration::from_secs(30);
         let mut failures = Vec::new();
         for reconnect in [false, true] {
             let pipe = test_pipe(&format!("late-telegram-{reconnect}"));

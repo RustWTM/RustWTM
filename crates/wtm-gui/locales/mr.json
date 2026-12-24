@@ -2433,5 +2433,7 @@
   "This program started again a moment ago. Its file is checked again within two minutes.": "हा प्रोग्राम नुकताच पुन्हा सुरू झाला. त्याची फाइल दोन मिनिटांत पुन्हा तपासली जाईल.",
   "Sidebar Mica effect": "साइडबार मायका प्रभाव",
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "डाव्या नेव्हिगेशन साइडबारवर सूक्ष्म Windows 11 मायका पार्श्वभूमी लागू करा",
-  "Restart RustWTM for the Mica window change to take effect.": "Mica विंडो बदल लागू होण्यासाठी RustWTM पुन्हा सुरू करा."
+  "Restart RustWTM for the Mica window change to take effect.": "Mica विंडो बदल लागू होण्यासाठी RustWTM पुन्हा सुरू करा.",
+  "HARDWARE": "हार्डवेअर",
+  "APPS": "अ‍ॅप्स"
 }

@@ -2433,5 +2433,7 @@
   "This program started again a moment ago. Its file is checked again within two minutes.": "Questo programma è stato appena riavviato. Il suo file verrà controllato di nuovo entro due minuti.",
   "Sidebar Mica effect": "Effetto Mica barra laterale",
   "Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar": "Applica un leggero sfondo Windows 11 Mica alla barra di navigazione sinistra",
-  "Restart RustWTM for the Mica window change to take effect.": "Riavvia RustWTM affinché la modifica della finestra Mica abbia effetto."
+  "Restart RustWTM for the Mica window change to take effect.": "Riavvia RustWTM affinché la modifica della finestra Mica abbia effetto.",
+  "HARDWARE": "HARDWARE",
+  "APPS": "APP"
 }
