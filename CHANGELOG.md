@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-25
+
+[Release scope and validation](docs/0.46.0-review.md)
+
 ### Changed
 
 - **PawnIO is noticed after it is installed**: when the driver for CPU
