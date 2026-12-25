@@ -10,9 +10,9 @@
 //! ```
 //!
 //! Frames go to `WTM_DEMO_OUTPUT` (default `target/demo-media`) as
-//! `<clip>.rgba`: raw 8-bit RGBA, 1344x980, ten per second. Compressing them
-//! in a debug build took most of the run. `scripts/readme-media.ps1` turns
-//! them into the images under `docs/media`.
+//! `<clip>.rgba`: raw 8-bit RGBA, 1344x980, ten per second (`live-map` twenty).
+//! Compressing them in a debug build took most of the run.
+//! `scripts/readme-media.ps1` turns them into the images under `docs/media`.
 
 use std::collections::HashMap;
 use std::io::Write as _;

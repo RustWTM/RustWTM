@@ -32,16 +32,19 @@ Free, open source and written in Rust. No ads and no usage telemetry.
 
 <table>
 <tr>
+<td width="50%" valign="top"><a href="docs/media/live-map.webp"><img src="docs/media/live-map.webp" alt="Your running apps around the processor. Size is memory; closer, warmer and faster means more CPU."></a><br><b>Live map</b><br>Your running apps around the processor. Size is memory; closer, warmer and faster means more CPU.</td>
 <td width="50%" valign="top"><a href="docs/media/processes.webp"><img src="docs/media/processes.webp" alt="List, tree or grouped by app. Search by name, PID, path or command line, then inspect threads, handles, modules and wait chains."></a><br><b>Processes</b><br>List, tree or grouped by app. Search by name, PID, path or command line, then inspect threads, handles, modules and wait chains.</td>
+</tr>
+<tr>
 <td width="50%" valign="top"><a href="docs/media/incidents.webp"><img src="docs/media/incidents.webp" alt="Click a moment on the graph to see which programs were busy then. The RustWTM service keeps up to 7 days."></a><br><b>Go back in time</b><br>Click a moment on the graph to see which programs were busy then. The RustWTM service keeps up to 7 days.</td>
-</tr>
-<tr>
 <td width="50%" valign="top"><a href="docs/media/file-owners.webp"><img src="docs/media/file-owners.webp" alt="Drop a file or folder on the window to list the programs that hold it."></a><br><b>What is using this file?</b><br>Drop a file or folder on the window to list the programs that hold it.</td>
-<td width="50%" valign="top"><a href="docs/media/ports.webp"><img src="docs/media/ports.webp" alt="Find the program behind a port, see who can reach it, and free it."></a><br><b>What is on port 3000?</b><br>Find the program behind a port, see who can reach it, and free it.</td>
 </tr>
 <tr>
+<td width="50%" valign="top"><a href="docs/media/ports.webp"><img src="docs/media/ports.webp" alt="Find the program behind a port, see who can reach it, and free it."></a><br><b>What is on port 3000?</b><br>Find the program behind a port, see who can reach it, and free it.</td>
 <td width="50%" valign="top"><a href="docs/media/performance.webp"><img src="docs/media/performance.webp" alt="CPU by core, memory, GPU engines, each disk and network adapter, on one shared timeline."></a><br><b>Performance</b><br>CPU by core, memory, GPU engines, each disk and network adapter, on one shared timeline.</td>
-<td width="50%" valign="top"><b>And also</b>
+</tr>
+<tr>
+<td colspan="2" valign="top"><b>And also</b>
 
 - [Limits per app](docs/configuration.md): CPU and memory budgets, and rules
 - [Core placement](docs/core-placement.md) and [app power plans](docs/app-power.md)
