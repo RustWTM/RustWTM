@@ -262,13 +262,18 @@ fn helper_path() -> Option<PathBuf> {
 pub struct HardwareReader {
     bridge: Option<Bridge>,
     writable: bool,
-    /// When to start the provider next: at once at first, `PROVIDER_RETRY`
-    /// after it failed to start or to answer, never when none is installed.
+    /// When to start the provider next: at once at first, after a rest when
+    /// it failed to start or to answer, never when none is installed.
     next_start: Option<Instant>,
+    /// Failures since the provider last returned a report.
+    failures: u32,
 }
 
-/// How long a provider that failed rests before it is started again.
+/// How long a provider that failed rests before it is started again; twice
+/// as long after each further failure, up to `PROVIDER_RETRY_MAX`. Each start
+/// loads the runtime and looks for every device again.
 const PROVIDER_RETRY: Duration = Duration::from_secs(30);
+const PROVIDER_RETRY_MAX: Duration = Duration::from_secs(600);
 
 /// Read-only GUI fallback, independent of the regular process-sampling worker.
 pub struct LocalHardware {
@@ -318,7 +323,15 @@ impl HardwareReader {
             bridge: None,
             writable,
             next_start: Some(Instant::now()),
+            failures: 0,
         }
+    }
+
+    /// The provider failed at `now`: when it is started again.
+    fn rest(&mut self, now: Instant) {
+        let rest = PROVIDER_RETRY * 2u32.pow(self.failures.min(8));
+        self.failures += 1;
+        self.next_start = Some(now + rest.min(PROVIDER_RETRY_MAX));
     }
 
     pub fn sample(&mut self) -> Result<HardwareReport, String> {
@@ -339,7 +352,7 @@ impl HardwareReader {
                 Some(path) => match Bridge::start(path, self.writable) {
                     Ok(bridge) => self.bridge = Some(bridge),
                     Err(e) => {
-                        self.next_start = Some(now + PROVIDER_RETRY);
+                        self.rest(now);
                         return Err(e);
                     }
                 },
@@ -368,6 +381,7 @@ impl HardwareReader {
         match report {
             Ok(mut report) => {
                 report.validate();
+                self.failures = 0;
                 if restart {
                     self.bridge = None;
                     self.next_start = Some(now);
@@ -376,7 +390,7 @@ impl HardwareReader {
             }
             Err(error) => {
                 self.bridge = None;
-                self.next_start = Some(now + PROVIDER_RETRY);
+                self.rest(now);
                 Err(error)
             }
         }
@@ -545,6 +559,11 @@ mod tests {
         assert!(sample(&mut reader, t0 + PROVIDER_RETRY).is_err());
         drop(sample);
         assert_eq!(starts, 2, "tried again after the rest");
+        assert_eq!(
+            reader.next_start,
+            Some(t0 + PROVIDER_RETRY * 3),
+            "a longer rest after the second failure"
+        );
 
         // No provider installed: never looked for again.
         let mut reader = HardwareReader::new(false);
@@ -561,6 +580,7 @@ mod tests {
             r#"{"protocol":2,"request_id":1,"report":null}"#,
         ] {
             reader.next_start = None;
+            reader.failures = 0;
             let reply = serde_json::from_str(payload).unwrap();
             assert_eq!(
                 reader.finish_provider_sample(at, Ok(reply)).unwrap_err(),
@@ -568,6 +588,25 @@ mod tests {
             );
             assert_eq!(reader.next_start, Some(at + PROVIDER_RETRY));
         }
+    }
+
+    #[test]
+    fn a_provider_that_keeps_failing_rests_longer_until_it_answers() {
+        let mut reader = HardwareReader::new(false);
+        let at = Instant::now();
+        let mut rests = Vec::new();
+        for _ in 0..40 {
+            let _ = reader.finish_provider_sample(at, Err("timed out".into()));
+            rests.push((reader.next_start.unwrap() - at).as_secs());
+        }
+        assert_eq!(rests[..6], [30, 60, 120, 240, 480, 600]);
+        assert!(rests[6..].iter().all(|&s| s == 600));
+        let reply = r#"{"protocol":2,"request_id":1,"report":{"provider":"x","sampled_at_ms":1,"sensors":[],"channels":[],"notice":""}}"#;
+        reader
+            .finish_provider_sample(at, Ok(serde_json::from_str(reply).unwrap()))
+            .unwrap();
+        let _ = reader.finish_provider_sample(at, Err("timed out".into()));
+        assert_eq!(reader.next_start, Some(at + PROVIDER_RETRY));
     }
 
     #[test]

@@ -215,6 +215,7 @@
   "Applies to": "适用于",
   "CPU now": "当前 CPU",
   "Memory now": "当前内存",
+  "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "{0} 的限制目前无效：Windows 不允许 RustWTM 限制其正在运行的进程。",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "这些进程在各自的作业对象（沙盒或生成工具）中运行，Windows 不允许它们共享预算。重启应用后它们将加入预算。",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "尚无应用限制。请在下方添加，或右键单击进程并选择“限制此应用…”。",
   "Change limit": "更改限制",

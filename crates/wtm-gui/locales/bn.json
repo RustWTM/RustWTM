@@ -215,6 +215,7 @@
   "Applies to": "প্রযোজ্য",
   "CPU now": "এখন CPU",
   "Memory now": "এখন মেমরি",
+  "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "{0}-এর সীমা এখন কার্যকর নয়: Windows এর চলমান প্রসেসগুলো সীমিত করতে RustWTM-কে দেয় না।",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "এই প্রসেসগুলো নিজস্ব একটি job object-এ চলে (একটি স্যান্ডবক্স বা বিল্ড টুল) এবং Windows এগুলোকে বাজেট ভাগ করতে দেয় না। অ্যাপটি রিস্টার্ট হলে এগুলো যুক্ত হয়।",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "এখনো কোনো অ্যাপ সীমা নেই। নিচে একটি যোগ করুন, অথবা একটি প্রসেসে রাইট-ক্লিক করে \"এই অ্যাপ সীমিত করুন…\" বেছে নিন।",
   "Change limit": "সীমা পরিবর্তন করুন",

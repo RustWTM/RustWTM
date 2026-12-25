@@ -215,6 +215,7 @@
   "Applies to": "Nalalapat sa",
   "CPU now": "CPU ngayon",
   "Memory now": "Memory ngayon",
+  "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "Walang bisa ngayon ang limitasyon para sa {0}: hindi pinapayagan ng Windows ang RustWTM na limitahan ang mga tumatakbong proseso nito.",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "Tumatakbo ang mga prosesong ito sa sarili nilang job object (sandbox o build tool) at hindi sila pinapayagan ng Windows na makisalo sa budget. Sasali sila kapag na-restart ang app.",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "Wala pang limitasyon sa app. Magdagdag sa ibaba, o i-right click ang isang proseso at piliin ang \"Limitahan ang app na ito…\".",
   "Change limit": "Baguhin ang limitasyon",

@@ -55,6 +55,21 @@ pub struct SystemProcessInformation {
 #[cfg(target_pointer_width = "64")]
 const _: () = assert!(size_of::<SystemProcessInformation>() == 0x100);
 
+/// `SYSTEM_BASICPROCESS_INFORMATION`, an entry of `SystemBasicProcessInformation`
+/// (252): the running processes without their threads and counters.
+#[repr(C)]
+pub struct SystemBasicProcessInformation {
+    pub next_entry_offset: u32,
+    pub unique_process_id: *mut c_void,
+    pub inherited_from_unique_process_id: *mut c_void,
+    /// Given to each process once since Windows started.
+    pub sequence_number: u64,
+    pub image_name: UnicodeString,
+}
+
+#[cfg(target_pointer_width = "64")]
+const _: () = assert!(size_of::<SystemBasicProcessInformation>() == 0x30);
+
 /// `SYSTEM_THREAD_INFORMATION`, after each process entry.
 #[repr(C)]
 pub struct SystemThreadInformation {

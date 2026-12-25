@@ -215,6 +215,7 @@
   "Applies to": "Geldt voor",
   "CPU now": "CPU nu",
   "Memory now": "Geheugen nu",
+  "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "De limiet voor {0} heeft nu geen effect: Windows staat niet toe dat RustWTM de actieve processen ervan beperkt.",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "Deze processen draaien in een eigen taakobject (een sandbox of buildtool) en Windows laat ze het budget niet delen. Ze sluiten aan zodra de app opnieuw wordt gestart.",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "Nog geen app-limieten. Voeg er hieronder een toe, of klik met de rechtermuisknop op een proces en kies \"Deze app beperken…\".",
   "Change limit": "Limiet wijzigen",

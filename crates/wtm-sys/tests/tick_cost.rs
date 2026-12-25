@@ -68,6 +68,8 @@ fn per_tick_calls() {
     measure("process snapshot (new only)", 200, || {
         snap.snapshot_where(|pid, _| pid == me).unwrap()
     });
+    let mut probe = process::StartProbe::default();
+    measure("start probe", 200, || probe.started());
     measure("cpu_times", 2000, || system::cpu_times().unwrap());
     measure("per_cpu_times", 2000, || system::per_cpu_times().unwrap());
     measure("memory_status", 2000, || system::memory_status().unwrap());

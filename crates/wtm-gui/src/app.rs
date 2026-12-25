@@ -12828,6 +12828,38 @@ o-such-folder",
     }
 
     #[test]
+    fn a_limit_that_holds_no_process_says_so_when_enforcing() {
+        for (dry_run, outside, shown) in [(false, 1, true), (false, 0, false), (true, 1, false)] {
+            let mut d = data();
+            d.status.as_mut().unwrap().app_limits[0].outside = outside;
+            let text =
+                format!("dry_run = {dry_run}\n[[limit]]\nname = \"beta.exe\"\ncpu_cores = 2.0\n");
+            d.config = Some(Ok(("config.toml".into(), text)));
+            let (backend, _rx) = Backend::offline(d);
+            let state = UiState {
+                tab: Tab::Limits,
+                ..Default::default()
+            };
+            let mut h = Harness::builder()
+                .allow_missing_glyphs()
+                .with_size([1400.0, 900.0])
+                .build_eframe(|_| App {
+                    backend,
+                    state,
+                    tray: None,
+                    frames: Default::default(),
+                });
+            h.run_steps(2);
+            assert_eq!(
+                h.query_by_label_contains("The limit for beta.exe has no effect now")
+                    .is_some(),
+                shown,
+                "dry_run {dry_run}, {outside} outside"
+            );
+        }
+    }
+
+    #[test]
     fn limits_tab_lists_edits_and_removes_app_limits() {
         let mut d = data();
         d.mode = Mode::Service {

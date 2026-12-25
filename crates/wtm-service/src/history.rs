@@ -119,6 +119,9 @@ const SCHEMA: &str = "
     CREATE INDEX IF NOT EXISTS device_minute_time ON device_minute (minute);
 ";
 
+/// Recorded actions kept for the incident replay.
+const ACTIONS_KEPT: i64 = 16_384;
+
 impl History {
     pub fn open(path: &Path) -> rusqlite::Result<Self> {
         Self::with(Connection::open(path)?)
@@ -149,7 +152,7 @@ impl History {
             }
         }
         let incident_bytes = conn.query_row(
-            "SELECT coalesce(sum(length(CAST(body AS BLOB))),0) FROM incident_frame",
+            "SELECT coalesce(sum(octet_length(body)),0) FROM incident_frame",
             [],
             |r| r.get(0),
         )?;
@@ -170,6 +173,7 @@ impl History {
         self.incident_event
     }
     pub fn record_actions(&mut self, events: &[wtm_ipc::Event]) -> rusqlite::Result<()> {
+        let tx = self.conn.transaction()?;
         for event in events.iter().take(2048) {
             let action = wtm_core::incidents::RecordedAction {
                 at: event.unix_ms,
@@ -181,14 +185,22 @@ impl History {
             if let Ok(body) = serde_json::to_string(&action)
                 && body.len() <= 16384
             {
-                self.conn.execute(
+                tx.execute(
                     "INSERT INTO incident_action(at,body) VALUES(?1,?2)",
                     params![action.at as i64, body],
                 )?;
             }
+        }
+        // By number, which only looks at the ends of the table: this runs
+        // every second in which something happened.
+        tx.execute(
+            "DELETE FROM incident_action WHERE sequence <= (SELECT max(sequence) FROM incident_action) - ?1",
+            [ACTIONS_KEPT],
+        )?;
+        tx.commit()?;
+        if let Some(event) = events.iter().take(2048).next_back() {
             self.incident_event = event.id;
         }
-        self.conn.execute("DELETE FROM incident_action WHERE sequence NOT IN (SELECT sequence FROM incident_action ORDER BY sequence DESC LIMIT 16384)",[])?;
         Ok(())
     }
 
@@ -220,7 +232,7 @@ impl History {
                 self.incident_bytes
                     .set(self.incident_bytes.get() + body.len() as i64);
                 if self.incident_bytes.get() > 256 * 1024 * 1024 {
-                    let removed:i64 = self.conn.query_row("SELECT coalesce(sum(length(CAST(body AS BLOB))),0) FROM (SELECT body FROM incident_frame ORDER BY sequence LIMIT 512)",[],|r|r.get(0))?;
+                    let removed:i64 = self.conn.query_row("SELECT coalesce(sum(octet_length(body)),0) FROM (SELECT body FROM incident_frame ORDER BY sequence LIMIT 512)",[],|r|r.get(0))?;
                     self.conn.execute("DELETE FROM incident_frame WHERE sequence IN (SELECT sequence FROM incident_frame ORDER BY sequence LIMIT 512)",[])?;
                     self.incident_bytes
                         .set(self.incident_bytes.get().saturating_sub(removed));
@@ -451,7 +463,7 @@ impl History {
             [now_secs.saturating_sub(7 * 86400).saturating_mul(1000)],
         )?;
         self.incident_bytes.set(self.conn.query_row(
-            "SELECT coalesce(sum(length(CAST(body AS BLOB))),0) FROM incident_frame",
+            "SELECT coalesce(sum(octet_length(body)),0) FROM incident_frame",
             [],
             |r| r.get(0),
         )?);
@@ -752,6 +764,33 @@ mod tests {
         h.prune(7, 8 * 86400).unwrap();
         let replay = incidents(h.connection(), 0, 168).unwrap();
         assert!(replay.frames.is_empty() && replay.actions.is_empty());
+    }
+
+    #[test]
+    fn only_the_newest_actions_are_kept() {
+        let mut h = History::with(Connection::open_in_memory().unwrap()).unwrap();
+        let event = |id: u64| wtm_ipc::Event {
+            id,
+            unix_ms: id,
+            level: wtm_ipc::EventLevel::Info,
+            pid: None,
+            name: None,
+            message: "x".into(),
+            notify: false,
+        };
+        let total = ACTIONS_KEPT as u64 + 100;
+        for first in (1..=total).step_by(2048) {
+            let batch: Vec<_> = (first..=total.min(first + 2047)).map(event).collect();
+            h.record_actions(&batch).unwrap();
+        }
+        assert_eq!(h.last_incident_event(), total);
+        let (count, oldest): (i64, i64) = h
+            .connection()
+            .query_row("SELECT count(*), min(at) FROM incident_action", [], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
+            .unwrap();
+        assert_eq!((count, oldest), (ACTIONS_KEPT, 101));
     }
 
     #[test]

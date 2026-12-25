@@ -137,6 +137,8 @@ pub struct Rescue {
     own: HashMap<Key, (ProcessRef, String)>,
     /// Where writes are recorded; `None` in tests that need no record.
     record: Option<PathBuf>,
+    #[cfg(test)]
+    saves: std::cell::Cell<usize>,
     reported: Reported,
 }
 
@@ -173,6 +175,8 @@ impl Rescue {
             written: HashMap::new(),
             own: HashMap::new(),
             record: None,
+            #[cfg(test)]
+            saves: Default::default(),
             reported: Reported::default(),
         }
     }
@@ -208,10 +212,19 @@ impl Rescue {
 
     /// Writes the record of what is placed now.
     fn save(&self) {
+        self.save_with(&[]);
+    }
+
+    /// Writes the record of what is placed now and of `replaced`, what the
+    /// writes about to follow take the place of: whichever of the two a crash
+    /// leaves on a process is given back.
+    fn save_with(&self, replaced: &[Written]) {
         let Some(path) = &self.record else {
             return;
         };
-        let written: Vec<&Written> = self.written.values().collect();
+        #[cfg(test)]
+        self.saves.set(self.saves.get() + 1);
+        let written: Vec<&Written> = self.written.values().chain(replaced).collect();
         let result = serde_json::to_vec(&written)
             .map_err(std::io::Error::other)
             .and_then(|bytes| {
@@ -334,10 +347,11 @@ impl Rescue {
             }
             None => None,
         };
-        let before = self.written.len();
+        // Exits alone do not rewrite the record: giving back a process that is
+        // gone does nothing, and the next change leaves it out.
         self.written.retain(|k, _| live.contains(k));
         self.own.retain(|k, _| live.contains(k));
-        let mut changed = self.written.len() != before;
+        let mut changed = false;
 
         let engaged = self.policy.engaged() && !self.dry_run;
         let rescue: Option<Vec<u32>> = self
@@ -362,9 +376,6 @@ impl Rescue {
         self.report(&topology, &plan.splits, &plan.reservations, &plan.notes);
         if self.dry_run {
             self.release_all("dry run");
-            if changed {
-                self.save();
-            }
             return;
         }
 
@@ -391,6 +402,7 @@ impl Rescue {
         let mut keys: Vec<&Key> = plan.placements.keys().collect();
         keys.sort_unstable();
         let mut writes = 0;
+        let mut batch: Vec<(Key, Written, How, Option<Written>)> = Vec::new();
         for key in keys {
             let placement = &plan.placements[key];
             if self.own.contains_key(key) {
@@ -422,40 +434,55 @@ impl Rescue {
                 }
                 ours = None;
             }
+            batch.push((*key, wanted, how, ours));
+        }
+
+        // Recorded before anything is written, so a crash in between still
+        // gives it back. Once for the whole batch: the rescue core moves every
+        // process at the moment the machine is overloaded, and a record per
+        // process would add hundreds of file writes to that load.
+        if !batch.is_empty() {
             changed = true;
-            // Recorded before it is written, so a crash in between still
-            // gives it back.
-            self.written.insert(
-                *key,
-                Written {
-                    affinity: ours.as_ref().and_then(|w| w.affinity),
-                    ..wanted.clone()
-                },
-            );
-            self.save();
+            for (key, wanted, _, ours) in &batch {
+                self.written.insert(
+                    *key,
+                    Written {
+                        affinity: ours.as_ref().and_then(|w| w.affinity),
+                        ..wanted.clone()
+                    },
+                );
+            }
+            let replaced: Vec<Written> = batch.iter().filter_map(|b| b.3.clone()).collect();
+            self.save_with(&replaced);
+        }
+        for (key, wanted, how, ours) in batch {
             match self
                 .writer
                 .place(&wanted.target, &wanted.cpus, how, ours.as_ref())
             {
                 Ok(Placed::Done { affinity }) => {
-                    self.written.insert(*key, Written { affinity, ..wanted });
+                    self.written.insert(key, Written { affinity, ..wanted });
+                    // The mask to put back is known only now.
+                    if affinity.is_some() {
+                        self.save();
+                    }
                 }
                 Ok(Placed::OwnChoice) => {
-                    self.written.remove(key);
+                    self.written.remove(&key);
                     let why = "chose its own processors".to_owned();
-                    self.own.insert(*key, (wanted.target, why));
+                    self.own.insert(key, (wanted.target, why));
                 }
                 Err(e) => {
                     // A failed update can leave the previous placement in force.
                     match ours {
                         Some(previous) => {
-                            self.written.insert(*key, previous);
+                            self.written.insert(key, previous);
                         }
                         None => {
-                            self.written.remove(key);
+                            self.written.remove(&key);
                         }
                     }
-                    self.own.insert(*key, (wanted.target, e));
+                    self.own.insert(key, (wanted.target, e));
                 }
             }
         }
@@ -1222,6 +1249,59 @@ cores = 1"
         assert_eq!(fake.take().len(), PER_TICK);
         tick(&mut r, t + Duration::from_secs(1), &snap);
         assert_eq!(fake.take().len(), ELIGIBLE - PER_TICK);
+    }
+
+    #[test]
+    fn a_batch_is_recorded_as_a_whole_and_exits_write_nothing() {
+        let dir = std::env::temp_dir().join(format!("rustwtm-batch-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("placement.json");
+        let _ = std::fs::remove_file(&path);
+        let fake = Fake::default();
+        let mut r = rescue(&fake, &EventLog::default());
+        r.recover(&path);
+        r.set_placement(placement(
+            "[[reserve_cores]]\nname = \"Audio\"\napp = \"reaper.exe\"\ncores = 1\nhold_secs = 0",
+        ));
+        let mut procs = vec![proc(1_000_000, "reaper.exe")];
+        procs.extend((1_000_001..1_000_200).map(|pid| proc(pid, "worker.exe")));
+        let t = Instant::now();
+        r.saves.set(0);
+        tick(&mut r, t, &snapshot(10.0, procs.clone()));
+        assert!(fake.take().len() >= 199);
+        assert_eq!(r.saves.get(), 2, "the plan, then the outcome");
+
+        // Some exit; the record keeps them until something else changes.
+        procs.truncate(100);
+        tick(&mut r, t + Duration::from_secs(1), &snapshot(10.0, procs));
+        assert!(fake.take().is_empty());
+        assert_eq!(r.saves.get(), 2);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_change_is_recorded_beside_what_it_replaces() {
+        let dir = std::env::temp_dir().join(format!("rustwtm-replaced-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("placement.json");
+        let fake = Fake::default();
+        let mut r = rescue(&fake, &EventLog::default());
+        r.recover(&path);
+        let entry = |cpus: Vec<u32>| Written {
+            target: ProcessRef::from(&proc(10, "game.exe")),
+            cpus,
+            affinity: None,
+            strict: false,
+            rescue: true,
+            entries: false,
+            why: Vec::new(),
+        };
+        let (old, new) = (entry(vec![256]), entry(vec![257]));
+        r.written.insert((10, 10), new.clone());
+        r.save_with(std::slice::from_ref(&old));
+        let left: Vec<Written> = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        assert_eq!(left, [new, old], "a crash can leave either on the process");
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

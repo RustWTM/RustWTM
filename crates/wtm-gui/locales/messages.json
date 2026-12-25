@@ -1289,6 +1289,12 @@
     "fr": "Mémoire actuelle",
     "es": "Memoria actual"
   },
+  "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": {
+    "tr": "{0} sınırı şu anda etkisiz: Windows, RustWTM'in çalışan işlemlerini sınırlamasına izin vermiyor.",
+    "de": "Die Grenze für {0} wirkt derzeit nicht: Windows lässt RustWTM die laufenden Prozesse nicht begrenzen.",
+    "fr": "La limite de {0} est actuellement sans effet : Windows ne permet pas à RustWTM de limiter ses processus en cours.",
+    "es": "El límite de {0} no tiene efecto ahora: Windows no permite que RustWTM limite sus procesos en ejecución."
+  },
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": {
     "tr": "Bu işlemler kendi Windows iş nesnelerinde çalışır ve bütçeyi paylaşamaz. Uygulama yeniden başladığında bütçeye katılırlar.",
     "de": "Diese Prozesse haben eigene Windows-Auftragsobjekte und können das Budget nicht teilen. Nach einem App-Neustart treten sie bei.",

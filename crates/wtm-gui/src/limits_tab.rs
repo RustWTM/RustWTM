@@ -376,6 +376,23 @@ pub fn limits_tab(ui: &mut Ui, data: &Data, view: &mut LimitsView) -> Vec<UiComm
             );
         });
     }
+    // Shown, not only counted: a limit that holds none of its processes, as
+    // for one Windows protects, looks like any other in the table.
+    if !config.dry_run {
+        for r in rows
+            .iter()
+            .filter(|r| r.processes > 0 && r.outside >= r.processes)
+        {
+            crate::theme::colored(
+                ui,
+                warn(),
+                crate::i18n::format(
+                    "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.",
+                    std::slice::from_ref(&r.limit.name),
+                ),
+            );
+        }
+    }
     sort.store(ui, "app_limits");
     if config.limits.is_empty() {
         ui.weak(crate::i18n::tr("No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\"."));

@@ -3,7 +3,7 @@ use std::time::{Duration, Instant};
 
 use wtm_sys::disk::DiskSampler;
 use wtm_sys::gpu::GpuSampler;
-use wtm_sys::process::{ProcessSnapshotter, RawProcess};
+use wtm_sys::process::{ProcessSnapshotter, RawProcess, StartProbe};
 use wtm_sys::system::{self, CpuTimes, NetAdapter, NetCounters};
 
 use crate::model::{NetAdapterUsage, ProcessInfo, Snapshot, SystemStats};
@@ -113,6 +113,8 @@ impl ProcessInfo {
 #[derive(Debug, Default)]
 pub struct StartWatcher {
     snapshotter: ProcessSnapshotter,
+    /// Spares the snapshot when nothing has started since the last poll.
+    probe: StartProbe,
     seen: HashSet<(u32, i64)>,
     /// The set before `seen`, refilled by the next poll (four times a second
     /// in the service) instead of allocating a new one.
@@ -128,6 +130,11 @@ impl StartWatcher {
     /// Processes that appeared since the previous call. The first call only
     /// records what is already running and returns nothing.
     pub fn poll(&mut self) -> crate::Result<Vec<ProcessInfo>> {
+        // Asked before the snapshot: what starts in between is in the
+        // snapshot and only costs one more next time.
+        if !self.probe.started() && self.primed {
+            return Ok(Vec::new());
+        }
         let mut current = std::mem::take(&mut self.spare);
         current.clear();
         current.reserve(self.seen.len());

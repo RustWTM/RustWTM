@@ -215,6 +215,7 @@
   "Applies to": "వీటికి వర్తిస్తుంది",
   "CPU now": "ఇప్పటి CPU",
   "Memory now": "ఇప్పటి మెమరీ",
+  "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "{0} పరిమితి ప్రస్తుతం ప్రభావం చూపడం లేదు: దాని నడుస్తున్న ప్రాసెస్‌లను పరిమితం చేయడానికి Windows RustWTM ను అనుమతించదు.",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "ఈ ప్రాసెస్‌లు వాటి స్వంత job objectలో (శాండ్‌బాక్స్ లేదా బిల్డ్ టూల్) నడుస్తాయి మరియు Windows వాటిని బడ్జెట్‌ను పంచుకోనివ్వదు. యాప్ పునఃప్రారంభించబడిన తర్వాత అవి దానిలో చేరతాయి.",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "ఇంకా యాప్ పరిమితులు లేవు. క్రింద ఒకటి జోడించండి, లేదా ఒక ప్రాసెస్‌పై కుడి-క్లిక్ చేసి \"ఈ యాప్‌ను పరిమితం చేయి…\" ఎంచుకోండి.",
   "Change limit": "పరిమితిని మార్చు",

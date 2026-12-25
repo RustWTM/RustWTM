@@ -1,6 +1,10 @@
 //! System-wide process enumeration.
 
-use windows::Wdk::System::SystemInformation::{NtQuerySystemInformation, SystemProcessInformation};
+use std::collections::HashSet;
+
+use windows::Wdk::System::SystemInformation::{
+    NtQuerySystemInformation, SYSTEM_INFORMATION_CLASS, SystemProcessInformation,
+};
 use windows::Win32::Foundation::STATUS_INFO_LENGTH_MISMATCH;
 
 use crate::ntapi;
@@ -140,34 +144,11 @@ impl ProcessSnapshotter {
 
     /// Fills the buffer and returns the number of valid bytes.
     fn query(&mut self) -> Result<usize> {
-        if self.buf.is_empty() {
-            self.buf.resize(INITIAL_BUFFER_BYTES / 8, 0);
-        }
-        loop {
-            let capacity = self.buf.len() * 8;
-            let mut needed = 0u32;
-            // SAFETY: the buffer is valid for `capacity` bytes and outlives the call.
-            let status = unsafe {
-                NtQuerySystemInformation(
-                    SystemProcessInformation,
-                    self.buf.as_mut_ptr().cast(),
-                    u32::try_from(capacity).unwrap_or(u32::MAX),
-                    &mut needed,
-                )
-            };
-            if status == STATUS_INFO_LENGTH_MISMATCH {
-                let wanted = (needed as usize).max(capacity * 2) + GROWTH_SLACK_BYTES;
-                self.buf.resize(wanted.div_ceil(8), 0);
-                continue;
-            }
-            if status.is_err() {
-                return Err(Error::Nt {
-                    call: "NtQuerySystemInformation",
-                    status: status.0 as u32,
-                });
-            }
-            return Ok((needed as usize).min(capacity));
-        }
+        query_into(
+            &mut self.buf,
+            SystemProcessInformation,
+            INITIAL_BUFFER_BYTES,
+        )
     }
 
     /// The threads of `pid`, from a fresh system snapshot (the process
@@ -253,6 +234,107 @@ impl ProcessSnapshotter {
     }
 }
 
+/// Fills `buf`, grown as needed from `initial` bytes, with the information
+/// `class` and returns the number of valid bytes.
+fn query_into(
+    buf: &mut Vec<u64>,
+    class: SYSTEM_INFORMATION_CLASS,
+    initial: usize,
+) -> Result<usize> {
+    if buf.is_empty() {
+        buf.resize(initial / 8, 0);
+    }
+    loop {
+        let capacity = buf.len() * 8;
+        let mut needed = 0u32;
+        // SAFETY: the buffer is valid for `capacity` bytes and outlives the call.
+        let status = unsafe {
+            NtQuerySystemInformation(
+                class,
+                buf.as_mut_ptr().cast(),
+                u32::try_from(capacity).unwrap_or(u32::MAX),
+                &mut needed,
+            )
+        };
+        if status == STATUS_INFO_LENGTH_MISMATCH {
+            let wanted = (needed as usize).max(capacity * 2) + GROWTH_SLACK_BYTES;
+            buf.resize(wanted.div_ceil(8), 0);
+            continue;
+        }
+        if status.is_err() {
+            return Err(Error::Nt {
+                call: "NtQuerySystemInformation",
+                status: status.0 as u32,
+            });
+        }
+        return Ok((needed as usize).min(capacity));
+    }
+}
+
+/// `SystemBasicProcessInformation`, on recent versions of Windows 11.
+const BASIC_PROCESS_INFORMATION: SYSTEM_INFORMATION_CLASS = SYSTEM_INFORMATION_CLASS(252);
+
+/// Says whether a process has started since the last call, from a list
+/// without threads and counters: on a PC with 1,000 processes it takes a
+/// hundredth of a full snapshot's time.
+#[derive(Debug)]
+pub struct StartProbe {
+    class: SYSTEM_INFORMATION_CLASS,
+    buf: Vec<u64>,
+    seen: HashSet<u64>,
+    spare: HashSet<u64>,
+    supported: bool,
+}
+
+impl Default for StartProbe {
+    fn default() -> Self {
+        Self {
+            class: BASIC_PROCESS_INFORMATION,
+            buf: Vec::new(),
+            seen: HashSet::new(),
+            spare: HashSet::new(),
+            supported: true,
+        }
+    }
+}
+
+impl StartProbe {
+    /// True when something started, on the first call, and always where
+    /// Windows does not offer the list: then only a snapshot can tell.
+    pub fn started(&mut self) -> bool {
+        if !self.supported {
+            return true;
+        }
+        let Ok(len) = query_into(&mut self.buf, self.class, 128 * 1024) else {
+            self.supported = false;
+            return true;
+        };
+        let len = len.min(self.buf.len() * 8);
+        let base = self.buf.as_ptr().cast::<u8>();
+        let mut now = std::mem::take(&mut self.spare);
+        now.clear();
+        let mut new = false;
+        let mut offset = 0usize;
+        while offset + size_of::<ntapi::SystemBasicProcessInformation>() <= len {
+            // SAFETY: bounds checked above; the kernel aligns every entry to
+            // 8 bytes; the buffer is not changed while `entry` is used.
+            let entry = unsafe {
+                &*base
+                    .add(offset)
+                    .cast::<ntapi::SystemBasicProcessInformation>()
+            };
+            new |= !self.seen.contains(&entry.sequence_number);
+            now.insert(entry.sequence_number);
+            if entry.next_entry_offset == 0 {
+                break;
+            }
+            offset += entry.next_entry_offset as usize;
+        }
+        self.spare = std::mem::replace(&mut self.seen, now);
+        new
+    }
+}
+
 fn to_raw(info: &ntapi::SystemProcessInformation) -> RawProcess {
     let pid = info.unique_process_id as usize as u32;
     RawProcess {
@@ -315,6 +397,31 @@ mod tests {
         let a = s.snapshot().unwrap();
         let b = s.snapshot().unwrap();
         assert!(!a.is_empty() && !b.is_empty());
+    }
+
+    #[test]
+    fn the_probe_notices_a_start_and_falls_back_without_the_list() {
+        let mut probe = StartProbe::default();
+        assert!(probe.started(), "nothing is known at first");
+        let mut child = std::process::Command::new("ping")
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        assert!(probe.started());
+        // Other programs may start at any time, but not before every poll.
+        let quiet = (0..200).any(|_| !probe.started());
+        assert!(quiet || !probe.supported);
+        let _ = child.kill();
+        let _ = child.wait();
+
+        // A Windows without it answers with an error, as for this class.
+        let mut old = StartProbe {
+            class: SYSTEM_INFORMATION_CLASS(100_000),
+            ..StartProbe::default()
+        };
+        assert!(old.started() && old.started());
+        assert!(!old.supported);
     }
 
     #[test]

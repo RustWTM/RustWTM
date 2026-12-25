@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Less work under overload**: when the rescue core moves every program off
+  its processors, the service writes its crash record once per batch instead of
+  once per program. With 1,000 programs that was 1,000 file writes at the very
+  moment the CPU was full.
+- Recording events for the incident replay no longer reads through all of the
+  recorded events each time.
+- Rules without a condition watch for new programs with a list that Windows
+  gives about a hundred times faster, where it offers it (Windows 11).
+
+### Fixed
+
+- A sensor helper that keeps failing is started again after longer and longer
+  rests, up to ten minutes, instead of every 30 seconds.
+- **Limits** says when a limit has no effect because Windows does not let
+  RustWTM limit the program, as with Microsoft Defender.
+
 ## [0.46.0] - 2026-12-25
 
 [Release scope and validation](docs/0.46.0-review.md)
