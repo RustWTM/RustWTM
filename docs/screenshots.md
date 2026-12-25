@@ -9,6 +9,7 @@
 ## Overview and performance
 
 [Overview resource gauges and history cards](../screenshots/overview.png) ·
+[Live map](../screenshots/live-map.png) ·
 [Performance view](../screenshots/performance.png) ·
 [Timeline inspection](../screenshots/performance-timeline.png) ·
 [Compact timeline](../screenshots/performance-timeline-compact.png) ·
