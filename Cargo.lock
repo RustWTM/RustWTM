@@ -5529,6 +5529,7 @@ dependencies = [
  "egui_system_font_provider",
  "notify-rust",
  "raw-window-handle",
+ "ron",
  "serde",
  "serde_json",
  "tray-icon",

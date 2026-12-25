@@ -30,7 +30,7 @@ its Settings > Personalization > Colors. The sidebar stays solid in the OLED
 theme, and the option is not offered with software rendering.
 
 **Settings → This window → Quick setup** reopens the skippable five-step welcome
-flow. It also appears on first use and once after each version change. Current
+flow. It also appears on first use; an update does not reopen it. Current
 language, theme, display, process and tray choices become the starting draft;
 **Apply and finish** saves it, while **Skip setup** keeps the previous settings.
 The final summary has expandable details and Edit buttons that return directly

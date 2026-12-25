@@ -1422,7 +1422,6 @@
   "Fit columns": "列幅を調整",
   "Path": "パス",
   "Quick setup": "クイック設定",
-  "Welcome back": "おかえりなさい",
   "Choose your quick settings. You can change them later in Settings.": "クイック設定を選択してください。後から設定で変更できます。",
   "Next": "次へ",
   "Back": "戻る",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "CPU 温度の取得には PawnIO ドライバーが必要です",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "CPU の電力とクロック、マザーボードのセンサーにも必要です。インストール後、Windows または RustWTM サービスを再起動してください。",
   "Get PawnIO": "PawnIO を入手",
-  "Copy install command": "インストールコマンドをコピー"
+  "Copy install command": "インストールコマンドをコピー",
+  "Some saved settings could not be read and were reset.": "保存された一部の設定を読み込めなかったため、リセットしました。"
 }

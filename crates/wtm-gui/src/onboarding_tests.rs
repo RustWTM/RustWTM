@@ -21,27 +21,27 @@ impl eframe::Storage for MemStorage {
     }
 }
 
-fn onboarding_app(size: [f32; 2], language: Language, updated: bool) -> Harness<'static, App> {
-    onboarding_app_scaled(size, language, updated, 100)
+fn onboarding_app(size: [f32; 2], language: Language, reopened: bool) -> Harness<'static, App> {
+    onboarding_app_scaled(size, language, reopened, 100)
 }
 
 fn onboarding_app_scaled(
     size: [f32; 2],
     language: Language,
-    updated: bool,
+    reopened: bool,
     scale: u16,
 ) -> Harness<'static, App> {
     let (backend, _) = Backend::offline(crate::ui_tests::data());
     let h = Harness::builder()
         .allow_missing_glyphs()
         .with_size(size)
-        .with_theme(if updated {
+        .with_theme(if reopened {
             egui::Theme::Dark
         } else {
             egui::Theme::Light
         })
         .build_eframe(|cc| {
-            cc.egui_ctx.set_theme(if updated {
+            cc.egui_ctx.set_theme(if reopened {
                 egui::ThemePreference::Dark
             } else {
                 egui::ThemePreference::Light
@@ -56,10 +56,13 @@ fn onboarding_app_scaled(
                 ..Default::default()
             };
             state.display.scale = scale;
-            if updated {
-                state.onboarding.seen_version = Some("0.28.0".into());
+            if reopened {
+                // Set up before, reopened by hand from Settings.
+                state.onboarding.seen_version = Some(env!("CARGO_PKG_VERSION").into());
+                state.onboarding.request_manual(env!("CARGO_PKG_VERSION"));
+            } else {
+                state.onboarding.schedule(env!("CARGO_PKG_VERSION"));
             }
-            state.onboarding.schedule(env!("CARGO_PKG_VERSION"));
             App {
                 backend,
                 state,
@@ -72,7 +75,7 @@ fn onboarding_app_scaled(
 }
 
 #[test]
-fn onboarding_runs_once_per_version_and_defers_hidden_launches() {
+fn onboarding_runs_on_the_first_launch_only_and_defers_hidden_launches() {
     let ctx = egui::Context::default();
     let mut state = UiState::default();
     state.onboarding.schedule("0.29.0");
@@ -86,11 +89,11 @@ fn onboarding_runs_once_per_version_and_defers_hidden_launches() {
     let mut restored = UiState::restored(Some(&storage));
     restored.onboarding.schedule("0.29.0");
     assert!(!restored.onboarding.needs_draft(true));
+    assert!(!restored.onboarding.save_pending, "same version");
+    // An update records the new version without asking anything.
     restored.onboarding.schedule("0.30.0-beta.1");
-    assert!(restored.onboarding.needs_draft(true));
-    let draft = restored.setup_snapshot(&ctx);
-    restored.onboarding.begin(draft);
-    restored.onboarding.acknowledge();
+    assert!(!restored.onboarding.needs_draft(true));
+    assert!(restored.onboarding.save_pending);
     assert_eq!(
         restored.onboarding.seen_version.as_deref(),
         Some("0.30.0-beta.1")
@@ -202,10 +205,10 @@ fn onboarding_next_back_skip_discards_draft_and_saves_marker() {
 }
 
 #[test]
-fn onboarding_finish_applies_selected_settings_and_update_retains_them() {
+fn onboarding_finish_applies_selected_settings_when_reopened() {
     let mut h = onboarding_app([1000.0, 740.0], Language::English, true);
     h.run_steps(3);
-    assert!(h.query_by_label("Welcome back").is_some());
+    assert!(h.query_by_label("Quick setup").is_some());
     h.get_by_label("Next").click();
     h.run_steps(2);
     h.get_by_label("Comfortable").click();
@@ -510,7 +513,7 @@ fn render_onboarding_review() {
             [820.0, 500.0],
             Language::Turkish,
             true,
-            "updated-compact-dark",
+            "reopened-compact-dark",
         ),
     ] {
         let mut h = onboarding_app(size, language, updated);

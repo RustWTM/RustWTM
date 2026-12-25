@@ -1422,7 +1422,6 @@
   "Fit columns": "Sesuaikan kolom",
   "Path": "Jalur",
   "Quick setup": "Penyiapan cepat",
-  "Welcome back": "Selamat datang kembali",
   "Choose your quick settings. You can change them later in Settings.": "Pilih pengaturan cepat Anda. Anda dapat mengubahnya nanti di Pengaturan.",
   "Next": "Berikutnya",
   "Back": "Kembali",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "Suhu CPU memerlukan driver PawnIO",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "Daya dan clock CPU serta sensor motherboard juga memerlukannya. Setelah memasangnya, mulai ulang Windows atau layanan RustWTM.",
   "Get PawnIO": "Dapatkan PawnIO",
-  "Copy install command": "Salin perintah instalasi"
+  "Copy install command": "Salin perintah instalasi",
+  "Some saved settings could not be read and were reset.": "Beberapa pengaturan tersimpan tidak dapat dibaca dan telah direset."
 }

@@ -37,12 +37,11 @@ fn draft_id(list: &str) -> Id {
 impl Marks {
     /// The marks of `list` ("services", "startup" or "connections").
     pub fn load(ui: &Ui, list: &str) -> Self {
-        ui.data_mut(|d| d.get_persisted(id(list)))
-            .unwrap_or_default()
+        crate::kept::load(ui.ctx(), id(list)).unwrap_or_default()
     }
 
     pub fn store(&self, ui: &Ui, list: &str) {
-        ui.data_mut(|d| d.insert_persisted(id(list), self.clone()));
+        crate::kept::store(ui.ctx(), id(list), self.clone());
     }
 
     pub fn is_pinned(&self, key: &str) -> bool {

@@ -1422,7 +1422,6 @@
   "Fit columns": "நெடுவரிசைகளைப் பொருத்து",
   "Path": "பாதை",
   "Quick setup": "விரைவு அமைப்பு",
-  "Welcome back": "மீண்டும் வருக",
   "Choose your quick settings. You can change them later in Settings.": "உங்கள் விரைவு அமைப்புகளைத் தேர்வுசெய்யவும். பின்னர் அமைப்புகளில் மாற்றலாம்.",
   "Next": "அடுத்து",
   "Back": "பின்செல்",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "CPU வெப்பநிலைக்கு PawnIO இயக்கி தேவை",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "CPU மின்சக்தி, கடிகார வேகம் மற்றும் மதர்போர்டு சென்சார்களுக்கும் இது தேவை. நிறுவிய பின் Windows அல்லது RustWTM சேவையை மறுதொடக்கம் செய்யவும்.",
   "Get PawnIO": "PawnIO ஐப் பெறுக",
-  "Copy install command": "நிறுவல் கட்டளையை நகலெடு"
+  "Copy install command": "நிறுவல் கட்டளையை நகலெடு",
+  "Some saved settings could not be read and were reset.": "சேமித்த சில அமைப்புகளைப் படிக்க முடியாததால் அவை மீட்டமைக்கப்பட்டன."
 }

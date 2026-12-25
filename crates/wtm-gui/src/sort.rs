@@ -19,12 +19,11 @@ impl Sort {
     /// The sort the user chose for table `table`, or `default`. Kept across
     /// restarts with the rest of the egui memory.
     pub fn load(ui: &Ui, table: &str, default: Sort) -> Sort {
-        ui.data_mut(|d| d.get_persisted(Id::unique(("sort", table))))
-            .unwrap_or(default)
+        crate::kept::load(ui.ctx(), Id::unique(("sort", table))).unwrap_or(default)
     }
 
     pub fn store(self, ui: &Ui, table: &str) {
-        ui.data_mut(|d| d.insert_persisted(Id::unique(("sort", table)), self));
+        crate::kept::store(ui.ctx(), Id::unique(("sort", table)), self);
     }
 
     /// Sorts `rows` with `cmp(a, b, column)` in this direction.

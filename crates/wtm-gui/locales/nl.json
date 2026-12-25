@@ -1422,7 +1422,6 @@
   "Fit columns": "Kolommen passend maken",
   "Path": "Pad",
   "Quick setup": "Snelle installatie",
-  "Welcome back": "Welkom terug",
   "Choose your quick settings. You can change them later in Settings.": "Kies uw snelle instellingen. U kunt deze later wijzigen in Instellingen.",
   "Next": "Volgende",
   "Back": "Terug",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "Voor de CPU-temperatuur is het PawnIO-stuurprogramma nodig",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "CPU-vermogen, CPU-kloksnelheden en moederbordsensoren hebben het ook nodig. Start na de installatie Windows of de RustWTM-service opnieuw.",
   "Get PawnIO": "PawnIO downloaden",
-  "Copy install command": "Installatieopdracht kopiëren"
+  "Copy install command": "Installatieopdracht kopiëren",
+  "Some saved settings could not be read and were reset.": "Sommige opgeslagen instellingen konden niet worden gelezen en zijn hersteld."
 }

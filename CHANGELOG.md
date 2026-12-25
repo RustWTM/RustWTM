@@ -12,6 +12,18 @@ All notable changes to this project are documented here. The format follows
   temperature arrives while RustWTM runs, its sensor helper starts again by
   itself after a few seconds. Restarting Windows or the RustWTM service should
   no longer be needed (#31).
+- The setup guide opens on the first launch only. An update no longer reopens
+  it; Settings still does. Thanks to @Lib-LOCALE (#32).
+
+### Fixed
+
+- The theme, accent, table separators, table sorts, pins and notes survive an
+  update. They were saved under an identifier that can change with every build,
+  so a new version could not find them. Choices lost that way are found again.
+  Thanks to @Lib-LOCALE (#32).
+- One saved setting that cannot be read, for example from another version, no
+  longer resets all the others. It keeps its default, and the saved text is
+  backed up as `prefs_backup` before it is rewritten (#32).
 
 ## [0.45.0] - 2026-12-25
 

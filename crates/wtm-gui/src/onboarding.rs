@@ -1,4 +1,4 @@
-//! A version-aware, transactional setup for local window preferences.
+//! A first-run, transactional setup for local window preferences.
 use crate::i18n::PercentAffix;
 use crate::{
     experience,
@@ -30,7 +30,6 @@ pub struct Draft {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Reason {
     FirstRun,
-    Updated,
     Manual,
 }
 
@@ -61,19 +60,18 @@ pub fn modal_id() -> egui::Id {
 }
 
 impl View {
+    /// Opens the setup on the first run only. An update records the new
+    /// version without asking anything.
     pub fn schedule(&mut self, version: &str) {
-        if self.seen_version.as_deref() != Some(version)
-            && self.session.is_none()
-            && self.pending.is_none()
-        {
-            self.pending = Some((
-                version.into(),
-                if self.seen_version.is_some() {
-                    Reason::Updated
-                } else {
-                    Reason::FirstRun
-                },
-            ));
+        match self.seen_version.as_deref() {
+            None if self.session.is_none() && self.pending.is_none() => {
+                self.pending = Some((version.into(), Reason::FirstRun));
+            }
+            Some(seen) if seen != version => {
+                self.seen_version = Some(version.into());
+                self.save_pending = true;
+            }
+            _ => {}
         }
     }
 
@@ -121,7 +119,6 @@ impl View {
             ui.horizontal_wrapped(|ui| {
                 ui.heading(i18n::tr(match session.reason {
                     Reason::FirstRun => "Welcome to RustWTM",
-                    Reason::Updated => "Welcome back",
                     Reason::Manual => "Quick setup",
                 }));
                 ui.weak(format!("v{}", session.version));

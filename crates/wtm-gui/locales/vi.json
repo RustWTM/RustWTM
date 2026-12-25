@@ -1422,7 +1422,6 @@
   "Fit columns": "Vừa độ rộng cột",
   "Path": "Đường dẫn",
   "Quick setup": "Thiết lập nhanh",
-  "Welcome back": "Chào mừng trở lại",
   "Choose your quick settings. You can change them later in Settings.": "Chọn cài đặt nhanh của bạn. Bạn có thể thay đổi sau trong Cài đặt.",
   "Next": "Tiếp theo",
   "Back": "Quay lại",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "Nhiệt độ CPU cần trình điều khiển PawnIO",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "Công suất và xung nhịp CPU cùng các cảm biến bo mạch chủ cũng cần trình điều khiển này. Sau khi cài đặt, hãy khởi động lại Windows hoặc dịch vụ RustWTM.",
   "Get PawnIO": "Tải PawnIO",
-  "Copy install command": "Sao chép lệnh cài đặt"
+  "Copy install command": "Sao chép lệnh cài đặt",
+  "Some saved settings could not be read and were reset.": "Một số cài đặt đã lưu không đọc được và đã được đặt lại."
 }

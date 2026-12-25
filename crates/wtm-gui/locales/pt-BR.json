@@ -1422,7 +1422,6 @@
   "Fit columns": "Ajustar colunas",
   "Path": "Caminho",
   "Quick setup": "Configuração rápida",
-  "Welcome back": "Boas-vindas de volta",
   "Choose your quick settings. You can change them later in Settings.": "Escolha seus ajustes rápidos. Você pode alterá-los depois em Configurações.",
   "Next": "Avançar",
   "Back": "Voltar",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "A temperatura da CPU precisa do driver PawnIO",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "A energia e os clocks da CPU e os sensores da placa-mãe também precisam dele. Depois de instalar, reinicie o Windows ou o serviço do RustWTM.",
   "Get PawnIO": "Obter o PawnIO",
-  "Copy install command": "Copiar comando de instalação"
+  "Copy install command": "Copiar comando de instalação",
+  "Some saved settings could not be read and were reset.": "Algumas configurações salvas não puderam ser lidas e foram redefinidas."
 }

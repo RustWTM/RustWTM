@@ -1422,7 +1422,6 @@
   "Fit columns": "Iakma ang mga kolum",
   "Path": "Path",
   "Quick setup": "Mabilis na pag-setup",
-  "Welcome back": "Maligayang pagbabalik",
   "Choose your quick settings. You can change them later in Settings.": "Piliin ang mga mabilis na setting. Maaari mong baguhin ang mga ito sa Settings mamaya.",
   "Next": "Susunod",
   "Back": "Bumalik",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "Kailangan ng temperatura ng CPU ang PawnIO driver",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "Kailangan din ito ng power at clock ng CPU at ng mga sensor ng motherboard. Pagkatapos i-install, i-restart ang Windows o ang serbisyo ng RustWTM.",
   "Get PawnIO": "Kunin ang PawnIO",
-  "Copy install command": "Kopyahin ang command sa pag-install"
+  "Copy install command": "Kopyahin ang command sa pag-install",
+  "Some saved settings could not be read and were reset.": "Hindi mabasa ang ilang naka-save na setting kaya na-reset ang mga ito."
 }

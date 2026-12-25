@@ -78,18 +78,19 @@ const APP_THEME_KEY: &str = "app-theme";
 
 impl AppTheme {
     pub fn load(ctx: &egui::Context) -> Self {
-        ctx.data_mut(|d| d.get_persisted(egui::Id::unique(APP_THEME_KEY)))
-            .unwrap_or_else(|| match ctx.options(|o| o.theme_preference) {
+        crate::kept::load(ctx, egui::Id::unique(APP_THEME_KEY)).unwrap_or_else(|| {
+            match ctx.options(|o| o.theme_preference) {
                 egui::ThemePreference::System => Self::System,
                 egui::ThemePreference::Light => Self::Light,
                 egui::ThemePreference::Dark => Self::Dark,
-            })
+            }
+        })
     }
 
     /// Persist the choice, set egui's matching theme, then restyle it: egui
     /// replaces its visuals on a theme change, so `apply` has to run last.
     pub fn apply(self, ctx: &egui::Context) {
-        ctx.data_mut(|d| d.insert_persisted(egui::Id::unique(APP_THEME_KEY), self));
+        crate::kept::store(ctx, egui::Id::unique(APP_THEME_KEY), self);
         let preference = match self {
             Self::System => egui::ThemePreference::System,
             Self::Light => egui::ThemePreference::Light,
@@ -175,12 +176,11 @@ impl AccentChoice {
     ];
 
     pub fn load(ctx: &egui::Context) -> Self {
-        ctx.data_mut(|d| d.get_persisted(egui::Id::unique(ACCENT_CHOICE_KEY)))
-            .unwrap_or_default()
+        crate::kept::load(ctx, egui::Id::unique(ACCENT_CHOICE_KEY)).unwrap_or_default()
     }
 
     pub fn apply(self, ctx: &egui::Context) {
-        ctx.data_mut(|d| d.insert_persisted(egui::Id::unique(ACCENT_CHOICE_KEY), self));
+        crate::kept::store(ctx, egui::Id::unique(ACCENT_CHOICE_KEY), self);
         apply(ctx);
     }
 
@@ -950,8 +950,7 @@ impl TableLines {
     }
 
     pub fn load_context(ctx: &egui::Context) -> Self {
-        ctx.data_mut(|d| d.get_persisted(egui::Id::unique("workspace-table-lines")))
-            .unwrap_or_default()
+        crate::kept::load(ctx, egui::Id::unique("workspace-table-lines")).unwrap_or_default()
     }
 
     pub fn store(self, ui: &Ui) {
@@ -959,7 +958,7 @@ impl TableLines {
     }
 
     pub fn store_context(self, ctx: &egui::Context) {
-        ctx.data_mut(|d| d.insert_persisted(egui::Id::unique("workspace-table-lines"), self));
+        crate::kept::store(ctx, egui::Id::unique("workspace-table-lines"), self);
     }
 
     /// The two separator choices as option rows, for a settings page.

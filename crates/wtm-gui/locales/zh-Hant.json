@@ -1422,7 +1422,6 @@
   "Fit columns": "調整欄寬",
   "Path": "路徑",
   "Quick setup": "快速設定",
-  "Welcome back": "歡迎回來",
   "Choose your quick settings. You can change them later in Settings.": "選擇快速設定。稍後可在設定中變更。",
   "Next": "下一步",
   "Back": "上一步",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "讀取 CPU 溫度需要 PawnIO 驅動程式",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "CPU 功耗、時脈和主機板感測器也需要它。安裝後，請重新啟動 Windows 或 RustWTM 服務。",
   "Get PawnIO": "取得 PawnIO",
-  "Copy install command": "複製安裝命令"
+  "Copy install command": "複製安裝命令",
+  "Some saved settings could not be read and were reset.": "部分已儲存的設定無法讀取，已重設。"
 }

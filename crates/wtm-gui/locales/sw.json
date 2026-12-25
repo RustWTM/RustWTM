@@ -1422,7 +1422,6 @@
   "Fit columns": "Tosheleza safu wima",
   "Path": "Njia",
   "Quick setup": "Usanidi wa haraka",
-  "Welcome back": "Karibu tena",
   "Choose your quick settings. You can change them later in Settings.": "Chagua mipangilio yako ya haraka. Unaweza kuibadilisha baadaye katika Mipangilio.",
   "Next": "Inayofuata",
   "Back": "Rudi",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "Halijoto ya CPU inahitaji kiendeshi cha PawnIO",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "Nishati na kasi za CPU pamoja na vihisi vya ubao mama vinakihitaji pia. Baada ya kukisakinisha, washa upya Windows au huduma ya RustWTM.",
   "Get PawnIO": "Pata PawnIO",
-  "Copy install command": "Nakili amri ya kusakinisha"
+  "Copy install command": "Nakili amri ya kusakinisha",
+  "Some saved settings could not be read and were reset.": "Baadhi ya mipangilio iliyohifadhiwa haikuweza kusomwa na imewekwa upya."
 }

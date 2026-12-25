@@ -8537,12 +8537,6 @@
     "fr": "Configuration rapide",
     "es": "Configuración rápida"
   },
-  "Welcome back": {
-    "tr": "Tekrar hoş geldiniz",
-    "de": "Willkommen zurück",
-    "fr": "Bon retour",
-    "es": "Te damos la bienvenida de nuevo"
-  },
   "Choose your quick settings. You can change them later in Settings.": {
     "tr": "Hızlı ayarlarınızı seçin. Bunları daha sonra Ayarlar’dan değiştirebilirsiniz.",
     "de": "Wählen Sie Ihre Schnelleinstellungen. Sie können sie später in den Einstellungen ändern.",
@@ -14644,5 +14638,11 @@
     "de": "Installationsbefehl kopieren",
     "fr": "Copier la commande d'installation",
     "es": "Copiar comando de instalación"
+  },
+  "Some saved settings could not be read and were reset.": {
+    "tr": "Bazı kayıtlı ayarlar okunamadı ve sıfırlandı.",
+    "de": "Einige gespeicherte Einstellungen waren nicht lesbar und wurden zurückgesetzt.",
+    "fr": "Certains réglages enregistrés étaient illisibles et ont été réinitialisés.",
+    "es": "Algunos ajustes guardados no se pudieron leer y se restablecieron."
   }
 }

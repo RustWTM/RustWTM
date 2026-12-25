@@ -529,6 +529,8 @@ struct UiState {
     /// The page the window opens on; `None` reopens the last one, as
     /// Task Manager's "Default start page".
     start_tab: Option<Tab>,
+    /// Saved preferences to back up at the next save.
+    unreadable_prefs: Option<String>,
     onboarding: crate::onboarding::View,
     desktop_monitor: crate::desktop_monitor::View,
     numeric_tray: crate::numeric_tray::Preferences,
@@ -689,6 +691,12 @@ impl App {
         wtm_core::control::enable_debug_privilege();
         crate::backend::register_app_id();
         crate::theme::install_fonts(&cc.egui_ctx);
+        if let Some(memory) = cc
+            .storage
+            .and_then(|s| s.get_string(crate::kept::STORAGE_KEY))
+        {
+            crate::kept::restore(&cc.egui_ctx, &memory);
+        }
         crate::theme::AppTheme::load(&cc.egui_ctx).apply(&cc.egui_ctx);
         let backend = Backend::start(cc.egui_ctx.clone());
         use raw_window_handle::{HasWindowHandle, RawWindowHandle};
@@ -743,6 +751,13 @@ impl App {
         {
             crate::backend::tell_update(&mut backend.data(), version, outcome);
         }
+        if state.unreadable_prefs.is_some() {
+            let _language = crate::i18n::scope(crate::i18n::preference());
+            backend.data().message = Some((
+                EventLevel::Warn,
+                crate::i18n::tr("Some saved settings could not be read and were reset.").into(),
+            ));
+        }
         if let Some(error) = &startup_error {
             backend.data().message = Some((
                 EventLevel::Warn,
@@ -765,6 +780,8 @@ impl App {
 }
 
 const PREFS_KEY: &str = "prefs";
+/// The last saved text that could not be read in full.
+const PREFS_BACKUP_KEY: &str = "prefs_backup";
 
 /// What the window remembers between runs (eframe keeps the window size and
 /// the table sorts itself).
@@ -938,11 +955,17 @@ impl UiState {
     }
 
     /// The default state with the preferences saved by the previous run;
-    /// unreadable ones (from an older version) are ignored.
+    /// a value that cannot be read keeps its default, and the saved text is
+    /// then backed up before it is rewritten.
     fn restored(storage: Option<&dyn eframe::Storage>) -> Self {
         let mut state = Self::default();
-        if let Some(prefs) = storage.and_then(|s| eframe::get_value::<Prefs>(s, PREFS_KEY)) {
+        if let Some(text) = storage.and_then(|s| s.get_string(PREFS_KEY)) {
+            let (prefs, ignored) = crate::saved_prefs::read::<Prefs>(&text);
             state.apply(prefs);
+            if ignored {
+                eprintln!("some saved preferences could not be read");
+                state.unreadable_prefs = Some(text);
+            }
         }
         state
     }
@@ -1005,6 +1028,7 @@ impl UiState {
 impl Default for UiState {
     fn default() -> Self {
         Self {
+            unreadable_prefs: None,
             onboarding: crate::onboarding::View::default(),
             numeric_tray: crate::numeric_tray::Preferences::default(),
             desktop_monitor: Default::default(),
@@ -1233,6 +1257,9 @@ impl eframe::App for App {
             .backend
             .notifications
             .load(std::sync::atomic::Ordering::Relaxed);
+        if let Some(text) = self.state.unreadable_prefs.take() {
+            storage.set_string(PREFS_BACKUP_KEY, text);
+        }
         eframe::set_value(storage, PREFS_KEY, &self.state.prefs());
         self.state.onboarding.save_pending = false;
     }
@@ -9574,7 +9601,7 @@ mod tests {
             "only preferences return"
         );
 
-        // Settings from another version fall back to the defaults.
+        // A value from another version falls back to its default.
         storage.set_string(PREFS_KEY, "(tab: Gone)".into());
         assert_eq!(UiState::restored(Some(&storage)).prefs(), Prefs::default());
         // Missing fields keep their defaults.
@@ -9584,6 +9611,104 @@ mod tests {
         assert_eq!(partial.process_sort, Prefs::default().process_sort);
         assert!(partial.process_descriptions);
         assert!(partial.notifications, "on unless turned off");
+    }
+
+    #[test]
+    fn one_unreadable_preference_keeps_all_the_others() {
+        use eframe::Storage as _;
+        let mut state = UiState {
+            tab: Tab::Services,
+            language: crate::i18n::Language::French,
+            tray_on_close: false,
+            check_updates: false,
+            skip_version: Some("0.45.0".into()),
+            ..UiState::default()
+        };
+        state.onboarding.seen_version = Some("0.43.0".into());
+        state.display.scale = 125;
+        state.display.density = crate::preferences::Density::Compact;
+        state.ports.watched = vec![80, 5432];
+        state.processes.column_order.swap(2, 3);
+        state.container_alerts.enabled = true;
+        let mut storage = MemStorage::default();
+        eframe::set_value(&mut storage, PREFS_KEY, &state.prefs());
+        let saved = storage.get_string(PREFS_KEY).unwrap();
+
+        // 0.43 saved the same entries: the update keeps them all, without
+        // a backup or a new setup.
+        let mut updated = UiState::restored(Some(&storage));
+        assert_eq!(updated.prefs(), state.prefs());
+        assert_eq!(updated.unreadable_prefs, None);
+        updated.onboarding.schedule("0.44.0");
+        assert!(!updated.onboarding.needs_draft(true));
+
+        let edit = |from: &str, to: &str| {
+            assert!(saved.contains(from), "{from} in {saved}");
+            saved.replacen(from, to, 1)
+        };
+        let restore = |text: String| {
+            let mut storage = MemStorage::default();
+            storage.set_string(PREFS_KEY, text);
+            UiState::restored(Some(&storage))
+        };
+
+        // An entry this version does not know is skipped, and backed up.
+        let text = edit("(", "(future_entry:Some((mode:New,list:[1,2])),");
+        let restored = restore(text.clone());
+        assert_eq!(restored.prefs(), state.prefs());
+        assert_eq!(restored.unreadable_prefs, Some(text));
+
+        // Unknown choices and wrong types reset only themselves.
+        let default = Prefs::default();
+        for (from, to) in [
+            ("tab:Services", "tab:Gone"),
+            ("tab:Services", r#"tab:Gone((a:1,b:")"))"#),
+            ("language:French", "language:12"),
+            ("watched_ports:[80,5432]", r#"watched_ports:"80""#),
+        ] {
+            let restored = restore(edit(from, to));
+            let mut expected = state.prefs();
+            match from.split_once(':').unwrap().0 {
+                "tab" => expected.tab = default.tab,
+                "language" => expected.language = default.language,
+                _ => expected.watched_ports = default.watched_ports.clone(),
+            }
+            assert_eq!(restored.prefs(), expected, "{to}");
+            assert!(restored.unreadable_prefs.is_some(), "{to}");
+        }
+
+        // Inside a group, the other values of the group stay.
+        let restored = restore(edit("density:Compact", "density:Huge"));
+        let mut expected = state.prefs();
+        expected.display.density = crate::preferences::Density::default();
+        assert_eq!(restored.prefs(), expected);
+
+        // Text that is not RON at all gives the defaults.
+        let restored = restore(saved[..saved.len() / 2].into());
+        assert_eq!(restored.prefs(), default);
+        assert!(restored.unreadable_prefs.is_some());
+    }
+
+    #[test]
+    fn unreadable_preferences_are_backed_up_before_they_are_rewritten() {
+        use eframe::{App as _, Storage as _};
+        let (backend, _rx) = Backend::offline(data());
+        let mut storage = MemStorage::default();
+        storage.set_string(PREFS_KEY, "(tab: Gone, tray_icon: false)".into());
+        let mut app = App {
+            backend,
+            state: UiState::restored(Some(&storage)),
+            tray: None,
+            frames: Default::default(),
+        };
+        app.save(&mut storage);
+        assert_eq!(
+            storage.get_string(PREFS_BACKUP_KEY).as_deref(),
+            Some("(tab: Gone, tray_icon: false)")
+        );
+        let restored = UiState::restored(Some(&storage));
+        assert!(!restored.tray_icon);
+        assert_eq!(restored.unreadable_prefs, None);
     }
 
     #[test]

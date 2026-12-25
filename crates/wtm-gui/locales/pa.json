@@ -1422,7 +1422,6 @@
   "Fit columns": "ਕਾਲਮ ਢੁਕਵੇਂ ਕਰੋ",
   "Path": "ਮਾਰਗ",
   "Quick setup": "ਤੇਜ਼ ਸੈੱਟਅੱਪ",
-  "Welcome back": "ਮੁੜ ਸਵਾਗਤ ਹੈ",
   "Choose your quick settings. You can change them later in Settings.": "ਆਪਣੀਆਂ ਤੇਜ਼ ਸੈਟਿੰਗਾਂ ਚੁਣੋ। ਬਾਅਦ ਵਿੱਚ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਬਦਲ ਸਕਦੇ ਹੋ।",
   "Next": "ਅੱਗੇ",
   "Back": "ਪਿੱਛੇ",
@@ -2439,5 +2438,6 @@
   "CPU temperature needs the PawnIO driver": "CPU ਤਾਪਮਾਨ ਲਈ PawnIO ਡਰਾਈਵਰ ਲੋੜੀਂਦਾ ਹੈ",
   "CPU power and clocks and motherboard sensors need it too. After installing it, restart Windows or the RustWTM service.": "CPU ਪਾਵਰ ਅਤੇ ਕਲਾਕ ਅਤੇ ਮਦਰਬੋਰਡ ਸੈਂਸਰਾਂ ਲਈ ਵੀ ਇਹ ਲੋੜੀਂਦਾ ਹੈ। ਇੰਸਟਾਲ ਕਰਨ ਤੋਂ ਬਾਅਦ Windows ਜਾਂ RustWTM ਸੇਵਾ ਮੁੜ ਚਾਲੂ ਕਰੋ।",
   "Get PawnIO": "PawnIO ਪ੍ਰਾਪਤ ਕਰੋ",
-  "Copy install command": "ਇੰਸਟਾਲ ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ"
+  "Copy install command": "ਇੰਸਟਾਲ ਕਮਾਂਡ ਕਾਪੀ ਕਰੋ",
+  "Some saved settings could not be read and were reset.": "ਕੁਝ ਸੰਭਾਲੀਆਂ ਸੈਟਿੰਗਾਂ ਪੜ੍ਹੀਆਂ ਨਹੀਂ ਜਾ ਸਕੀਆਂ ਅਤੇ ਰੀਸੈੱਟ ਕੀਤੀਆਂ ਗਈਆਂ।"
 }
