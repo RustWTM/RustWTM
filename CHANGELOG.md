@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-25
+
+[Release scope and validation](docs/0.46.1-review.md)
+
 ### Changed
 
 - **Less work under overload**: when the rescue core moves every program off
