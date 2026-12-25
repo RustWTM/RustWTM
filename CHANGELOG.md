@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.2] - 2026-12-26
+
+[Release scope and validation](docs/0.46.2-review.md)
+
 ### Changed
 
 - **A window you do not see does less**: while RustWTM is minimized or in the
