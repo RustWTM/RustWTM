@@ -353,6 +353,7 @@ impl HardwareHub {
                             // Restore immediately on failed collection, and allow the helper's
                             // lease deadline to retry if communication itself is broken.
                             for id in profiles.keys() { let _ = reader.set(id,None); }
+                            if !profiles.is_empty() { reader.retry_soon(); }
                             applied.clear();
                             log(events.as_ref(), changes.failed(&e));
                         }

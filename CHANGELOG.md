@@ -15,12 +15,16 @@ All notable changes to this project are documented here. The format follows
 - Recording events for the incident replay no longer reads through all of the
   recorded events each time.
 - Rules without a condition watch for new programs with a list that Windows
-  gives about a hundred times faster, where it offers it (Windows 11).
+  gives about a hundred times faster, on Windows 11 24H2 with recent updates
+  and later.
 
 ### Fixed
 
 - A sensor helper that keeps failing is started again after longer and longer
-  rests, up to ten minutes, instead of every 30 seconds.
+  rests, up to ten minutes, instead of every 30 seconds. While a fan profile
+  is active it is still tried every 30 seconds.
+- Without that helper, NVIDIA readings are taken every five seconds instead of
+  every two: each one starts `nvidia-smi`.
 - **Limits** says when a limit has no effect because Windows does not let
   RustWTM limit the program, as with Microsoft Defender.
 

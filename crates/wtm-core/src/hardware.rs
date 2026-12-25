@@ -267,7 +267,13 @@ pub struct HardwareReader {
     next_start: Option<Instant>,
     /// Failures since the provider last returned a report.
     failures: u32,
+    /// The last reading taken without the provider, and when.
+    fallback: Option<(Instant, HardwareReport)>,
 }
+
+/// How long a reading taken without the provider is used: each one starts
+/// `nvidia-smi`. Well below `STALE_MS`.
+const FALLBACK_EVERY: Duration = Duration::from_secs(5);
 
 /// How long a provider that failed rests before it is started again; twice
 /// as long after each further failure, up to `PROVIDER_RETRY_MAX`. Each start
@@ -324,7 +330,31 @@ impl HardwareReader {
             writable,
             next_start: Some(Instant::now()),
             failures: 0,
+            fallback: None,
         }
+    }
+
+    /// Fans are to be driven: a provider that rests is started again after
+    /// `PROVIDER_RETRY` at the latest, however often it failed.
+    pub fn retry_soon(&mut self) {
+        self.failures = 0;
+        let soon = Instant::now() + PROVIDER_RETRY;
+        self.next_start = self.next_start.map(|at| at.min(soon));
+    }
+
+    fn without_provider(
+        &mut self,
+        now: Instant,
+        read: impl FnOnce() -> Result<HardwareReport, String>,
+    ) -> Result<HardwareReport, String> {
+        if let Some((at, report)) = &self.fallback
+            && now.saturating_duration_since(*at) < FALLBACK_EVERY
+        {
+            return Ok(report.clone());
+        }
+        let report = read()?;
+        self.fallback = Some((now, report.clone()));
+        Ok(report)
     }
 
     /// The provider failed at `now`: when it is started again.
@@ -362,7 +392,7 @@ impl HardwareReader {
             let result = bridge.call(serde_json::json!({"op":"sample"}), Duration::from_secs(20));
             return self.finish_provider_sample(now, result);
         }
-        nvidia_snapshot()
+        self.without_provider(now, nvidia_snapshot)
     }
 
     fn finish_provider_sample(
@@ -607,6 +637,39 @@ mod tests {
             .unwrap();
         let _ = reader.finish_provider_sample(at, Err("timed out".into()));
         assert_eq!(reader.next_start, Some(at + PROVIDER_RETRY));
+    }
+
+    #[test]
+    fn a_reading_without_the_provider_is_used_for_a_while() {
+        let mut reader = HardwareReader::new(false);
+        let t0 = Instant::now();
+        let mut reads = 0;
+        for second in 0..12 {
+            reader
+                .without_provider(t0 + Duration::from_secs(second), || {
+                    reads += 1;
+                    Ok(HardwareReport::default())
+                })
+                .unwrap();
+        }
+        assert_eq!(reads, 3, "at 0, 5 and 10 seconds");
+        assert!(FALLBACK_EVERY.as_millis() < u128::from(STALE_MS));
+    }
+
+    #[test]
+    fn fans_waiting_for_the_provider_shorten_its_rest() {
+        let mut reader = HardwareReader::new(true);
+        let now = Instant::now();
+        for _ in 0..6 {
+            let _ = reader.finish_provider_sample(now, Err("timed out".into()));
+        }
+        assert_eq!(reader.next_start, Some(now + PROVIDER_RETRY_MAX));
+        reader.retry_soon();
+        assert!(reader.next_start.unwrap() <= Instant::now() + PROVIDER_RETRY);
+        // Without a provider there is nothing to start.
+        reader.next_start = None;
+        reader.retry_soon();
+        assert_eq!(reader.next_start, None);
     }
 
     #[test]

@@ -271,7 +271,8 @@ fn query_into(
     }
 }
 
-/// `SystemBasicProcessInformation`, on recent versions of Windows 11.
+/// `SystemBasicProcessInformation`, documented for Windows 11 26100.4770 and
+/// later; the documentation does not give its number.
 const BASIC_PROCESS_INFORMATION: SYSTEM_INFORMATION_CLASS = SYSTEM_INFORMATION_CLASS(252);
 
 /// Says whether a process has started since the last call, from a list
@@ -314,6 +315,7 @@ impl StartProbe {
         let mut now = std::mem::take(&mut self.spare);
         now.clear();
         let mut new = false;
+        let mut me = false;
         let mut offset = 0usize;
         while offset + size_of::<ntapi::SystemBasicProcessInformation>() <= len {
             // SAFETY: bounds checked above; the kernel aligns every entry to
@@ -323,15 +325,25 @@ impl StartProbe {
                     .add(offset)
                     .cast::<ntapi::SystemBasicProcessInformation>()
             };
+            me |= entry.unique_process_id as usize as u32 == std::process::id();
             new |= !self.seen.contains(&entry.sequence_number);
             now.insert(entry.sequence_number);
-            if entry.next_entry_offset == 0 {
+            let next = entry.next_entry_offset as usize;
+            if next == 0 {
                 break;
             }
-            offset += entry.next_entry_offset as usize;
+            // A list laid out otherwise is not used.
+            if next < size_of::<ntapi::SystemBasicProcessInformation>() || !next.is_multiple_of(8) {
+                self.supported = false;
+                return true;
+            }
+            offset += next;
         }
         self.spare = std::mem::replace(&mut self.seen, now);
-        new
+        if !me {
+            self.supported = false;
+        }
+        new || !me
     }
 }
 
