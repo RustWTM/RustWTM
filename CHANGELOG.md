@@ -20,6 +20,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- **Sensors appear although a drive is slow to answer**: a sleeping or unusual
+  USB drive could hold up the sensor helper until it was stopped, so CPU, GPU
+  and fan readings were missing too. Drives are now loaded on their own.
 - A sensor helper that keeps failing is started again after longer and longer
   rests, up to ten minutes, instead of every 30 seconds. While a fan profile
   is active it is still tried every 30 seconds.

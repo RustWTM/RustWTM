@@ -21,7 +21,7 @@ internal static class Program
 
     private static async Task<int> Main(string[] args)
     {
-        if (args.Contains("--self-test")) { Leases.Test(); return 0; }
+        if (args.Contains("--self-test")) { Leases.Test(); Drives.Test(); return 0; }
         bool admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
         bool writable = args.Contains("--control") && admin;
         // The library opens its PawnIO modules once, in Open: a driver
@@ -36,6 +36,8 @@ internal static class Program
         try
         {
             computer.Open();
+            var drives = new Drives(() => computer.IsStorageEnabled = true, Environment.TickCount64);
+            drives.Wait(3000);
             // Rate counters need two samples, including for a one-shot CLI read.
             // Wait only on startup, before accepting any control leases.
             if (windowsCpu != null) await Task.Delay(1000);
@@ -55,7 +57,7 @@ internal static class Program
                         switch (root.GetProperty("op").GetString())
                         {
                             case "sample": 
-                                report = Sample(computer, windowsCpu, writable, admin, pawnIo);
+                                report = Sample(computer, windowsCpu, drives, writable, admin, pawnIo);
                                 restart = arrival?.Ready(PawnIoRegistered(), Leases.Count, Environment.TickCount64) ?? false;
                                 break;
                             case "restore_all":
@@ -112,7 +114,7 @@ internal static class Program
         IsBatteryEnabled = arm64,
         IsMemoryEnabled = arm64,
         IsGpuEnabled = true,
-        IsStorageEnabled = true,
+        // Drives are loaded once this has opened, see Drives.
         IsMotherboardEnabled = admin,
         IsControllerEnabled = admin
     };
@@ -175,7 +177,7 @@ internal static class Program
         return null;
     }
 
-    private static Report Sample(Computer computer, WindowsCpu? windowsCpu, bool writable, bool admin, bool pawnIo)
+    private static Report Sample(Computer computer, WindowsCpu? windowsCpu, Drives drives, bool writable, bool admin, bool pawnIo)
     {
         var readings = new List<Reading>(); var channels = new List<Channel>();
         var errors = new List<string>();
@@ -216,6 +218,7 @@ internal static class Program
             notice = WindowsCpu.Notice(readings);
         }
         else notice = Notice(admin, pawnIo);
+        if (drives.Problem(Environment.TickCount64) is { } problem) errors.Add(problem);
         if (errors.Count != 0) notice = (notice + " " + string.Join("; ", errors.Take(5))).TrimStart();
         return new(provider, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), readings, channels, notice);
     }

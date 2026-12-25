@@ -215,6 +215,7 @@
   "Applies to": "Inahusu",
   "CPU now": "CPU sasa",
   "Memory now": "Kumbukumbu sasa",
+  "A drive does not answer. Drive temperatures are missing until it does.": "Kuna diski isiyojibu. Halijoto za diski hazitaonekana hadi ijibu.",
   "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "Kikomo cha {0} hakifanyi kazi kwa sasa: Windows hairuhusu RustWTM kuweka kikomo kwa michakato yake inayoendeshwa.",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "Michakato hii inaendeshwa katika kitu cha kazi chake yenyewe (sandbox au zana ya kujenga) na Windows haiziruhusu kushiriki bajeti. Zinajiunga nayo programu ikianzishwa upya.",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "Bado hakuna vikomo vya programu. Ongeza kimoja hapa chini, au bofya kulia mchakato na uchague \"Weka kikomo kwa programu hii…\".",

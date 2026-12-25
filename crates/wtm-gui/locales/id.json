@@ -215,6 +215,7 @@
   "Applies to": "Berlaku untuk",
   "CPU now": "CPU saat ini",
   "Memory now": "Memori saat ini",
+  "A drive does not answer. Drive temperatures are missing until it does.": "Sebuah drive tidak merespons. Suhu drive tidak tersedia sampai drive tersebut merespons.",
   "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "Batas untuk {0} saat ini tidak berpengaruh: Windows tidak mengizinkan RustWTM membatasi prosesnya yang sedang berjalan.",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "Proses ini berjalan dalam objek pekerjaan sendiri (sandbox atau alat build) dan Windows tidak mengizinkannya berbagi anggaran. Proses akan bergabung setelah aplikasi dimulai ulang.",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "Belum ada batas aplikasi. Tambahkan di bawah, atau klik kanan proses lalu pilih \"Batasi aplikasi ini…\".",

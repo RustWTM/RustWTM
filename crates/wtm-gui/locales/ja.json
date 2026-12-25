@@ -215,6 +215,7 @@
   "Applies to": "適用対象",
   "CPU now": "現在の CPU",
   "Memory now": "現在のメモリ",
+  "A drive does not answer. Drive temperatures are missing until it does.": "応答しないドライブがあります。応答するまでドライブの温度は表示されません。",
   "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "{0} の制限は現在効いていません。Windows は、実行中のプロセスを RustWTM が制限することを許可していません。",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "これらのプロセスは独自のジョブ オブジェクト (サンドボックスやビルド ツール) 内で実行されており、Windows では予算を共有できません。アプリを再起動すると予算に加わります。",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "アプリの制限はまだありません。下で追加するか、プロセスを右クリックして [このアプリを制限…] を選択してください。",

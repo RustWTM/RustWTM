@@ -215,6 +215,7 @@
   "Applies to": "ਇਸ 'ਤੇ ਲਾਗੂ",
   "CPU now": "ਹੁਣ CPU",
   "Memory now": "ਹੁਣ ਮੈਮਰੀ",
+  "A drive does not answer. Drive temperatures are missing until it does.": "ਇੱਕ ਡਰਾਈਵ ਜਵਾਬ ਨਹੀਂ ਦੇ ਰਹੀ। ਉਸ ਦੇ ਜਵਾਬ ਦੇਣ ਤੱਕ ਡਰਾਈਵਾਂ ਦਾ ਤਾਪਮਾਨ ਨਹੀਂ ਦਿਖੇਗਾ।",
   "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "{0} ਦੀ ਸੀਮਾ ਇਸ ਵੇਲੇ ਬੇਅਸਰ ਹੈ: Windows ਇਸ ਦੀਆਂ ਚੱਲ ਰਹੀਆਂ ਪ੍ਰਕਿਰਿਆਵਾਂ ਨੂੰ ਸੀਮਿਤ ਕਰਨ ਦੀ RustWTM ਨੂੰ ਇਜਾਜ਼ਤ ਨਹੀਂ ਦਿੰਦਾ।",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "ਇਹ ਪ੍ਰੋਸੈਸ ਆਪਣੇ ਵੱਖਰੇ job object (ਸੈਂਡਬੌਕਸ ਜਾਂ ਬਿਲਡ ਟੂਲ) ਵਿੱਚ ਚੱਲਦੇ ਹਨ ਅਤੇ Windows ਇਹਨਾਂ ਨੂੰ ਬਜਟ ਸਾਂਝਾ ਨਹੀਂ ਕਰਨ ਦਿੰਦਾ। ਐਪ ਮੁੜ ਸ਼ੁਰੂ ਹੋਣ 'ਤੇ ਇਹ ਸ਼ਾਮਲ ਹੋ ਜਾਂਦੇ ਹਨ।",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "ਅਜੇ ਕੋਈ ਐਪ ਸੀਮਾ ਨਹੀਂ। ਹੇਠਾਂ ਇੱਕ ਜੋੜੋ, ਜਾਂ ਕਿਸੇ ਪ੍ਰੋਸੈਸ 'ਤੇ ਸੱਜਾ-ਕਲਿੱਕ ਕਰਕੇ \"ਇਸ ਐਪ ਨੂੰ ਸੀਮਤ ਕਰੋ…\" ਚੁਣੋ।",

@@ -215,6 +215,7 @@
   "Applies to": "Применяется к",
   "CPU now": "CPU сейчас",
   "Memory now": "Память сейчас",
+  "A drive does not answer. Drive temperatures are missing until it does.": "Один из дисков не отвечает. Пока он не ответит, температуры дисков недоступны.",
   "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "Ограничение для {0} сейчас не действует: Windows не позволяет RustWTM ограничивать его запущенные процессы.",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "Эти процессы работают в собственном объекте задания (песочница или средство сборки), и Windows не позволяет им делить бюджет. Они присоединятся после перезапуска приложения.",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "Ограничений приложений пока нет. Добавьте ниже или щелкните процесс правой кнопкой и выберите «Ограничить приложение…».",

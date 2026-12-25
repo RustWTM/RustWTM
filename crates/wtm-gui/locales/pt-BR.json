@@ -215,6 +215,7 @@
   "Applies to": "Aplica-se a",
   "CPU now": "CPU agora",
   "Memory now": "Memória agora",
+  "A drive does not answer. Drive temperatures are missing until it does.": "Uma unidade não responde. Até que responda, as temperaturas das unidades não estarão disponíveis.",
   "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "O limite de {0} não tem efeito no momento: o Windows não permite que o RustWTM limite seus processos em execução.",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "Esses processos são executados em um objeto de trabalho próprio (uma área restrita ou uma ferramenta de build) e o Windows não permite que compartilhem o orçamento. Eles passam a fazer parte dele quando o aplicativo for reiniciado.",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "Nenhum limite de aplicativo ainda. Adicione um abaixo ou clique com o botão direito em um processo e escolha \"Limitar este aplicativo…\".",

@@ -215,6 +215,7 @@
   "Applies to": "Áp dụng cho",
   "CPU now": "CPU hiện tại",
   "Memory now": "Bộ nhớ hiện tại",
+  "A drive does not answer. Drive temperatures are missing until it does.": "Một ổ đĩa không phản hồi. Nhiệt độ ổ đĩa sẽ không hiển thị cho đến khi ổ đó phản hồi.",
   "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "Giới hạn cho {0} hiện không có tác dụng: Windows không cho phép RustWTM giới hạn các tiến trình đang chạy của ứng dụng này.",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "Các tiến trình này chạy trong đối tượng job riêng (hộp cát hoặc công cụ dựng) và Windows không cho chúng dùng chung hạn mức. Chúng sẽ tham gia sau khi ứng dụng được khởi động lại.",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "Chưa có giới hạn ứng dụng nào. Thêm bên dưới, hoặc bấm chuột phải vào tiến trình và chọn \"Giới hạn ứng dụng này…\".",

@@ -215,6 +215,7 @@
   "Applies to": "பொருந்துவது",
   "CPU now": "தற்போதைய CPU",
   "Memory now": "தற்போதைய நினைவகம்",
+  "A drive does not answer. Drive temperatures are missing until it does.": "ஒரு டிரைவ் பதிலளிக்கவில்லை. அது பதிலளிக்கும் வரை டிரைவ் வெப்பநிலைகள் காட்டப்படாது.",
   "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": "{0} வரம்பு தற்போது செயல்படவில்லை: அதன் இயங்கும் செயல்முறைகளைக் கட்டுப்படுத்த Windows RustWTM-ஐ அனுமதிக்கவில்லை.",
   "These processes run in a job object of their own (a sandbox or a build tool) and Windows does not let them share the budget. They join it once the app is restarted.": "இந்தச் செயல்முறைகள் தங்களுக்கென தனி job object இல் (sandbox அல்லது build கருவி) இயங்குகின்றன, Windows அவற்றை ஒதுக்கீட்டைப் பகிர அனுமதிக்காது. பயன்பாடு மறுதொடக்கம் செய்யப்பட்டதும் அவை சேரும்.",
   "No app limits yet. Add one below, or right-click a process and choose \"Limit this app…\".": "இன்னும் பயன்பாட்டு வரம்புகள் இல்லை. கீழே ஒன்றைச் சேர்க்கவும், அல்லது ஒரு செயல்முறையை வலது கிளிக் செய்து \"இந்தப் பயன்பாட்டை வரம்பிடு…\" என்பதைத் தேர்ந்தெடுக்கவும்.",

@@ -1289,6 +1289,12 @@
     "fr": "Mémoire actuelle",
     "es": "Memoria actual"
   },
+  "A drive does not answer. Drive temperatures are missing until it does.": {
+    "tr": "Bir sürücü yanıt vermiyor. Yanıt verene kadar sürücü sıcaklıkları gösterilemez.",
+    "de": "Ein Laufwerk antwortet nicht. Bis dahin fehlen die Laufwerkstemperaturen.",
+    "fr": "Un lecteur ne répond pas. Les températures des lecteurs manquent jusqu'à sa réponse.",
+    "es": "Una unidad no responde. Hasta que lo haga, faltarán las temperaturas de las unidades."
+  },
   "The limit for {0} has no effect now: Windows does not let RustWTM limit its running processes.": {
     "tr": "{0} sınırı şu anda etkisiz: Windows, RustWTM'in çalışan işlemlerini sınırlamasına izin vermiyor.",
     "de": "Die Grenze für {0} wirkt derzeit nicht: Windows lässt RustWTM die laufenden Prozesse nicht begrenzen.",
