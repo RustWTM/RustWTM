@@ -610,6 +610,8 @@ struct UiState {
     accent_epoch: Option<u64>,
     /// Tracks window focus transitions to refresh the Windows accent on regain.
     window_focused: bool,
+    /// The last passes drew nothing: the window was minimized or hidden.
+    was_hidden: bool,
     /// Apply a subtle Windows 11 Mica backdrop to the left navigation sidebar.
     sidebar_mica: bool,
     /// Whether Mica can be used here: Windows supports it and the graphics
@@ -1093,6 +1095,7 @@ impl Default for UiState {
             nav_folded: Vec::new(),
             accent_epoch: None,
             window_focused: false,
+            was_hidden: false,
             sidebar_mica: false,
             mica_available: false,
             window_transparent: false,
@@ -1152,6 +1155,10 @@ fn level_color(ui: &Ui, level: EventLevel) -> Color32 {
     }
 }
 
+/// Passes that draw the page whether or not the window is on the screen: it
+/// is painted before Windows shows it.
+const FIRST_PASSES: u64 = 3;
+
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         // eframe calls logic while hidden, without drawing an egui pass. Tray
@@ -1186,6 +1193,14 @@ impl eframe::App for App {
         self.state
             .experience
             .apply(ctx, self.backend.window.clone());
+        // Without the desktop monitor App::ui does not run while hidden.
+        let window = self
+            .backend
+            .window
+            .load(std::sync::atomic::Ordering::Relaxed);
+        if crate::experience::out_of_sight(ctx, window).is_some() {
+            self.state.was_hidden = true;
+        }
         // The screen stays on for an entry that asks, also in the tray.
         let screen = crate::screen_awake::wanted(&self.backend.data());
         crate::screen_awake::update(screen);
@@ -1384,6 +1399,18 @@ impl eframe::App for App {
             if window == 0 || !wtm_core::window::is_visible(window) {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Visible(false));
             }
+        }
+        // With the desktop monitor open, eframe runs this pass also while the
+        // window is minimized or in the tray. Nothing of it would be seen: no
+        // page is laid out, and the next pass comes with the cadence above.
+        // The first passes draw the window before Windows shows it.
+        let hidden = crate::experience::out_of_sight(&ctx, hwnd).is_some();
+        if hidden && ctx.cumulative_pass_nr() > FIRST_PASSES {
+            state.was_hidden = true;
+            return;
+        }
+        if std::mem::take(&mut state.was_hidden) {
+            backend.send(UiCommand::Refresh);
         }
         // Native creation/minimization can briefly leave no client area.
         // Keep visibility handling above, but defer page layout until there
@@ -10054,6 +10081,7 @@ mod tests {
             UiCommand::CloseAlert(_, quiet) => format!("close alert {}", quiet.as_secs()),
             UiCommand::HoldAlert(_) => "hold alert".into(),
             UiCommand::CheckUpdate => "check update".into(),
+            UiCommand::Refresh => "refresh".into(),
             UiCommand::InstallUpdate(r) => format!("install update {}", r.tag),
         }
     }
@@ -15703,6 +15731,114 @@ o-such-folder",
         h.run();
         assert!(h.query_by_label_contains("CPU 0 ·").is_none());
         assert!(h.query_by_label_contains("CPU 0:").is_some());
+    }
+}
+
+/// What a headless test cannot show: how often the whole window works while it
+/// is minimized and the desktop monitor stays open. Opens both for a quarter
+/// of a minute, reads from the service if it runs, saves nothing. Run with
+/// `cargo test -p wtm-gui minimized_window_rests -- --ignored --nocapture`.
+#[cfg(test)]
+mod native {
+    use super::*;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    const MINIMIZE: Duration = Duration::from_secs(3);
+    const COUNT_FROM: Duration = Duration::from_secs(5);
+    const END: Duration = Duration::from_secs(15);
+
+    struct Counted {
+        app: App,
+        started: Instant,
+        passes: Arc<AtomicUsize>,
+        /// Processor time of this process when the count began.
+        spent: Option<Duration>,
+    }
+
+    fn processor_time() -> Duration {
+        let sample = wtm_core::Sampler::new().sample().unwrap();
+        let own = sample.processes.iter();
+        own.filter(|p| p.pid == std::process::id())
+            .map(|p| p.cpu_time)
+            .sum()
+    }
+
+    impl eframe::App for Counted {
+        fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+            let elapsed = self.started.elapsed();
+            // Asked again until it is: a slow start can show the window late.
+            let window = self.app.backend.window.load(Ordering::Relaxed);
+            if (MINIMIZE..COUNT_FROM).contains(&elapsed)
+                && crate::experience::out_of_sight(ctx, window).is_none()
+            {
+                ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+            }
+            if (COUNT_FROM..END).contains(&elapsed) && self.spent.is_none() {
+                self.spent = Some(processor_time());
+            }
+            if elapsed > END {
+                if let Some(before) = self.spent.take() {
+                    let spent = processor_time() - before;
+                    println!("{spent:.0?} of processor time in ten seconds");
+                }
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            self.app.logic(ctx, frame);
+        }
+
+        fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
+            if (COUNT_FROM..END).contains(&self.started.elapsed()) {
+                let window = self.app.backend.window.load(Ordering::Relaxed);
+                assert!(
+                    crate::experience::out_of_sight(ui.ctx(), window).is_some(),
+                    "the window is still on the screen: nothing to measure"
+                );
+                self.passes.fetch_add(1, Ordering::Relaxed);
+            }
+            self.app.ui(ui, frame);
+        }
+    }
+
+    #[test]
+    #[ignore = "opens native windows on the desktop"]
+    fn minimized_window_rests_beside_the_desktop_monitor() {
+        let mut options = eframe::NativeOptions {
+            renderer: eframe::Renderer::Glow,
+            persist_window: false,
+            event_loop_builder: Some(Box::new(|builder| {
+                use egui_winit::winit::platform::windows::EventLoopBuilderExtWindows as _;
+                builder.with_any_thread(true);
+            })),
+            ..Default::default()
+        };
+        options.persistence_path = Some(std::env::temp_dir().join("rustwtm-rest-test.ron"));
+        let passes = Arc::new(AtomicUsize::new(0));
+        let counted = passes.clone();
+        eframe::run_native(
+            "RustWTM rest test",
+            options,
+            Box::new(move |cc| {
+                let mut app = App::new(cc, false, None, None);
+                app.state.tray_on_close = false;
+                let mut monitor = app.state.desktop_monitor.prefs();
+                monitor.enabled = true;
+                // The tray numbers ask for a pass every second.
+                app.state.numeric_tray.cpu = true;
+                app.state.numeric_tray.memory = true;
+                app.state.desktop_monitor.set_prefs(monitor);
+                Ok(Box::new(Counted {
+                    app,
+                    started: Instant::now(),
+                    passes: counted,
+                    spent: None,
+                }))
+            }),
+        )
+        .unwrap();
+        let passes = passes.load(Ordering::Relaxed);
+        println!("{passes} passes of the minimized window in ten seconds");
+        assert!((1..=30).contains(&passes), "{passes}");
     }
 }
 

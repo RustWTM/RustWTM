@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **A window you do not see does less**: while RustWTM is minimized or in the
+  tray, it reads the full process list from the service only as often as
+  "Minimized window refresh" and "Tray window refresh" say, not every second.
+  The tray, the desktop monitor, notifications and the CPU alert keep their
+  pace, and the list is read at once when the window comes back.
+- With the desktop monitor open, a minimized window no longer lays out its
+  whole page each time.
+- **Fewer disk writes under overload**: while the rescue core confines new
+  programs, the service adds only those to its crash record and writes the
+  whole record at most every 30 seconds, not every time a program starts.
+
 ## [0.46.1] - 2026-12-25
 
 [Release scope and validation](docs/0.46.1-review.md)

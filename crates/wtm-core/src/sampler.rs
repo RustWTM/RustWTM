@@ -511,6 +511,39 @@ mod tests {
         let _ = child.wait();
     }
 
+    /// What each part of a sample costs on this PC. Run with
+    /// `cargo test -p wtm-core --release sample_cost -- --ignored --nocapture`.
+    #[test]
+    #[ignore = "timing"]
+    fn sample_cost() {
+        const ROUNDS: u32 = 40;
+        let part = |name: &str, run: &mut dyn FnMut()| {
+            let start = Instant::now();
+            for _ in 0..ROUNDS {
+                run();
+            }
+            println!("{name:<22} {:>8.2?}", start.elapsed() / ROUNDS);
+        };
+        let mut sampler = Sampler::new();
+        let count = sampler.sample().unwrap().processes.len();
+        println!("{count} processes");
+        part("whole sample", &mut || drop(sampler.sample().unwrap()));
+        let mut processes = ProcessSnapshotter::new();
+        part("  processes", &mut || drop(processes.snapshot().unwrap()));
+        let mut gpu = GpuSampler::new().unwrap();
+        part("  GPU counters", &mut || drop(gpu.sample().unwrap()));
+        let mut disks = DiskSampler::new().unwrap();
+        part("  disk counters", &mut || drop(disks.sample().unwrap()));
+        part("  network adapters", &mut || {
+            drop(system::net_adapters().unwrap());
+        });
+        part("  processors", &mut || {
+            drop(system::per_cpu_times().unwrap());
+            system::cpu_times().unwrap();
+            system::memory_status().unwrap();
+        });
+    }
+
     #[test]
     fn second_sample_measures_busy_process() {
         let mut s = Sampler::default();

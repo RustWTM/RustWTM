@@ -136,6 +136,11 @@ ids or original affinity mask) before it is made; on start the service
 puts back each recorded process that still runs with exactly what was
 written, then clears the record.
 
+While placements keep changing (the rescue core confines each new process
+under overload) new writes are only added to `placement.jsonl` beside it,
+one line each; the whole record is written at most every 30 seconds, which
+empties that journal. A restart reads both.
+
 ## Configuration
 
 ```toml

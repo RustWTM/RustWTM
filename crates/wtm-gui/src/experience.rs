@@ -73,6 +73,13 @@ pub fn cadence(ctx: &egui::Context, window: isize) -> u64 {
     })
     .clamp(1, 60)
 }
+/// The refresh interval while the main window is minimized or in the tray;
+/// none while it is on the screen.
+pub fn out_of_sight(ctx: &egui::Context, window: isize) -> Option<std::time::Duration> {
+    (window != 0
+        && (!wtm_core::window::is_visible(window) || wtm_sys::window::is_minimized(window)))
+    .then(|| std::time::Duration::from_secs(cadence(ctx, window)))
+}
 /// Whether the window's "always on top" state must be set: when the option
 /// changed, or when it is on and the window lost it. While the option is off
 /// the window is left alone, so a brief bring-to-front is not undone early.

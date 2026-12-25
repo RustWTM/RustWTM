@@ -597,6 +597,9 @@ pub enum UiCommand {
         local: std::net::SocketAddr,
         remote: std::net::SocketAddr,
     },
+    /// The window is back in front: read every process now if the last
+    /// ticks did not.
+    Refresh,
     /// Refresh one of the on-demand lists.
     Load(Panel),
     LoadHistory {
@@ -838,6 +841,8 @@ impl Backend {
             limiter: Limiter::new(),
             controls: None,
             sampler_paused: false,
+            full_at: None,
+            light: false,
             facts: crate::device_facts::Collector::default(),
             program_marks: Default::default(),
         };
@@ -954,6 +959,10 @@ struct Worker {
     /// The service measured since `sampler` last did: its next sample must
     /// not average over that time.
     sampler_paused: bool,
+    /// When every process was last read, and whether the ticks since then
+    /// read only the system's load (see [`Worker::light_tick`]).
+    full_at: Option<Instant>,
+    light: bool,
     /// Reads the device facts of the Performance pages.
     facts: crate::device_facts::Collector,
 }
@@ -1029,6 +1038,13 @@ impl Worker {
         let mut last_periodic_repaint = Instant::now();
         loop {
             match rx.recv_timeout(next_tick.saturating_duration_since(Instant::now())) {
+                Ok(UiCommand::Refresh) => {
+                    if std::mem::take(&mut self.light) {
+                        self.full_at = None;
+                        next_tick = Instant::now();
+                    }
+                    continue;
+                }
                 Ok(cmd) => {
                     self.handle(cmd);
                     self.ctx.request_repaint();
@@ -1040,7 +1056,11 @@ impl Worker {
             next_tick = Instant::now() + TICK;
             self.stop_idle_disk_trace();
             self.tick();
-            self.watch_cpu();
+            if self.watch_cpu() && std::mem::take(&mut self.light) {
+                // The alert names the busiest programs of this moment.
+                self.full_at = None;
+                next_tick = Instant::now();
+            }
             self.check_exits();
             let seconds =
                 crate::experience::cadence(&self.ctx, self.window.load(Ordering::Relaxed));
@@ -1053,7 +1073,68 @@ impl Worker {
         }
     }
 
+    /// Whether every process is read now, or only the system's load because
+    /// nothing on the screen shows processes.
+    fn full_due(&self, now: Instant, out_of_sight: Option<Duration>) -> bool {
+        let (Some(rest), Some(at)) = (out_of_sight, self.full_at) else {
+            return true;
+        };
+        // Half a tick early rather than half a tick late.
+        now.saturating_duration_since(at) + TICK / 2 >= rest || !self.data().exit_watches.is_empty()
+    }
+
+    /// A tick while the main window is minimized or in the tray: the tray,
+    /// the desktop monitor, the CPU alert and the graphs get the system's
+    /// load, notifications their events, and the processes stay as last
+    /// read. False when a full tick is needed after all.
+    fn light_tick(&mut self) -> bool {
+        if self.backlog_pending || self.data().snapshot.is_none() {
+            return false;
+        }
+        let foreground = (self.foreground)();
+        let Some(client) = self.client.as_mut() else {
+            return false;
+        };
+        if let Some((pid, fullscreen)) = foreground {
+            let _ = client.call(&Request::Foreground { pid, fullscreen });
+        }
+        let Ok(Response::Recent(points)) = client.call(&Request::Recent) else {
+            return false;
+        };
+        let after = self.last_event;
+        let Ok(Response::Events(events)) = client.call(&Request::Events { after }) else {
+            return false;
+        };
+        if self.notifications.load(Ordering::Relaxed) {
+            events.iter().filter(|e| e.notify).for_each(self.notify);
+        }
+        if let Some(last) = events.last() {
+            self.last_event = last.id;
+        }
+        let mut data = self.data();
+        data.foreground_pid = foreground.map(|(pid, _)| pid);
+        merge_events(&mut data.events, events, false);
+        publish_points(
+            &mut data,
+            &points,
+            Instant::now(),
+            wtm_core::hardware::unix_ms(),
+        );
+        data.revision = data.revision.wrapping_add(1);
+        drop(data);
+        // Stops checking signatures for marks nobody sees.
+        self.program_marks.refresh(&self.data);
+        true
+    }
+
     fn tick(&mut self) {
+        let out_of_sight =
+            crate::experience::out_of_sight(&self.ctx, self.window.load(Ordering::Relaxed));
+        self.light = !self.full_due(Instant::now(), out_of_sight) && self.light_tick();
+        if self.light {
+            return;
+        }
+        self.full_at = Some(Instant::now());
         self.collect_facts();
         if self.client.is_none() && Instant::now() >= self.next_connect {
             match Client::connect_to(&self.pipe) {
@@ -1253,12 +1334,12 @@ impl Worker {
         }
     }
 
-    /// Raises the CPU alert when the load stays too high.
-    fn watch_cpu(&mut self) {
-        self.watch_cpu_at(Instant::now());
+    /// Raises the CPU alert when the load stays too high; true when it did.
+    fn watch_cpu(&mut self) -> bool {
+        self.watch_cpu_at(Instant::now())
     }
 
-    fn watch_cpu_at(&mut self, now: Instant) {
+    fn watch_cpu_at(&mut self, now: Instant) -> bool {
         let (fired, closed) = {
             let mut data = self.data.lock().unwrap_or_else(PoisonError::into_inner);
             let sample = data.snapshot.as_ref().and_then(|sample| {
@@ -1270,7 +1351,7 @@ impl Worker {
                 .filter(|_| matches!(data.sample_freshness(now), SampleFreshness::Current(_)))
             else {
                 data.alert_watch.interrupt();
-                return;
+                return false;
             };
             let measured = data
                 .sample_measured_at
@@ -1281,7 +1362,7 @@ impl Worker {
                 let source_changed = previous.service_session != service_session;
                 // Keep the last identity across failures. A replay cannot restart a streak.
                 if !source_changed && taken_at_ms != 0 && previous.taken_at_ms == taken_at_ms {
-                    return;
+                    return false;
                 }
                 if source_changed
                     || measured.saturating_duration_since(previous.measured_at)
@@ -1306,6 +1387,7 @@ impl Worker {
         if closed {
             (self.calm)(self.window.load(Ordering::Relaxed));
         }
+        fired
     }
 
     /// Runs `job` on its own thread (it may wait for a UAC prompt) and shows
@@ -1386,6 +1468,8 @@ impl Worker {
 
     fn handle(&mut self, cmd: UiCommand) {
         match cmd {
+            // Only sets when the next tick runs: see `run`.
+            UiCommand::Refresh => {}
             UiCommand::SetFrequency(request) => {
                 let result = wtm_core::power::set_frequency(&request);
                 self.data().message=Some(match result {Ok(())=>(EventLevel::Info,crate::i18n::tr("Shared CPU frequency limit saved; original values are available in Restore").into()),Err(e)=>(EventLevel::Error,e)});
@@ -2775,7 +2859,9 @@ fn publish_at(data: &mut Data, snapshot: Snapshot, now: Instant, unix_now: u64) 
         || data
             .snapshot
             .as_ref()
-            .is_none_or(|s| s.taken_at_ms != snapshot.taken_at_ms);
+            .is_none_or(|s| s.taken_at_ms != snapshot.taken_at_ms)
+            // Its load may have come before it (see `publish_points`).
+            && !in_graphs(&data.history, snapshot.taken_at_ms);
     data.sample_received_at = Some(now);
     if new || data.sample_measured_at.is_none() {
         data.sample_measured_at = Some(measured_at(now, unix_now, snapshot.taken_at_ms));
@@ -2786,71 +2872,9 @@ fn publish_at(data: &mut Data, snapshot: Snapshot, now: Instant, unix_now: u64) 
         0 => unix_now,
         t => t,
     };
-    let s = &snapshot.system;
-    let mem = if s.memory_total > 0 {
-        s.memory_used() as f32 / s.memory_total as f32 * 100.0
-    } else {
-        0.0
-    };
     // The very first local sample has no interval and reads 0% everywhere.
     if snapshot.interval.is_some() && new {
-        let battery = data.perf_facts.battery;
-        let h = &mut data.history;
-        h.times.push_back(at_ms);
-        trim(&mut h.times, HISTORY_LEN);
-        h.top_cpu.push_back(top_cpu(&snapshot.processes));
-        // Aligned from the newest sample, whatever reset `times` before.
-        trim(&mut h.top_cpu, h.times.len());
-        while h.top_cpu.len() < h.times.len() {
-            h.top_cpu.push_front(None);
-        }
-        for (series, value) in [
-            (&mut h.cpu, s.cpu_percent),
-            (&mut h.memory, mem),
-            (&mut h.gpu, s.gpu_percent),
-            (&mut h.net_rx, s.net_rx_rate as f32),
-            (&mut h.net_tx, s.net_tx_rate as f32),
-            (&mut h.io_read, s.io_read_rate as f32),
-            (&mut h.io_write, s.io_write_rate as f32),
-        ] {
-            series.push_back(value);
-            trim(series, HISTORY_LEN);
-        }
-        h.cores.resize_with(s.core_percent.len(), VecDeque::new);
-        for (series, &load) in h.cores.iter_mut().zip(&s.core_percent) {
-            series.push_back(load);
-            trim(series, CORE_HISTORY_LEN);
-        }
-        let mut readings = crate::device_facts::readings(s);
-        // In line with the samples: the battery is read by this window.
-        if let Some(charge) = battery.and_then(|b| b.percent) {
-            readings.push((
-                crate::device_facts::BATTERY_CHARGE.to_owned(),
-                f32::from(charge),
-            ));
-        }
-        h.devices.record(h.times.len(), readings);
-        // Read here, in this window, so it needs no service protocol change.
-        let times = wtm_sys::system::per_cpu_times().unwrap_or_default();
-        let secs = h
-            .times
-            .iter()
-            .rev()
-            .nth(1)
-            .map_or(0.0, |before| at_ms.saturating_sub(*before) as f64 / 1000.0);
-        data.perf_facts.breakdown = crate::device_facts::breakdown(&h.core_times, &times, secs);
-        match kernel_percent(&h.core_times, &times).filter(|k| k.len() == s.core_percent.len()) {
-            Some(kernel) => {
-                h.core_kernel.resize_with(kernel.len(), VecDeque::new);
-                for (series, value) in h.core_kernel.iter_mut().zip(kernel) {
-                    series.push_back(value);
-                    trim(series, CORE_HISTORY_LEN);
-                }
-            }
-            // Another processor layout (or none yet): start over.
-            None => h.core_kernel.clear(),
-        }
-        h.core_times = times;
+        extend_history(data, &snapshot.system, at_ms, top_cpu(&snapshot.processes));
         data.memory_composition = wtm_sys::memory::composition().ok();
         update_process_history(&mut data.process_history, &snapshot.processes, at_ms);
     }
@@ -2859,6 +2883,114 @@ fn publish_at(data: &mut Data, snapshot: Snapshot, now: Instant, unix_now: u64) 
     update_image_paths(&mut data.image_paths, &snapshot.processes);
     forget_exited(&mut data.facts, &snapshot.processes);
     data.snapshot = Some(Arc::new(snapshot));
+}
+
+/// Whether the graphs' newest points include the one measured at `at_ms`.
+fn in_graphs(h: &History, at_ms: u64) -> bool {
+    h.times.iter().rev().take(16).any(|t| *t == at_ms)
+}
+
+/// Adds the system's load at `at_ms` to the graphs.
+fn extend_history(
+    data: &mut Data,
+    s: &wtm_core::SystemStats,
+    at_ms: u64,
+    busiest: Option<TopProcess>,
+) {
+    let mem = if s.memory_total > 0 {
+        s.memory_used() as f32 / s.memory_total as f32 * 100.0
+    } else {
+        0.0
+    };
+    let battery = data.perf_facts.battery;
+    let h = &mut data.history;
+    h.times.push_back(at_ms);
+    trim(&mut h.times, HISTORY_LEN);
+    h.top_cpu.push_back(busiest);
+    // Aligned from the newest sample, whatever reset `times` before.
+    trim(&mut h.top_cpu, h.times.len());
+    while h.top_cpu.len() < h.times.len() {
+        h.top_cpu.push_front(None);
+    }
+    for (series, value) in [
+        (&mut h.cpu, s.cpu_percent),
+        (&mut h.memory, mem),
+        (&mut h.gpu, s.gpu_percent),
+        (&mut h.net_rx, s.net_rx_rate as f32),
+        (&mut h.net_tx, s.net_tx_rate as f32),
+        (&mut h.io_read, s.io_read_rate as f32),
+        (&mut h.io_write, s.io_write_rate as f32),
+    ] {
+        series.push_back(value);
+        trim(series, HISTORY_LEN);
+    }
+    h.cores.resize_with(s.core_percent.len(), VecDeque::new);
+    for (series, &load) in h.cores.iter_mut().zip(&s.core_percent) {
+        series.push_back(load);
+        trim(series, CORE_HISTORY_LEN);
+    }
+    let mut readings = crate::device_facts::readings(s);
+    // In line with the samples: the battery is read by this window.
+    if let Some(charge) = battery.and_then(|b| b.percent) {
+        readings.push((
+            crate::device_facts::BATTERY_CHARGE.to_owned(),
+            f32::from(charge),
+        ));
+    }
+    h.devices.record(h.times.len(), readings);
+    // Read here, in this window, so it needs no service protocol change.
+    let times = wtm_sys::system::per_cpu_times().unwrap_or_default();
+    let secs = h
+        .times
+        .iter()
+        .rev()
+        .nth(1)
+        .map_or(0.0, |before| at_ms.saturating_sub(*before) as f64 / 1000.0);
+    data.perf_facts.breakdown = crate::device_facts::breakdown(&h.core_times, &times, secs);
+    match kernel_percent(&h.core_times, &times).filter(|k| k.len() == s.core_percent.len()) {
+        Some(kernel) => {
+            h.core_kernel.resize_with(kernel.len(), VecDeque::new);
+            for (series, value) in h.core_kernel.iter_mut().zip(kernel) {
+                series.push_back(value);
+                trim(series, CORE_HISTORY_LEN);
+            }
+        }
+        // Another processor layout (or none yet): start over.
+        None => h.core_kernel.clear(),
+    }
+    h.core_times = times;
+}
+
+/// Brings the system's load up to date from the service's recent `points`,
+/// oldest first, without its processes: those, and what each device did,
+/// stay as last read.
+fn publish_points(data: &mut Data, points: &[wtm_ipc::SystemPoint], now: Instant, unix_now: u64) {
+    let Some(mut snapshot) = data.snapshot.take() else {
+        return;
+    };
+    let shown = snapshot.taken_at_ms;
+    for p in points.iter().filter(|p| p.at_ms > shown) {
+        let latest = Arc::make_mut(&mut snapshot);
+        latest.taken_at_ms = p.at_ms;
+        let s = &mut latest.system;
+        s.cpu_percent = p.cpu;
+        s.gpu_percent = p.gpu;
+        let used = s.memory_total as f64 * f64::from(p.memory) / 100.0;
+        s.memory_available = s.memory_total.saturating_sub(used as u64);
+        s.net_rx_rate = f64::from(p.net_rx);
+        s.net_tx_rate = f64::from(p.net_tx);
+        s.io_read_rate = f64::from(p.io_read);
+        s.io_write_rate = f64::from(p.io_write);
+        s.core_percent.clone_from(&p.cores);
+        // A full sample older than the newest point may have come since.
+        if !in_graphs(&data.history, p.at_ms) {
+            extend_history(data, s, p.at_ms, None);
+        }
+        data.sample_received_at = Some(now);
+        data.sample_measured_at = Some(measured_at(now, unix_now, p.at_ms));
+        data.sample_error = None;
+    }
+    data.snapshot = Some(snapshot);
 }
 
 /// `taken_at_ms` (Unix milliseconds) on the monotonic clock, given that it
@@ -3455,6 +3587,77 @@ mod tests {
         assert!(ended.load(Ordering::SeqCst), "the worker finished first");
     }
 
+    #[test]
+    fn out_of_sight_the_load_moves_on_while_processes_wait_for_a_full_read() {
+        let start = Instant::now();
+        let mut w = worker();
+        let rest = Some(Duration::from_secs(5));
+        assert!(w.full_due(start, rest), "nothing read yet");
+        w.full_at = Some(start);
+        let at = |s| start + Duration::from_secs(s);
+        assert!(w.full_due(at(1), None), "on the screen: every tick");
+        assert!(!w.full_due(at(1), rest));
+        assert!(!w.full_due(at(4), rest));
+        assert!(w.full_due(at(5), rest));
+        assert!(!w.light_tick(), "without the service every tick is full");
+        let watched = ProcessRef {
+            pid: 1,
+            create_time: 1,
+            name: "a.exe".into(),
+        };
+        w.data().exit_watches.push((watched, start));
+        assert!(w.full_due(at(1), rest), "an exit is awaited");
+
+        let mut d = Data::default();
+        let mut sample = top_cpu_sample(1_000, Vec::new());
+        sample.interval = Some(Duration::from_secs(1));
+        sample.system.memory_total = 1_000;
+        publish_at(&mut d, sample.clone(), start, 1_000);
+        let point = |at_ms, cpu| wtm_ipc::SystemPoint {
+            at_ms,
+            cpu,
+            memory: 25.0,
+            gpu: 3.0,
+            net_rx: 1.0,
+            net_tx: 2.0,
+            io_read: 3.0,
+            io_write: 4.0,
+            cores: vec![cpu],
+        };
+        let points = [point(1_000, 1.0), point(2_000, 20.0), point(3_000, 30.0)];
+        publish_points(&mut d, &points, at(2), 3_000);
+        assert_eq!(d.history.times, [1_000, 2_000, 3_000]);
+        assert_eq!(
+            d.history.cpu.iter().skip(1).copied().collect::<Vec<_>>(),
+            [20.0, 30.0]
+        );
+        assert_eq!(d.history.top_cpu.len(), 3);
+        let shown = d.snapshot.clone().unwrap();
+        assert_eq!(
+            (shown.system.cpu_percent, shown.system.memory_used()),
+            (30.0, 250)
+        );
+        assert!(matches!(
+            d.sample_freshness(at(2)),
+            SampleFreshness::Current(_)
+        ));
+        // No new point from a stalled service: the reading ages.
+        publish_points(&mut d, &points, at(9), 10_000);
+        assert_eq!(d.history.times.len(), 3);
+        assert!(matches!(
+            d.sample_freshness(at(9)),
+            SampleFreshness::Stale(_)
+        ));
+        // The full sample of a moment already in the graphs adds no point.
+        sample.taken_at_ms = 2_000;
+        publish_at(&mut d, sample, at(9), 10_000);
+        assert_eq!(d.history.times, [1_000, 2_000, 3_000]);
+        // Nor does the point after it, there already.
+        publish_points(&mut d, &points, at(9), 10_000);
+        assert_eq!(d.history.times, [1_000, 2_000, 3_000]);
+        assert_eq!(d.snapshot.unwrap().taken_at_ms, 3_000);
+    }
+
     fn worker() -> Worker {
         Worker {
             local_hardware: None,
@@ -3492,6 +3695,8 @@ mod tests {
             limiter: Limiter::new(),
             controls: None,
             sampler_paused: false,
+            full_at: None,
+            light: false,
             facts: crate::device_facts::Collector::default(),
             program_marks: Default::default(),
         }
@@ -3552,6 +3757,9 @@ mod tests {
         });
         part("snapshot from the service", &mut || {
             client.call(&Request::Snapshot).unwrap();
+        });
+        part("load alone (out of sight)", &mut || {
+            client.call(&Request::Recent).unwrap();
         });
         let json = serde_json::to_vec(&Response::Snapshot((*snapshot()).clone())).unwrap();
         part("  decoding alone", &mut || {

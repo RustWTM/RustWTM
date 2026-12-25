@@ -7,8 +7,9 @@
 //! crashed service's confinements are undone when it starts again.
 
 use std::collections::{HashMap, HashSet};
+use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use serde::{Deserialize, Serialize};
 use wtm_core::control::{self, Placed, ProcessRef};
@@ -25,6 +26,10 @@ use crate::events::EventLog;
 /// Processes placed per tick, so a huge process count cannot stall the
 /// engine; the rest follow on the next ticks.
 const PER_TICK: usize = 500;
+
+/// How often the record is written whole while placements keep changing. In
+/// between, what is about to be placed is added to its journal.
+const WHOLE_EVERY: Duration = Duration::from_secs(30);
 
 type Key = (u32, i64);
 
@@ -124,6 +129,118 @@ struct Reported {
     notes: Vec<String>,
 }
 
+/// The writes a crash must not leave behind: the whole of them at `path`, as
+/// of the last time it was written, and in the journal beside it one line for
+/// each write since. While the machine is overloaded new processes are placed
+/// every second or two, and the whole record is hundreds of kilobytes. What
+/// was released meanwhile stays recorded until the next whole write; giving
+/// it back again does nothing.
+struct Record {
+    path: PathBuf,
+    /// The record holds something else than what is placed now.
+    outdated: bool,
+    /// The last whole write failed: not tried again at once.
+    failed: bool,
+    /// When a tick last wrote it whole.
+    whole_at: Option<Instant>,
+    #[cfg(test)]
+    wholes: usize,
+    #[cfg(test)]
+    additions: usize,
+}
+
+impl Record {
+    fn new(path: &Path) -> Self {
+        Self {
+            path: path.to_owned(),
+            outdated: false,
+            failed: false,
+            whole_at: None,
+            #[cfg(test)]
+            wholes: 0,
+            #[cfg(test)]
+            additions: 0,
+        }
+    }
+
+    fn journal(path: &Path) -> PathBuf {
+        path.with_extension("jsonl")
+    }
+
+    /// Everything recorded, oldest first, each write once. A line cut short
+    /// by a crash was not followed by its write.
+    fn read(path: &Path) -> Vec<Written> {
+        let mut all: Vec<Written> = std::fs::read(path)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
+            .unwrap_or_default();
+        let added = std::fs::read(Self::journal(path)).unwrap_or_default();
+        all.extend(
+            added
+                .split(|b| *b == b'\n')
+                .filter_map(|line| serde_json::from_slice::<Written>(line).ok()),
+        );
+        let mut seen = HashSet::new();
+        all.retain(|w| {
+            seen.insert((
+                w.target.pid,
+                w.target.create_time,
+                w.cpus.clone(),
+                w.affinity,
+                w.strict,
+            ))
+        });
+        all
+    }
+
+    /// Writes the whole record, `written` and `replaced`, which empties the
+    /// journal.
+    fn write(&mut self, written: &HashMap<Key, Written>, replaced: &[&Written]) {
+        #[cfg(test)]
+        {
+            self.wholes += 1;
+        }
+        let written: Vec<&Written> = written.values().chain(replaced.iter().copied()).collect();
+        let result = serde_json::to_vec(&written)
+            .map_err(std::io::Error::other)
+            .and_then(|bytes| {
+                let temp = self.path.with_extension("json.tmp");
+                std::fs::write(&temp, bytes)?;
+                std::fs::rename(&temp, &self.path)?;
+                match std::fs::remove_file(Self::journal(&self.path)) {
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e),
+                    _ => Ok(()),
+                }
+            });
+        self.failed = result.is_err();
+        self.outdated = self.failed || !replaced.is_empty();
+        if let Err(e) = result {
+            tracing::warn!(error = %e, "placement record not written");
+        }
+    }
+
+    /// Adds `new` to the journal.
+    fn add<'a>(&mut self, new: impl IntoIterator<Item = &'a Written>) -> std::io::Result<()> {
+        #[cfg(test)]
+        {
+            self.additions += 1;
+        }
+        self.outdated = true;
+        // The line break comes first: after a line cut short, the next one
+        // is still read.
+        let mut lines = Vec::new();
+        for w in new {
+            lines.push(b'\n');
+            serde_json::to_writer(&mut lines, w)?;
+        }
+        std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(Self::journal(&self.path))?
+            .write_all(&lines)
+    }
+}
+
 pub struct Rescue {
     policy: RescueCore,
     topology: Option<Topology>,
@@ -136,9 +253,7 @@ pub struct Rescue {
     /// Refused, or confined by their own choice: left alone, and why.
     own: HashMap<Key, (ProcessRef, String)>,
     /// Where writes are recorded; `None` in tests that need no record.
-    record: Option<PathBuf>,
-    #[cfg(test)]
-    saves: std::cell::Cell<usize>,
+    record: Option<Record>,
     reported: Reported,
 }
 
@@ -175,8 +290,6 @@ impl Rescue {
             written: HashMap::new(),
             own: HashMap::new(),
             record: None,
-            #[cfg(test)]
-            saves: Default::default(),
             reported: Reported::default(),
         }
     }
@@ -184,15 +297,13 @@ impl Rescue {
     /// Gives back what a previous run recorded and did not undo (it
     /// crashed or was killed), then records this run's writes at `path`.
     pub fn recover(&mut self, path: &Path) {
-        let left: Vec<Written> = std::fs::read(path)
-            .ok()
-            .and_then(|bytes| serde_json::from_slice(&bytes).ok())
-            .unwrap_or_default();
-        let mut given_back = 0;
-        for w in left {
+        let mut given_back = HashSet::new();
+        for w in Record::read(path) {
             // The creation time in `target` makes a reused PID fail.
             match self.writer.release(&w) {
-                Ok(()) => given_back += 1,
+                Ok(()) => {
+                    given_back.insert((w.target.pid, w.target.create_time));
+                }
                 Err(error) => {
                     let key = (w.target.pid, w.target.create_time);
                     tracing::warn!(pid = key.0, %error, "placement recovery deferred");
@@ -200,40 +311,50 @@ impl Rescue {
                 }
             }
         }
+        let given_back = given_back.len();
         if given_back > 0 {
             self.events.info(
                 None,
                 format!("every core given back to {given_back} apps placed before a restart"),
             );
         }
-        self.record = Some(path.to_owned());
+        self.record = Some(Record::new(path));
         self.save();
     }
 
-    /// Writes the record of what is placed now.
-    fn save(&self) {
-        self.save_with(&[]);
+    /// Writes the whole record of what is placed now.
+    fn save(&mut self) {
+        if let Some(record) = &mut self.record {
+            record.write(&self.written, &[]);
+        }
     }
 
-    /// Writes the record of what is placed now and of `replaced`, what the
-    /// writes about to follow take the place of: whichever of the two a crash
-    /// leaves on a process is given back.
-    fn save_with(&self, replaced: &[Written]) {
-        let Some(path) = &self.record else {
+    /// Records the writes for `keys` that are about to be made, beside what
+    /// they replace: whichever of the two a crash leaves on a process is given
+    /// back.
+    fn save_added(&mut self, keys: &[Key], replaced: &[&Written]) {
+        let Some(record) = &mut self.record else {
             return;
         };
-        #[cfg(test)]
-        self.saves.set(self.saves.get() + 1);
-        let written: Vec<&Written> = self.written.values().chain(replaced).collect();
-        let result = serde_json::to_vec(&written)
-            .map_err(std::io::Error::other)
-            .and_then(|bytes| {
-                let temp = path.with_extension("json.tmp");
-                std::fs::write(&temp, bytes)?;
-                std::fs::rename(&temp, path)
-            });
-        if let Err(e) = result {
-            tracing::warn!(error = %e, "placement record not written");
+        let new = keys.iter().filter_map(|k| self.written.get(k));
+        if let Err(e) = record.add(new) {
+            tracing::warn!(error = %e, "placement journal not written");
+            record.write(&self.written, replaced);
+        }
+    }
+
+    /// Writes the whole record when it is outdated and was not written for a
+    /// while, or nothing is placed any more.
+    fn save_if_due(&mut self, now: Instant) {
+        if let Some(record) = &mut self.record
+            && record.outdated
+            && ((self.written.is_empty() && !record.failed)
+                || record
+                    .whole_at
+                    .is_none_or(|at| now.saturating_duration_since(at) >= WHOLE_EVERY))
+        {
+            record.whole_at = Some(now);
+            record.write(&self.written, &[]);
         }
     }
 
@@ -452,8 +573,9 @@ impl Rescue {
                     },
                 );
             }
-            let replaced: Vec<Written> = batch.iter().filter_map(|b| b.3.clone()).collect();
-            self.save_with(&replaced);
+            let keys: Vec<Key> = batch.iter().map(|b| b.0).collect();
+            let replaced: Vec<&Written> = batch.iter().filter_map(|b| b.3.as_ref()).collect();
+            self.save_added(&keys, &replaced);
         }
         for (key, wanted, how, ours) in batch {
             match self
@@ -464,7 +586,7 @@ impl Rescue {
                     self.written.insert(key, Written { affinity, ..wanted });
                     // The mask to put back is known only now.
                     if affinity.is_some() {
-                        self.save();
+                        self.save_added(&[key], &[]);
                     }
                 }
                 Ok(Placed::OwnChoice) => {
@@ -486,9 +608,10 @@ impl Rescue {
                 }
             }
         }
-        if changed {
-            self.save();
+        if changed && let Some(record) = &mut self.record {
+            record.outdated = true;
         }
+        self.save_if_due(now);
         if step == Some(RescueStep::Release)
             && let Some(split) = &self.split
         {
@@ -997,7 +1120,7 @@ mod placement_tests {
     }
 
     fn recorded(path: &Path) -> Vec<Written> {
-        serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap()
+        Record::read(path)
     }
 
     #[test]
@@ -1266,16 +1389,77 @@ cores = 1"
         let mut procs = vec![proc(1_000_000, "reaper.exe")];
         procs.extend((1_000_001..1_000_200).map(|pid| proc(pid, "worker.exe")));
         let t = Instant::now();
-        r.saves.set(0);
+        let saved = |r: &Rescue| {
+            let record = r.record.as_ref().unwrap();
+            (record.additions, record.wholes)
+        };
+        assert_eq!(saved(&r), (0, 1), "an empty record at the start");
         tick(&mut r, t, &snapshot(10.0, procs.clone()));
         assert!(fake.take().len() >= 199);
-        assert_eq!(r.saves.get(), 2, "the plan, then the outcome");
+        assert_eq!(saved(&r), (1, 2), "the plan, then the outcome");
 
         // Some exit; the record keeps them until something else changes.
         procs.truncate(100);
         tick(&mut r, t + Duration::from_secs(1), &snapshot(10.0, procs));
         assert!(fake.take().is_empty());
-        assert_eq!(r.saves.get(), 2);
+        assert_eq!(saved(&r), (1, 2));
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    fn entry(pid: u32, cpus: Vec<u32>) -> Written {
+        Written {
+            target: ProcessRef::from(&proc(pid, "game.exe")),
+            cpus,
+            affinity: None,
+            strict: false,
+            rescue: true,
+            entries: false,
+            why: Vec::new(),
+        }
+    }
+
+    #[test]
+    fn new_processes_are_added_to_the_record_without_writing_it_whole() {
+        let dir = std::env::temp_dir().join(format!("rustwtm-journal-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("placement.json");
+        let fake = Fake::default();
+        let mut r = rescue(&fake, &EventLog::default());
+        r.recover(&path);
+        r.set_placement(placement(
+            "[[reserve_cores]]\nname = \"Audio\"\napp = \"reaper.exe\"\ncores = 1\nhold_secs = 0",
+        ));
+        let t = Instant::now();
+        let at = |s| t + Duration::from_secs(s);
+        let mut procs = vec![proc(1_000_000, "reaper.exe")];
+        procs.extend((1_000_001..1_000_400).map(|pid| proc(pid, "worker.exe")));
+        tick(&mut r, t, &snapshot(10.0, procs.clone()));
+        let whole = std::fs::read(&path).unwrap();
+        // A new process every second, as under overload.
+        for s in 1..30 {
+            procs.push(proc(1_001_000 + s as u32, "worker.exe"));
+            tick(&mut r, at(s), &snapshot(10.0, procs.clone()));
+        }
+        assert_eq!(std::fs::read(&path).unwrap(), whole);
+        let journal = std::fs::metadata(Record::journal(&path)).unwrap().len();
+        assert!(journal < whole.len() as u64 / 5, "{journal}");
+        let pids =
+            |all: Vec<Written>| -> HashSet<u32> { all.iter().map(|w| w.target.pid).collect() };
+        let placed: HashSet<u32> = r.written.keys().map(|k| k.0).collect();
+        assert_eq!(pids(recorded(&path)), placed);
+
+        // Every half minute it is written whole again.
+        tick(&mut r, at(30), &snapshot(10.0, procs.clone()));
+        assert!(!Record::journal(&path).exists());
+        assert_eq!(pids(recorded(&path)), placed);
+        let wholes = r.record.as_ref().unwrap().wholes;
+
+        // Nothing placed any more: the record is emptied at once.
+        r.set_placement(PlacementConfig::default());
+        tick(&mut r, at(31), &snapshot(10.0, procs));
+        assert!(r.written.is_empty());
+        assert_eq!(r.record.as_ref().unwrap().wholes, wholes + 1);
+        assert!(recorded(&path).is_empty());
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -1286,21 +1470,38 @@ cores = 1"
         let path = dir.join("placement.json");
         let fake = Fake::default();
         let mut r = rescue(&fake, &EventLog::default());
+        let (old, new) = (entry(10, vec![256]), entry(10, vec![257]));
         r.recover(&path);
-        let entry = |cpus: Vec<u32>| Written {
-            target: ProcessRef::from(&proc(10, "game.exe")),
-            cpus,
-            affinity: None,
-            strict: false,
-            rescue: true,
-            entries: false,
-            why: Vec::new(),
-        };
-        let (old, new) = (entry(vec![256]), entry(vec![257]));
+        r.written.insert((10, 10), old.clone());
+        r.save();
         r.written.insert((10, 10), new.clone());
-        r.save_with(std::slice::from_ref(&old));
-        let left: Vec<Written> = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        assert_eq!(left, [new, old], "a crash can leave either on the process");
+        r.save_added(&[(10, 10)], &[&old]);
+        let both = [old.clone(), new.clone()];
+        assert_eq!(recorded(&path), both, "a crash can leave either on it");
+
+        // A journal that cannot be written: the whole record holds both.
+        std::fs::remove_file(Record::journal(&path)).unwrap();
+        std::fs::create_dir(Record::journal(&path)).unwrap();
+        r.save_added(&[(10, 10)], &[&old]);
+        assert_eq!(recorded(&path), [new, old]);
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_line_cut_short_by_a_crash_hides_no_other() {
+        let dir = std::env::temp_dir().join(format!("rustwtm-torn-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("placement.json");
+        let mut record = Record::new(&path);
+        record.add([&entry(10, vec![1])]).unwrap();
+        let mut journal = std::fs::OpenOptions::new()
+            .append(true)
+            .open(Record::journal(&path))
+            .unwrap();
+        journal.write_all(b"\n{\"target\":{\"pid\":11,").unwrap();
+        drop(journal);
+        record.add([&entry(12, vec![1])]).unwrap();
+        assert_eq!(recorded(&path), [entry(10, vec![1]), entry(12, vec![1])]);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 
@@ -1336,8 +1537,7 @@ cores = 1"
                 .any(|m| m == "every core given back to 2 apps placed before a restart")
         );
         // And the record is empty again.
-        let left: Vec<Written> = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
-        assert!(left.is_empty());
+        assert!(recorded(&path).is_empty());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
