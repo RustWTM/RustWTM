@@ -139,7 +139,8 @@ internal sealed class Leases(Func<long> clock)
         Check(Program.Notice(false, false).Contains("administrator"));
         Check(Program.Notice(true, true) == "");
         TestWindowsCounters();
-        Console.WriteLine("PASS: lease deadlines, renewal, expiry, rollback retry, shutdown, duty bounds, unavailable readings, driver notices and Windows counters");
+        DriverArrival.Test();
+        Console.WriteLine("PASS: lease deadlines, renewal, expiry, rollback retry, shutdown, duty bounds, unavailable readings, driver notices, driver arrival and Windows counters");
     }
 
     private static void TestWindowsCounters()

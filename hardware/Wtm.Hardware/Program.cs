@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Security.Principal;
 using System.Text.Json;
 using LibreHardwareMonitor.Hardware;
+using Microsoft.Win32;
 
 namespace Wtm.Hardware;
 
@@ -24,9 +25,11 @@ internal static class Program
         bool admin = new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator);
         bool writable = args.Contains("--control") && admin;
         // The library opens its PawnIO modules once, in Open: a driver
-        // installed later is only used after the helper starts again.
+        // installed later is only used after the helper starts again, which a
+        // sample's "restart" asks the reader for.
         bool pawnIo = admin && PawnIoInstalled();
         bool arm64 = RuntimeInformation.ProcessArchitecture == Architecture.Arm64;
+        var arrival = admin && !pawnIo && !arm64 ? new DriverArrival() : null;
         var computer = CreateComputer(admin, arm64);
         using var windowsCpu = arm64 ? new WindowsCpu() : null;
         int exitCode = 0;
@@ -46,11 +49,15 @@ internal static class Program
                     var root = doc.RootElement;
                     requestId = root.GetProperty("request_id").GetInt64();
                     object? report = null;
+                    bool restart = false;
                     lock (Gate)
                     {
                         switch (root.GetProperty("op").GetString())
                         {
-                            case "sample": report = Sample(computer, windowsCpu, writable, admin, pawnIo); break;
+                            case "sample": 
+                                report = Sample(computer, windowsCpu, writable, admin, pawnIo);
+                                restart = arrival?.Ready(PawnIoRegistered(), Leases.Count, Environment.TickCount64) ?? false;
+                                break;
                             case "restore_all":
                                 if (!Leases.RestoreAll()) throw new InvalidOperationException("Some fan defaults could not be restored");
                                 break;
@@ -76,7 +83,7 @@ internal static class Program
                             default: throw new InvalidOperationException("Unknown hardware request");
                         }
                     }
-                    Console.WriteLine(JsonSerializer.Serialize(new { protocol = 2, request_id = requestId, report }, Json));
+                    Console.WriteLine(JsonSerializer.Serialize(new { protocol = 2, request_id = requestId, report, restart }, Json));
                 }
                 catch (Exception e) { Console.WriteLine(JsonSerializer.Serialize(new { protocol = 2, request_id = requestId, error = e.Message }, Json)); }
             }
@@ -130,6 +137,23 @@ internal static class Program
     {
         try { return LibreHardwareMonitor.PawnIo.PawnIo.IsInstalled; }
         catch (Exception) { return false; }
+    }
+
+    // The library reads this once, when first asked, and keeps the answer.
+    // Read the same value here, by the same rules, to see a later install.
+    private static bool PawnIoRegistered()
+    {
+        foreach (var view in new[] { RegistryView.Registry64, RegistryView.Registry32 })
+        {
+            try
+            {
+                using var root = RegistryKey.OpenBaseKey(RegistryHive.LocalMachine, view);
+                using var key = root.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\PawnIO");
+                if (Version.TryParse(key?.GetValue("DisplayVersion") as string, out _)) return true;
+            }
+            catch (Exception) { }
+        }
+        return false;
     }
 
     internal static string Notice(bool admin, bool pawnIo) =>

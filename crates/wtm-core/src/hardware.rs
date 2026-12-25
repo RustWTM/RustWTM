@@ -123,6 +123,10 @@ struct Reply {
     report: Option<HardwareReport>,
     #[serde(default)]
     error: Option<String>,
+    /// The helper can read more once it is started again: the driver it
+    /// lacked has been installed.
+    #[serde(default)]
+    restart: bool,
 }
 
 struct Bridge {
@@ -354,7 +358,9 @@ impl HardwareReader {
         result: Result<Reply, String>,
     ) -> Result<HardwareReport, String> {
         // Control acknowledgements can omit the report. A sample reply cannot.
+        let mut restart = false;
         let report = result.and_then(|reply| {
+            restart = reply.restart;
             reply
                 .report
                 .ok_or_else(|| "Provider omitted its report".into())
@@ -362,6 +368,10 @@ impl HardwareReader {
         match report {
             Ok(mut report) => {
                 report.validate();
+                if restart {
+                    self.bridge = None;
+                    self.next_start = Some(now);
+                }
                 Ok(report)
             }
             Err(error) => {
@@ -557,6 +567,29 @@ mod tests {
                 "Provider omitted its report"
             );
             assert_eq!(reader.next_start, Some(at + PROVIDER_RETRY));
+        }
+    }
+
+    #[test]
+    fn a_provider_that_asks_is_started_again_at_once() {
+        let at = Instant::now();
+        let reply = |more: &str| -> Reply {
+            serde_json::from_str(&format!(
+                r#"{{"protocol":2,"request_id":1{more},"report":{{"provider":"x","sampled_at_ms":1,"sensors":[],"channels":[],"notice":""}}}}"#
+            ))
+            .unwrap()
+        };
+        // Helpers before 0.46 do not say.
+        for (more, start) in [
+            ("", None),
+            (r#","restart":false"#, None),
+            (r#","restart":true"#, Some(at)),
+        ] {
+            let mut reader = HardwareReader::new(false);
+            reader.next_start = None;
+            let report = reader.finish_provider_sample(at, Ok(reply(more))).unwrap();
+            assert_eq!(report.provider, "x", "the sample is still used");
+            assert_eq!(reader.next_start, start, "{more}");
         }
     }
 

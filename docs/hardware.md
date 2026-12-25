@@ -60,9 +60,11 @@ installed, a supported chip and administrator access. Without the driver
 the library reads zeros, so CPU temperature, power, voltage and clock
 readings are reported as unavailable, and the sensor notice names PawnIO
 (install it from [pawnio.eu](https://pawnio.eu) or with
-`winget install namazso.PawnIO`). The helper checks for the driver when it
-starts: after installing it, restart the RustWTM service (or the
-application when it runs without the service), or restart Windows.
+`winget install namazso.PawnIO`). A helper that
+started without the driver looks for it at every sample. Once it has been
+registered for 15 seconds, and no fan is under software control, the helper is
+started again. If the readings still do not appear, restart the RustWTM
+service (or the application when it runs without the service), or Windows.
 When a running helper fails to return a report, the reader closes the
 connection and schedules a new launch.
 [Upstream driver change](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor/pull/1857) ·

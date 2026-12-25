@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **PawnIO is noticed after it is installed**: when the driver for CPU
+  temperature arrives while RustWTM runs, its sensor helper starts again by
+  itself after a few seconds. Restarting Windows or the RustWTM service should
+  no longer be needed (#31).
+
 ## [0.45.0] - 2026-12-25
 
 [Release scope and validation](docs/0.45.0-review.md)
