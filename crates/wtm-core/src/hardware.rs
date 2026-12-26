@@ -186,11 +186,25 @@ impl Bridge {
         self.next_id += 1;
         let request_id = self.next_id;
         request["request_id"] = serde_json::json!(request_id);
-        serde_json::to_writer(&mut self.input, &request).map_err(|e| e.to_string())?;
-        self.input
-            .write_all(b"\n")
-            .and_then(|()| self.input.flush())
-            .map_err(|e| e.to_string())?;
+        let write_err = serde_json::to_writer(&mut self.input, &request)
+            .map_err(|e| e.to_string())
+            .and_then(|()| {
+                self.input
+                    .write_all(b"\n")
+                    .and_then(|()| self.input.flush())
+                    .map_err(|e| e.to_string())
+            })
+            .err();
+        if let Some(err) = write_err {
+            // If the helper emitted a structured startup/fatal error (or
+            // oversized reply) before closing stdin, surface that cause
+            // instead of the BrokenPipe write error.
+            return match receive_reply(&self.replies, request_id, Duration::from_millis(200)) {
+                Ok(reply) => Ok(reply),
+                Err(reply_err) if !reply_err.starts_with("Hardware provider: ") => Err(reply_err),
+                Err(_) => Err(err),
+            };
+        }
         receive_reply(&self.replies, request_id, timeout)
     }
 }
@@ -740,5 +754,25 @@ mod tests {
         assert!(!r.fresh(12_001));
         assert!(!r.fresh(0));
         assert!(parse_nvidia("broken", 1).is_err());
+    }
+
+    #[test]
+    fn bridge_call_surfaces_queued_fatal_error_after_broken_pipe() {
+        let dir = std::env::temp_dir().join(format!("wtm_hw_broken_pipe_{}", std::process::id()));
+        let _ = std::fs::create_dir_all(&dir);
+        let script = dir.join("fatal.cmd");
+        std::fs::write(
+            &script,
+            "@echo {\"protocol\":2,\"request_id\":0,\"error\":\"startup failed\"}\r\n@exit /b 1\r\n",
+        )
+        .unwrap();
+        let mut bridge = Bridge::start(script, false).unwrap();
+        let _ = bridge.child.wait();
+        let err = bridge
+            .call(serde_json::json!({"op":"sample"}), Duration::from_secs(1))
+            .unwrap_err();
+        drop(bridge);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(err, "startup failed");
     }
 }

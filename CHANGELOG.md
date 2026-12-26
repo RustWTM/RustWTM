@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Ending a process tree spares other programs**: when the process ID already
+  belonged to another program, or the target was a protected Windows process
+  under another name, child processes that were not the target's could be
+  ended.
+- A CPU or memory limit that could not be set no longer leaves the program
+  marked as limited.
+- The service no longer hangs while stopping if a connection fails at that
+  moment.
+- **Assistant**: a refused or cut-off reply of an OpenAI-compatible model no
+  longer runs tools; modules in folders such as `C:\WindowsFake` are listed and
+  checked, not counted as Windows' own; a token count the provider does not
+  give is left out instead of shown as 0.
+- When the sensor helper stops with an error, that error is reported instead of
+  a closed pipe.
+- After a large request that failed, the window gives its memory back.
+
 ## [0.46.2] - 2026-12-26
 
 [Release scope and validation](docs/0.46.2-review.md)

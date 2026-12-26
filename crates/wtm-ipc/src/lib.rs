@@ -527,9 +527,9 @@ impl Client {
     }
 
     pub fn call(&mut self, request: &Request) -> io::Result<Response> {
-        write_frame_with(&mut self.pipe, request, &mut self.buf)?;
-        let response = read_frame_with(&mut self.pipe, &mut self.buf);
-        // A rare huge reply (a long history) is not kept around.
+        let response = write_frame_with(&mut self.pipe, request, &mut self.buf)
+            .and_then(|()| read_frame_with(&mut self.pipe, &mut self.buf));
+        // A rare huge reply (a long history) or failed large write is not kept around.
         if self.buf.capacity() > KEPT_BUFFER {
             self.buf = Vec::new();
         }
@@ -1047,5 +1047,35 @@ mod tests {
         assert_eq!(valid_pt.io_read, 256.0);
         assert_eq!(valid_pt.io_write, 128.0);
         assert_eq!(valid_pt.cores, vec![10.0, 20.0]);
+    }
+
+    #[test]
+    fn failed_large_write_does_not_retain_oversized_client_buffer() {
+        let pipe = format!(r"\\.\pipe\wtm-ipc-buf-cap-{}", std::process::id());
+        let mut listener = wtm_sys::pipe::PipeListener::bind(&pipe, PIPE_SDDL).unwrap();
+        let server = std::thread::spawn(move || {
+            let mut conn = listener.accept().unwrap();
+            let _hello: Request = read_frame(&mut conn).unwrap();
+            write_frame(
+                &mut conn,
+                &Response::Hello {
+                    version: PROTOCOL_VERSION,
+                    admin: false,
+                },
+            )
+            .unwrap();
+        });
+        let mut client = Client::connect_to(&pipe).unwrap();
+        server.join().unwrap();
+        let req = Request::AppSeries {
+            app: "x".repeat(KEPT_BUFFER + 1024),
+            hours: 1,
+        };
+        assert!(client.call(&req).is_err());
+        assert!(
+            client.buf.capacity() <= KEPT_BUFFER,
+            "retained {} bytes after failed write",
+            client.buf.capacity()
+        );
     }
 }

@@ -280,7 +280,25 @@ fn open_controlled(target: &ProcessRef, access: Access) -> ControlResult<Process
     if let Some(reason) = protection_reason(pid, &target.name) {
         return Err(ControlError::Protected { pid, reason });
     }
-    let handle = open_verified(target, access)?;
+    let handle = match open_verified(target, access) {
+        Ok(h) => h,
+        Err(ControlError::AccessDenied { pid }) => {
+            if let Ok(q) = open_verified(target, Access::QUERY) {
+                if let Some(reason) = image_name(&q).and_then(|name| protection_reason(pid, &name))
+                {
+                    return Err(ControlError::Protected { pid, reason });
+                }
+                if q.is_critical().unwrap_or(false) {
+                    return Err(ControlError::Protected {
+                        pid,
+                        reason: "critical system process",
+                    });
+                }
+            }
+            return Err(ControlError::AccessDenied { pid });
+        }
+        Err(e) => return Err(e),
+    };
     if let Some(reason) = image_name(&handle).and_then(|name| protection_reason(pid, &name)) {
         return Err(ControlError::Protected { pid, reason });
     }
@@ -311,11 +329,27 @@ pub fn trim_memory(target: &ProcessRef) -> ControlResult<()> {
 
 /// Kills `root` first (so it cannot respawn children), then its descendants.
 pub fn kill_tree(root: &ProcessRef, procs: &[ProcessInfo]) -> Vec<(ProcessRef, ControlResult<()>)> {
-    // When the PID now belongs to a newer process, that process's subtree is
-    // not the root's, although it is younger than the root: leave it alone.
+    // A root that the snapshot already identifies as protected keeps its tree
+    // even if the caller supplied a different name and OpenProcess(TERMINATE)
+    // is denied before the opened image name can be inspected.
+    if let Some(reason) = procs
+        .iter()
+        .find(|p| p.pid == root.pid && (root.create_time == 0 || p.create_time == root.create_time))
+        .and_then(|p| protection_reason(p.pid, &p.name))
+    {
+        return vec![(
+            root.clone(),
+            Err(ControlError::Protected {
+                pid: root.pid,
+                reason,
+            }),
+        )];
+    }
+    // When the PID currently belongs to a different process instance, that
+    // owner's subtree is not the root's: leave it alone.
     let foreign: HashSet<(u32, i64)> = procs
         .iter()
-        .find(|p| root.create_time != 0 && p.pid == root.pid && p.create_time > root.create_time)
+        .find(|p| root.create_time != 0 && p.pid == root.pid && p.create_time != root.create_time)
         .map(|owner| descendants(owner.pid, owner.create_time, procs))
         .unwrap_or_default()
         .into_iter()
@@ -795,26 +829,42 @@ impl Limiter {
     /// Sets exactly `limits` on the target, replacing earlier ones.
     pub fn apply(&mut self, target: &ProcessRef, limits: Limits) -> ControlResult<()> {
         let pid = target.pid;
-        let (_, job, current) = match self.jobs.entry((pid, target.create_time)) {
-            Entry::Occupied(e) => e.into_mut(),
+        match self.jobs.entry((pid, target.create_time)) {
             Entry::Vacant(e) => {
                 let h = open_controlled(target, Access::SET_QUOTA | Access::TERMINATE)?;
                 let job = sys(pid, Job::create())?;
+                if let Some(cpu) = limits.cpu_percent {
+                    sys(pid, job.set_cpu_cap(Some(cpu)))?;
+                }
+                if let Some(mem) = limits.memory_bytes {
+                    sys(pid, job.set_process_memory_limit(Some(mem)))?;
+                }
                 sys(pid, job.assign(&h))?;
-                e.insert((target.clone(), job, Limits::default()))
+                e.insert((target.clone(), job, limits));
+                Ok(())
             }
-        };
-        // Only touch what changed: disabling a CPU cap that was never enabled
-        // is rejected by Windows.
-        if limits.cpu_percent != current.cpu_percent {
-            sys(pid, job.set_cpu_cap(limits.cpu_percent))?;
-            current.cpu_percent = limits.cpu_percent;
+            Entry::Occupied(e) => {
+                let (_, job, current) = e.into_mut();
+                // Only touch what changed: disabling a CPU cap that was never
+                // enabled is rejected by Windows.
+                let prev_cpu = current.cpu_percent;
+                let cpu_changed = limits.cpu_percent != prev_cpu;
+                if cpu_changed {
+                    sys(pid, job.set_cpu_cap(limits.cpu_percent))?;
+                    current.cpu_percent = limits.cpu_percent;
+                }
+                if limits.memory_bytes != current.memory_bytes {
+                    if let Err(err) = sys(pid, job.set_process_memory_limit(limits.memory_bytes)) {
+                        if cpu_changed && job.set_cpu_cap(prev_cpu).is_ok() {
+                            current.cpu_percent = prev_cpu;
+                        }
+                        return Err(err);
+                    }
+                    current.memory_bytes = limits.memory_bytes;
+                }
+                Ok(())
+            }
         }
-        if limits.memory_bytes != current.memory_bytes {
-            sys(pid, job.set_process_memory_limit(limits.memory_bytes))?;
-            current.memory_bytes = limits.memory_bytes;
-        }
-        Ok(())
     }
 
     /// Whether this limiter holds limits on `target`.

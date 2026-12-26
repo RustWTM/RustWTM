@@ -4,7 +4,7 @@
 use std::io::{self, Write};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, PoisonError, RwLock};
+use std::sync::{Arc, Condvar, Mutex, PoisonError, RwLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
@@ -123,8 +123,68 @@ pub enum EngineMsg {
     Foreground(u32, bool),
 }
 
+#[derive(Clone, Default)]
+struct StopSignal {
+    inner: Arc<(Mutex<bool>, Condvar)>,
+}
+
+impl StopSignal {
+    fn is_stopped(&self) -> bool {
+        *self.inner.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn signal(&self) {
+        let mut stopped = self.inner.0.lock().unwrap_or_else(PoisonError::into_inner);
+        *stopped = true;
+        self.inner.1.notify_all();
+    }
+
+    /// Waits up to `duration` for shutdown; returns `true` when stopped.
+    fn wait_backoff(&self, duration: Duration) -> bool {
+        let guard = self.inner.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let (guard, _) = self
+            .inner
+            .1
+            .wait_timeout_while(guard, duration, |stopped| !*stopped)
+            .unwrap_or_else(PoisonError::into_inner);
+        *guard
+    }
+}
+
+struct MarkFinished(Arc<AtomicBool>);
+
+impl Drop for MarkFinished {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Release);
+    }
+}
+
+fn accept_loop<C>(
+    stop: &StopSignal,
+    mut accept: impl FnMut() -> wtm_sys::Result<C>,
+    mut on_conn: impl FnMut(C),
+    backoff: Duration,
+) {
+    while !stop.is_stopped() {
+        let conn = accept();
+        if stop.is_stopped() {
+            break;
+        }
+        match conn {
+            Ok(c) => on_conn(c),
+            Err(e) => {
+                warn!(error = %e, "pipe accept failed");
+                if stop.wait_backoff(backoff) {
+                    break;
+                }
+            }
+        }
+    }
+}
+
 pub struct Server {
-    stop: Arc<AtomicBool>,
+    stop: StopSignal,
+    finished: Arc<AtomicBool>,
     pipe: String,
     thread: Option<JoinHandle<()>>,
 }
@@ -132,48 +192,45 @@ pub struct Server {
 pub fn start(shared: Arc<Shared>, engine: Sender<EngineMsg>, pipe: &str) -> anyhow::Result<Server> {
     let mut listener = PipeListener::bind(pipe, PIPE_SDDL)
         .with_context(|| format!("binding {pipe} (is another instance running?)"))?;
-    let stop = Arc::new(AtomicBool::new(false));
+    let stop = StopSignal::default();
+    let finished = Arc::new(AtomicBool::new(false));
     let clients = Arc::new(AtomicUsize::new(0));
 
     let stop_flag = stop.clone();
+    let finished_flag = finished.clone();
     let thread = std::thread::Builder::new()
         .name("ipc-accept".into())
         .spawn(move || {
-            loop {
-                let conn = listener.accept();
-                if stop_flag.load(Ordering::SeqCst) {
-                    break;
-                }
-                let conn = match conn {
-                    Ok(c) => c,
-                    Err(e) => {
-                        warn!(error = %e, "pipe accept failed");
-                        std::thread::sleep(Duration::from_secs(1));
-                        continue;
+            let _done = MarkFinished(finished_flag);
+            accept_loop(
+                &stop_flag,
+                || listener.accept(),
+                |conn| {
+                    let (shared, engine) = (shared.clone(), engine.clone());
+                    let work = move || {
+                        if let Err(e) = serve(conn, &shared, &engine) {
+                            debug!(error = %e, "IPC client disconnected");
+                        }
+                    };
+                    let spawn = |f: Box<dyn FnOnce() + Send>| {
+                        std::thread::Builder::new()
+                            .name("ipc-client".into())
+                            .spawn(f)
+                            .map(drop)
+                    };
+                    match run_client(&clients, work, spawn) {
+                        Ok(()) => {}
+                        Err(Refused::Full) => warn!("too many IPC clients; connection dropped"),
+                        Err(Refused::NoThread) => warn!("could not spawn IPC client thread"),
                     }
-                };
-                let (shared, engine) = (shared.clone(), engine.clone());
-                let work = move || {
-                    if let Err(e) = serve(conn, &shared, &engine) {
-                        debug!(error = %e, "IPC client disconnected");
-                    }
-                };
-                let spawn = |f: Box<dyn FnOnce() + Send>| {
-                    std::thread::Builder::new()
-                        .name("ipc-client".into())
-                        .spawn(f)
-                        .map(drop)
-                };
-                match run_client(&clients, work, spawn) {
-                    Ok(()) => {}
-                    Err(Refused::Full) => warn!("too many IPC clients; connection dropped"),
-                    Err(Refused::NoThread) => warn!("could not spawn IPC client thread"),
-                }
-            }
+                },
+                Duration::from_secs(1),
+            );
         })?;
 
     Ok(Server {
         stop,
+        finished,
         pipe: pipe.to_owned(),
         thread: Some(thread),
     })
@@ -219,12 +276,33 @@ fn run_client(
 
 impl Server {
     pub fn shutdown(mut self) {
-        self.stop.store(true, Ordering::SeqCst);
-        // Wake the accept loop with a throwaway connection.
-        let _ = wtm_sys::pipe::open_client(&self.pipe);
-        if let Some(t) = self.thread.take() {
-            let _ = t.join();
+        self.shutdown_inner();
+    }
+
+    fn shutdown_inner(&mut self) {
+        let Some(t) = self.thread.take() else {
+            return;
+        };
+        self.stop.signal();
+        // Wake the accept loop with a throwaway connection. If the thread
+        // was between checking `stop` and entering ConnectNamedPipe, retry
+        // briefly until it exits or accepts the wake connection.
+        for _ in 0..50 {
+            if self.finished.load(Ordering::Acquire) {
+                break;
+            }
+            if wtm_sys::pipe::open_client(&self.pipe).is_ok() {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
         }
+        let _ = t.join();
+    }
+}
+
+impl Drop for Server {
+    fn drop(&mut self) {
+        self.shutdown_inner();
     }
 }
 
@@ -1229,5 +1307,48 @@ mod tests {
         let mut files = all;
         keep_session(&mut files, &snap.processes, None);
         assert!(files.is_empty(), "an unknown session sees nothing");
+    }
+
+    #[test]
+    fn accept_loop_exits_immediately_on_shutdown_during_backoff() {
+        let stop = StopSignal::default();
+        let stop_bg = stop.clone();
+        let (failed_tx, failed_rx) = mpsc::channel();
+        let (done_tx, done_rx) = mpsc::channel();
+        let calls = Arc::new(AtomicUsize::new(0));
+        let calls_bg = calls.clone();
+
+        let t = std::thread::spawn(move || {
+            accept_loop(
+                &stop_bg,
+                || {
+                    let n = calls_bg.fetch_add(1, Ordering::SeqCst);
+                    if n == 0 {
+                        let _ = failed_tx.send(());
+                        Err(wtm_sys::Error::Nt {
+                            call: "ConnectNamedPipe",
+                            status: 232,
+                        })
+                    } else {
+                        panic!("accept must not be called again after shutdown during backoff");
+                    }
+                },
+                |_: ()| {},
+                Duration::from_secs(60),
+            );
+            let _ = done_tx.send(());
+        });
+
+        // Gated order: wait until the first accept() fails and enters backoff,
+        // then signal shutdown and verify the loop exits without a 2nd accept().
+        failed_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("first accept error");
+        stop.signal();
+        done_rx
+            .recv_timeout(Duration::from_secs(2))
+            .expect("accept_loop must wake from 60s backoff immediately");
+        t.join().unwrap();
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
     }
 }

@@ -123,7 +123,7 @@ impl<T: Transport> Client<T> {
             })
             .collect();
         let mut messages = vec![json!({ "role": "user", "content": user })];
-        let mut usage = (0u64, 0u64);
+        let mut usage: (Option<u64>, Option<u64>) = (None, None);
         for round in 0..step.limits.rounds.max(1) {
             step.check()?;
             let last = step.last_round(round, &messages);
@@ -140,8 +140,8 @@ impl<T: Transport> Client<T> {
             let reply = self
                 .send_status("POST", &url, Some(&body), &betas)
                 .map_err(|(_, e)| e)?;
-            usage.0 += reply["usage"]["input_tokens"].as_u64().unwrap_or(0);
-            usage.1 += reply["usage"]["output_tokens"].as_u64().unwrap_or(0);
+            add_tokens(&mut usage.0, reply["usage"]["input_tokens"].as_u64());
+            add_tokens(&mut usage.1, reply["usage"]["output_tokens"].as_u64());
             let stop = reply["stop_reason"].as_str().unwrap_or("");
             let uses: Vec<&Value> = reply["content"]
                 .as_array()
@@ -152,8 +152,8 @@ impl<T: Transport> Client<T> {
             // A refusal or a cut-off reply is never acted on.
             if stop != "tool_use" || uses.is_empty() || last {
                 let mut answer = parse_anthropic(&reply)?;
-                answer.input_tokens = Some(usage.0);
-                answer.output_tokens = Some(usage.1);
+                answer.input_tokens = usage.0;
+                answer.output_tokens = usage.1;
                 return Ok(step.finish(answer, false));
             }
             // The turn as it came, then every result in one message.
@@ -202,7 +202,7 @@ impl<T: Transport> Client<T> {
             })
             .collect();
         let mut messages = base["messages"].as_array().cloned().unwrap_or_default();
-        let mut usage = (0u64, 0u64);
+        let mut usage: (Option<u64>, Option<u64>) = (None, None);
         for round in 0..step.limits.rounds.max(1) {
             step.check()?;
             let last = step.last_round(round, &messages);
@@ -224,18 +224,25 @@ impl<T: Transport> Client<T> {
                 }
                 Err((_, e)) => return Err(e),
             };
-            usage.0 += reply["usage"]["prompt_tokens"].as_u64().unwrap_or(0);
-            usage.1 += reply["usage"]["completion_tokens"].as_u64().unwrap_or(0);
-            let message = &reply["choices"][0]["message"];
+            add_tokens(&mut usage.0, reply["usage"]["prompt_tokens"].as_u64());
+            add_tokens(&mut usage.1, reply["usage"]["completion_tokens"].as_u64());
+            let choice = &reply["choices"][0];
+            let finish = choice["finish_reason"].as_str().unwrap_or("");
+            let message = &choice["message"];
+            let refused = finish == "content_filter"
+                || message["refusal"]
+                    .as_str()
+                    .is_some_and(|r| !r.trim().is_empty());
             let calls: Vec<&Value> = message["tool_calls"]
                 .as_array()
                 .into_iter()
                 .flatten()
                 .collect();
-            if calls.is_empty() || last {
+            // A refusal or a cut-off reply is never acted on.
+            if refused || finish == "length" || calls.is_empty() || last {
                 let mut answer = parse_openai(&reply)?;
-                answer.input_tokens = Some(usage.0);
-                answer.output_tokens = Some(usage.1);
+                answer.input_tokens = usage.0;
+                answer.output_tokens = usage.1;
                 return Ok(step.finish(answer, false));
             }
             // The message as it came (a null content, tool calls and any
@@ -256,6 +263,12 @@ impl<T: Transport> Client<T> {
             }
         }
         Err("the conversation ended without an answer".into())
+    }
+}
+
+fn add_tokens(slot: &mut Option<u64>, count: Option<u64>) {
+    if let Some(n) = count {
+        *slot = Some(slot.unwrap_or(0).saturating_add(n));
     }
 }
 
@@ -662,5 +675,157 @@ mod tests {
             .unwrap_err();
         assert!(e.contains("401"), "{e}");
         assert_eq!(script.bodies.borrow().len(), 1);
+    }
+
+    #[test]
+    fn openai_refused_and_truncated_replies_never_run_tools() {
+        let tool_call = json!({
+            "id": "c1",
+            "type": "function",
+            "function": { "name": "process_report", "arguments": "{\"pid\":5}" },
+        });
+        for (finish, refusal, expected_err) in [
+            ("content_filter", Value::Null, "content filter"),
+            ("length", Value::Null, "ran out of room"),
+            ("stop", json!("policy refusal"), "declined"),
+        ] {
+            let script = Script::new(vec![(
+                200,
+                json!({
+                    "choices": [{
+                        "finish_reason": finish,
+                        "message": {
+                            "role": "assistant",
+                            "content": null,
+                            "refusal": refusal,
+                            "tool_calls": [tool_call.clone()],
+                        }
+                    }]
+                }),
+            )]);
+            let log = RefCell::default();
+            let mut run = runner(&log);
+            let e = client(ProviderKind::OpenAi, &script)
+                .converse(
+                    "s",
+                    "q",
+                    &tools(),
+                    &mut run,
+                    &AtomicBool::new(false),
+                    Limits::default(),
+                )
+                .unwrap_err();
+            assert!(e.contains(expected_err), "finish={finish}: {e}");
+            assert!(
+                log.borrow().is_empty(),
+                "finish={finish} must never run tools"
+            );
+        }
+    }
+
+    #[test]
+    fn usage_totals_saturate_and_preserve_missing_usage() {
+        // Overflow across rounds saturates without panicking for both wires.
+        let openai_overflow = Script::new(vec![
+            (
+                200,
+                json!({
+                    "usage": { "prompt_tokens": u64::MAX, "completion_tokens": u64::MAX },
+                    "choices": [{
+                        "finish_reason": "tool_calls",
+                        "message": {
+                            "role": "assistant",
+                            "content": null,
+                            "tool_calls": [{
+                                "id": "c1",
+                                "type": "function",
+                                "function": { "name": "process_report", "arguments": "{\"pid\":5}" }
+                            }]
+                        }
+                    }]
+                }),
+            ),
+            (
+                200,
+                json!({
+                    "usage": { "prompt_tokens": 5, "completion_tokens": 7 },
+                    "choices": [{
+                        "finish_reason": "stop",
+                        "message": { "role": "assistant", "content": "Done." }
+                    }]
+                }),
+            ),
+        ]);
+        let log = RefCell::default();
+        let mut run = runner(&log);
+        let conv = client(ProviderKind::OpenAi, &openai_overflow)
+            .converse(
+                "s",
+                "q",
+                &tools(),
+                &mut run,
+                &AtomicBool::new(false),
+                Limits::default(),
+            )
+            .unwrap();
+        assert_eq!(conv.answer.input_tokens, Some(u64::MAX));
+        assert_eq!(conv.answer.output_tokens, Some(u64::MAX));
+
+        // Anthropic overflow + missing usage stays None.
+        let anthropic_overflow = Script::new(vec![
+            (
+                200,
+                json!({
+                    "stop_reason": "tool_use",
+                    "content": [{ "type": "tool_use", "id": "tu1", "name": "process_report", "input": { "pid": 5 } }],
+                    "usage": { "input_tokens": u64::MAX, "output_tokens": u64::MAX }
+                }),
+            ),
+            (
+                200,
+                json!({
+                    "stop_reason": "end_turn",
+                    "content": [{ "type": "text", "text": "Done." }],
+                    "usage": { "input_tokens": 1, "output_tokens": 1 }
+                }),
+            ),
+        ]);
+        let mut run2 = runner(&log);
+        let conv_a = client(ProviderKind::Anthropic, &anthropic_overflow)
+            .converse(
+                "s",
+                "q",
+                &tools(),
+                &mut run2,
+                &AtomicBool::new(false),
+                Limits::default(),
+            )
+            .unwrap();
+        assert_eq!(conv_a.answer.input_tokens, Some(u64::MAX));
+        assert_eq!(conv_a.answer.output_tokens, Some(u64::MAX));
+
+        // Omitted usage stays None rather than Some(0).
+        let no_usage = Script::new(vec![(
+            200,
+            json!({
+                "choices": [{
+                    "finish_reason": "stop",
+                    "message": { "role": "assistant", "content": "Plain." }
+                }]
+            }),
+        )]);
+        let mut run3 = runner(&log);
+        let conv_none = client(ProviderKind::OpenAi, &no_usage)
+            .converse(
+                "s",
+                "q",
+                &tools(),
+                &mut run3,
+                &AtomicBool::new(false),
+                Limits::default(),
+            )
+            .unwrap();
+        assert_eq!(conv_none.answer.input_tokens, None);
+        assert_eq!(conv_none.answer.output_tokens, None);
     }
 }

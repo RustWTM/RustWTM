@@ -404,3 +404,82 @@ fn memory_only_limit_and_lift() {
         .unwrap();
     limiter.lift(&target).unwrap();
 }
+
+#[test]
+fn kill_tree_spares_children_when_stale_create_time_is_later_than_owner() {
+    let root = spawn_cmd("ping -n 60 127.0.0.1");
+    let root_ref = find(root.0.id());
+    let deadline = Instant::now() + Duration::from_secs(5);
+    let ping = loop {
+        let procs = snapshot();
+        if let Some(p) = wtm_core::descendants(root_ref.pid, root_ref.create_time, &procs).first() {
+            break ProcessRef::from(*p);
+        }
+        assert!(Instant::now() < deadline, "ping child never appeared");
+        sleep(Duration::from_millis(50));
+    };
+
+    let later = ProcessRef {
+        create_time: root_ref.create_time + 1,
+        ..root_ref.clone()
+    };
+    let results = control::kill_tree(&later, &snapshot());
+    assert!(
+        matches!(results[..], [(_, Err(ControlError::Stale { .. }))]),
+        "{results:?}"
+    );
+    assert!(is_running(ping.pid, ping.create_time));
+    control::kill(&ping).unwrap();
+}
+
+#[test]
+fn kill_tree_refuses_protected_root_with_spoofed_name_and_spares_children() {
+    let child = spawn_cmd("ping -n 60 127.0.0.1");
+    let procs = snapshot();
+    let protected = procs
+        .iter()
+        .find(|p| {
+            p.name.eq_ignore_ascii_case("lsass.exe") || p.name.eq_ignore_ascii_case("csrss.exe")
+        })
+        .expect("protected system process")
+        .clone();
+    let mut synthetic_child = procs
+        .iter()
+        .find(|p| p.pid == child.0.id())
+        .expect("child process")
+        .clone();
+    synthetic_child.parent_pid = protected.pid;
+    let fake_procs = vec![protected.clone(), synthetic_child.clone()];
+
+    let spoofed = ProcessRef {
+        name: "notepad.exe".into(),
+        ..ProcessRef::from(&protected)
+    };
+    let results = control::kill_tree(&spoofed, &fake_procs);
+    assert!(
+        matches!(results[..], [(_, Err(ControlError::Protected { .. }))]),
+        "{results:?}"
+    );
+    assert!(is_running(synthetic_child.pid, synthetic_child.create_time));
+}
+
+#[test]
+fn failed_initial_limit_leaves_target_unlimited() {
+    let child = spawn_cmd("ping -n 60 127.0.0.1");
+    let target = find(child.0.id());
+    let mut limiter = Limiter::new();
+    let r = limiter.apply(
+        &target,
+        Limits {
+            cpu_percent: Some(0.0),
+            memory_bytes: None,
+        },
+    );
+    assert!(r.is_err(), "expected invalid CPU cap error");
+    assert!(!limiter.is_limited(&target));
+    assert_eq!(limiter.limited().count(), 0);
+    assert!(matches!(
+        limiter.lift(&target),
+        Err(ControlError::NotLimited { .. })
+    ));
+}

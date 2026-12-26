@@ -903,19 +903,33 @@ pub fn process_tree(t: &ProcessRef, procs: &[ProcessInfo]) -> String {
     out
 }
 
+/// Normalizes `%SystemRoot%` into a lowercase directory prefix ending with `\`.
+fn windows_dir_prefix(system_root: Option<&str>) -> String {
+    let trimmed = system_root
+        .map(|v| v.trim().trim_end_matches(['\\', '/']))
+        .filter(|v| !v.is_empty())
+        .unwrap_or(r"C:\Windows");
+    format!("{}\\", trimmed.replace('/', "\\").to_lowercase())
+}
+
+fn is_in_windows_dir(path: &str, windir_prefix: &str) -> bool {
+    path.replace('/', "\\")
+        .to_lowercase()
+        .starts_with(windir_prefix)
+}
+
 /// Modules of `t`; those outside the Windows folder are signature-checked
 /// (at most a few dozen: each check reads the file).
 fn process_modules(t: &ProcessRef) -> Result<String, String> {
     const CHECKED: usize = 40;
     let modules = wtm_core::process_modules(t.pid, t.create_time).map_err(|e| e.to_string())?;
-    let windir = std::env::var("SystemRoot")
-        .unwrap_or_else(|_| r"C:\Windows".into())
-        .to_lowercase();
+    let system_root = std::env::var("SystemRoot").ok();
+    let windir = windows_dir_prefix(system_root.as_deref());
     let mut out = format!("{} modules in {} (PID {})\n", modules.len(), t.name, t.pid);
     let mut checked = 0;
     let mut windows = 0;
     for m in &modules {
-        if m.path.to_lowercase().starts_with(&windir) {
+        if is_in_windows_dir(&m.path, &windir) {
             windows += 1;
             continue;
         }
@@ -1297,5 +1311,29 @@ mod tests {
         };
         let rep = process_report(&ProcessRef::from(&p), &snap2, false);
         assert!(rep.contains("CPU 0.0%") && rep.contains("GPU 0%"), "{rep}");
+    }
+
+    #[test]
+    fn windows_folder_check_requires_directory_boundary() {
+        let prefix = windows_dir_prefix(Some(r"C:\Windows"));
+        assert!(is_in_windows_dir(r"C:\Windows\System32\ntdll.dll", &prefix));
+        assert!(is_in_windows_dir(
+            r"c:/windows/System32/kernel32.dll",
+            &prefix
+        ));
+        assert!(
+            !is_in_windows_dir(r"C:\WindowsFake\implant.dll", &prefix),
+            "sibling prefix must not be treated as inside the Windows folder"
+        );
+        assert!(
+            !is_in_windows_dir(r"C:\Windows.old\foo.dll", &prefix),
+            "sibling directory with dot suffix must not match"
+        );
+        // Empty or whitespace-only SystemRoot falls back to C:\Windows instead of matching everything.
+        let fallback = windows_dir_prefix(Some("   "));
+        assert_eq!(fallback, r"c:\windows\");
+        assert!(!is_in_windows_dir(r"D:\Apps\tool.dll", &fallback));
+        // Trailing slashes in SystemRoot normalize cleanly.
+        assert_eq!(windows_dir_prefix(Some(r"C:\Windows\")), r"c:\windows\");
     }
 }
