@@ -227,7 +227,7 @@ fn run(
             .iter()
             .take(crate::container_alerts::TOASTS_PER_CHECK)
             .for_each(&toast);
-        ctx.request_repaint();
+        crate::backend::show_soon(&ctx);
         next = Instant::now() + if shown { SHOWN } else { BACKGROUND };
         if saved.elapsed() >= crate::container_history::SAVE_EVERY {
             save(&store, &data, false);

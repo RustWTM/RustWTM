@@ -15735,9 +15735,12 @@ o-such-folder",
 }
 
 /// What a headless test cannot show: how often the whole window works while it
-/// is minimized and the desktop monitor stays open. Opens both for a quarter
-/// of a minute, reads from the service if it runs, saves nothing. Run with
-/// `cargo test -p wtm-gui minimized_window_rests -- --ignored --nocapture`.
+/// is on the screen and nobody touches it, and while it is minimized and the
+/// desktop monitor stays open. Each opens both for a quarter of a minute,
+/// reads from the service if it runs, saves nothing. A process opens windows
+/// only once, so run one by name, such as
+/// `cargo test -p wtm-gui untouched_window -- --ignored --nocapture`.
+/// `WTM_WINDOW_PAGE=Processes` counts another page than the Overview.
 #[cfg(test)]
 mod native {
     use super::*;
@@ -15750,8 +15753,13 @@ mod native {
 
     struct Counted {
         app: App,
+        minimize: bool,
+        /// The pointer or the keyboard asked for this pass: not counted.
+        touched: bool,
         started: Instant,
         passes: Arc<AtomicUsize>,
+        /// What asked for them, and how often.
+        causes: std::collections::BTreeMap<String, usize>,
         /// Processor time of this process when the count began.
         spent: Option<Duration>,
     }
@@ -15765,11 +15773,17 @@ mod native {
     }
 
     impl eframe::App for Counted {
+        fn raw_input_hook(&mut self, _ctx: &egui::Context, raw: &mut egui::RawInput) {
+            self.touched = !raw.events.is_empty();
+            raw.events.clear();
+        }
+
         fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
             let elapsed = self.started.elapsed();
             // Asked again until it is: a slow start can show the window late.
             let window = self.app.backend.window.load(Ordering::Relaxed);
-            if (MINIMIZE..COUNT_FROM).contains(&elapsed)
+            if self.minimize
+                && (MINIMIZE..COUNT_FROM).contains(&elapsed)
                 && crate::experience::out_of_sight(ctx, window).is_none()
             {
                 ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
@@ -15781,6 +15795,9 @@ mod native {
                 if let Some(before) = self.spent.take() {
                     let spent = processor_time() - before;
                     println!("{spent:.0?} of processor time in ten seconds");
+                    for (cause, times) in &self.causes {
+                        println!("{times:4} {cause}");
+                    }
                 }
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
@@ -15788,21 +15805,24 @@ mod native {
         }
 
         fn ui(&mut self, ui: &mut Ui, frame: &mut eframe::Frame) {
-            if (COUNT_FROM..END).contains(&self.started.elapsed()) {
+            if (COUNT_FROM..END).contains(&self.started.elapsed()) && !self.touched {
                 let window = self.app.backend.window.load(Ordering::Relaxed);
-                assert!(
+                assert_eq!(
                     crate::experience::out_of_sight(ui.ctx(), window).is_some(),
-                    "the window is still on the screen: nothing to measure"
+                    self.minimize,
+                    "the window is not where it is measured"
                 );
                 self.passes.fetch_add(1, Ordering::Relaxed);
+                for cause in ui.ctx().repaint_causes() {
+                    *self.causes.entry(cause.to_string()).or_default() += 1;
+                }
             }
             self.app.ui(ui, frame);
         }
     }
 
-    #[test]
-    #[ignore = "opens native windows on the desktop"]
-    fn minimized_window_rests_beside_the_desktop_monitor() {
+    /// Passes of the main window in ten seconds.
+    fn passes_of_the_window(minimize: bool) -> usize {
         let mut options = eframe::NativeOptions {
             renderer: eframe::Renderer::Glow,
             persist_window: false,
@@ -15821,6 +15841,12 @@ mod native {
             Box::new(move |cc| {
                 let mut app = App::new(cc, false, None, None);
                 app.state.tray_on_close = false;
+                if let Ok(page) = std::env::var("WTM_WINDOW_PAGE") {
+                    let mut pages = NAV.iter().map(|entry| entry.0);
+                    app.state.tab = pages
+                        .find(|tab| format!("{tab:?}") == page)
+                        .expect("a page of the navigation");
+                }
                 let mut monitor = app.state.desktop_monitor.prefs();
                 monitor.enabled = true;
                 // The tray numbers ask for a pass every second.
@@ -15829,16 +15855,34 @@ mod native {
                 app.state.desktop_monitor.set_prefs(monitor);
                 Ok(Box::new(Counted {
                     app,
+                    minimize,
+                    touched: false,
                     started: Instant::now(),
                     passes: counted,
+                    causes: Default::default(),
                     spent: None,
                 }))
             }),
         )
         .unwrap();
         let passes = passes.load(Ordering::Relaxed);
-        println!("{passes} passes of the minimized window in ten seconds");
+        println!("{passes} passes in ten seconds, minimized: {minimize}");
+        passes
+    }
+
+    #[test]
+    #[ignore = "opens native windows on the desktop"]
+    fn minimized_window_rests_beside_the_desktop_monitor() {
+        let passes = passes_of_the_window(true);
         assert!((1..=30).contains(&passes), "{passes}");
+    }
+
+    #[test]
+    #[ignore = "opens native windows on the desktop"]
+    fn untouched_window_is_not_drawn_over_and_over() {
+        let passes = passes_of_the_window(false);
+        // One a second, and up to two more when the layout moves.
+        assert!((8..=30).contains(&passes), "{passes}");
     }
 }
 

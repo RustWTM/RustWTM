@@ -1032,6 +1032,13 @@ fn gui_error(error: &str, elevated: bool) -> String {
     }
 }
 
+/// Shows data that arrived by itself. `request_repaint` lays the whole window
+/// out twice, so that an answer to a click can settle; new readings need one
+/// pass, and every second counts here.
+pub(crate) fn show_soon(ctx: &egui::Context) {
+    ctx.request_repaint_after(Duration::from_millis(1));
+}
+
 impl Worker {
     fn data(&self) -> MutexGuard<'_, Data> {
         self.data.lock().unwrap_or_else(PoisonError::into_inner)
@@ -1048,6 +1055,12 @@ impl Worker {
                         self.full_at = None;
                         next_tick = Instant::now();
                     }
+                    continue;
+                }
+                // Pages ask for their data again every few seconds.
+                Ok(cmd @ UiCommand::Load(_)) => {
+                    self.handle(cmd);
+                    show_soon(&self.ctx);
                     continue;
                 }
                 Ok(cmd) => {
@@ -1072,7 +1085,7 @@ impl Worker {
             let seconds = crate::numeric_tray::background_interval(&self.ctx)
                 .map_or(seconds, |numbers| numbers.min(seconds));
             if last_periodic_repaint.elapsed() >= Duration::from_secs(seconds) {
-                self.ctx.request_repaint();
+                show_soon(&self.ctx);
                 last_periodic_repaint = Instant::now();
             }
         }

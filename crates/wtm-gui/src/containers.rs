@@ -95,7 +95,7 @@ pub fn overview(ui: &mut Ui, state: &State) -> bool {
                 .show(ui, |ui| {
                     for c in busy {
                         let cpu = c.metrics.cpu.unwrap_or(0.0);
-                        ui.horizontal(|ui| {
+                        crate::overview::name_cell(ui, "overview-containers", |ui| {
                             let (dot, _) =
                                 ui.allocate_exact_size(egui::vec2(8.0, 14.0), egui::Sense::hover());
                             ui.painter().circle_filled(dot.center(), 3.5, theme::good());
@@ -107,10 +107,15 @@ pub fn overview(ui: &mut Ui, state: &State) -> bool {
                                 "{} CPU",
                                 crate::i18n::percent(format!("{cpu:.1}"))
                             )),
+                            "1000.0% CPU",
                             cpu / top,
                             theme::cpu(),
                         );
-                        ui.label(value(c.metrics.memory.map(|n| n as f64)));
+                        ui.horizontal(|ui| {
+                            let widest = crate::overview::WIDEST_BYTES;
+                            ui.set_min_width(crate::overview::steady_width(ui, widest));
+                            ui.label(value(c.metrics.memory.map(|n| n as f64)));
+                        });
                         ui.end_row();
                     }
                 });

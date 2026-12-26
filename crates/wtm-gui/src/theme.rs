@@ -1066,6 +1066,20 @@ pub fn end_row(ui: &mut Ui) {
     ui.end_row();
 }
 
+/// Adds content whose widgets keep their ids when something above appears or
+/// goes. egui counts widgets otherwise: every id after a new warning changes,
+/// a press on a button is lost, and the window is laid out twice more. `key`
+/// is used once per window.
+pub fn anchored<R>(
+    ui: &mut Ui,
+    key: impl std::hash::Hash + std::fmt::Debug,
+    add: impl FnOnce(&mut Ui) -> R,
+) -> R {
+    let id = egui::Id::unique(("anchored", key));
+    ui.scope_builder(egui::UiBuilder::new().scope_id(id), add)
+        .inner
+}
+
 pub fn workspace<R>(ui: &mut Ui, add: impl FnOnce(&mut Ui) -> R) -> R {
     egui::Frame::new()
         .inner_margin(page_padding(ui))

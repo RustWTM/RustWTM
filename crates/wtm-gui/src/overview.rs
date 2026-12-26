@@ -1350,7 +1350,7 @@ pub fn overview(
     }
     ui.add_space(0.0);
     let mut section = |ui: &mut Ui, card: Card| {
-        ui.push_id(card, |ui| match card {
+        crate::theme::anchored(ui, card, |ui| match card {
             Card::Containers => {
                 if crate::containers::overview(ui, &data.docker) {
                     intents.push(Intent::ShowContainers);
@@ -1415,32 +1415,34 @@ pub fn overview(
     } else {
         vec![(&avail_mem, crate::theme::memory())]
     };
-    crate::theme::card_with(ui, crate::i18n::tr("System Toolkit"), &tk_parts, |ui| {
-        ui.horizontal_wrapped(|ui| {
-            for (subtab, label) in [
-                (0, crate::i18n::tr("Risk Scan")),
-                (1, crate::i18n::tr("Disk Cleanup")),
-                (2, crate::i18n::tr("RAM Cleaner")),
-                (3, crate::i18n::tr("Scheduled Tasks")),
-                (4, crate::i18n::tr("Windows Tweaks")),
-                (5, crate::i18n::tr("Repair & Network")),
-            ] {
-                if ui
-                    .add(egui::Button::new(label).min_size(egui::vec2(126.0, 28.0)))
-                    .clicked()
-                {
-                    intents.push(Intent::ShowToolkit(subtab));
+    crate::theme::anchored(ui, "overview-toolkit", |ui| {
+        crate::theme::card_with(ui, crate::i18n::tr("System Toolkit"), &tk_parts, |ui| {
+            ui.horizontal_wrapped(|ui| {
+                for (subtab, label) in [
+                    (0, crate::i18n::tr("Risk Scan")),
+                    (1, crate::i18n::tr("Disk Cleanup")),
+                    (2, crate::i18n::tr("RAM Cleaner")),
+                    (3, crate::i18n::tr("Scheduled Tasks")),
+                    (4, crate::i18n::tr("Windows Tweaks")),
+                    (5, crate::i18n::tr("Repair & Network")),
+                ] {
+                    if ui
+                        .add(egui::Button::new(label).min_size(egui::vec2(126.0, 28.0)))
+                        .clicked()
+                    {
+                        intents.push(Intent::ShowToolkit(subtab));
+                    }
                 }
-            }
+            });
         });
+        if ui
+            .small_button(crate::i18n::tr("Customize Overview…"))
+            .on_hover_text(crate::i18n::tr("Choose the cards and their order"))
+            .clicked()
+        {
+            intents.push(Intent::CustomizeOverview);
+        }
     });
-    if ui
-        .small_button(crate::i18n::tr("Customize Overview…"))
-        .on_hover_text(crate::i18n::tr("Choose the cards and their order"))
-        .clicked()
-    {
-        intents.push(Intent::CustomizeOverview);
-    }
     (commands, intents)
 }
 
@@ -1465,7 +1467,7 @@ fn busiest_table(
             }
             crate::theme::end_row(ui);
             for a in &apps {
-                ui.horizontal(|ui| {
+                name_cell(ui, "overview-apps", |ui| {
                     let first = &a.instances[0];
                     let icon = data
                         .image_paths
@@ -1490,10 +1492,11 @@ fn busiest_table(
                     cpu = cpu.color(crate::theme::text_color(ui, color));
                     cpu_bar = color;
                 }
-                bar_cell(ui, cpu, a.cpu / top_cpu, cpu_bar);
+                bar_cell(ui, cpu, WIDEST_PERCENT, a.cpu / top_cpu, cpu_bar);
                 bar_cell(
                     ui,
                     RichText::new(format_bytes(a.memory as f64)),
+                    WIDEST_BYTES,
                     (a.memory as f64 / top_memory as f64) as f32,
                     crate::theme::memory(),
                 );
@@ -1545,9 +1548,56 @@ fn busiest_table(
         });
 }
 
+/// The widest texts a column of shares or of sizes shows.
+const WIDEST_PERCENT: &str = "100.0%";
+pub(crate) const WIDEST_BYTES: &str = "1023.9 MiB";
+
+/// The width of `widest` as body text. A column at least this wide stays
+/// where it is while its numbers change; egui lays the whole window out twice
+/// more each time a column moves.
+pub(crate) fn steady_width(ui: &Ui, widest: &str) -> f32 {
+    egui::WidgetText::from(widest)
+        .into_galley(
+            ui,
+            Some(egui::TextWrapMode::Extend),
+            f32::INFINITY,
+            egui::TextStyle::Body,
+        )
+        .size()
+        .x
+        .ceil()
+}
+
+/// A cell of a column of names, on one line. The column stays as wide as its
+/// widest name of the last minute, so a list whose programs change every
+/// second does not move (see `steady_width`). `column` names the column.
+pub(crate) fn name_cell(ui: &mut Ui, column: &'static str, add: impl FnOnce(&mut Ui)) {
+    const KEEP: f64 = 60.0;
+    let id = egui::Id::unique(("name-column", column));
+    let now = ui.input(|i| i.time);
+    let window = ui.ctx().content_rect().width();
+    ui.horizontal(|ui| {
+        add(ui);
+        let own = ui.min_rect().width();
+        // The window's width, the column's, and when a name last needed it.
+        let kept = ui.data(|d| d.get_temp::<(f32, f32, f64)>(id));
+        let width = match kept {
+            Some((at, width, needed)) if at == window && own < width && now - needed < KEEP => {
+                width
+            }
+            _ => {
+                ui.data_mut(|d| d.insert_temp(id, (window, own, now)));
+                own
+            }
+        };
+        ui.expand_to_include_x(ui.min_rect().left() + width);
+    });
+}
+
 /// A number with a short bar of `fraction` (0..=1) before it, right
-/// aligned in a table cell.
-pub(crate) fn bar_cell(ui: &mut Ui, text: RichText, fraction: f32, color: Color32) {
+/// aligned in a table cell that leaves room for the text `widest`.
+pub(crate) fn bar_cell(ui: &mut Ui, text: RichText, widest: &str, fraction: f32, color: Color32) {
+    let least = 44.0 + ui.spacing().item_spacing.x + steady_width(ui, widest);
     let bar = |ui: &mut Ui| {
         let (rect, _) = ui.allocate_exact_size(egui::vec2(44.0, 6.0), egui::Sense::hover());
         let painter = ui.painter();
@@ -1567,12 +1617,14 @@ pub(crate) fn bar_cell(ui: &mut Ui, text: RichText, fraction: f32, color: Color3
     };
     if ui.is_sizing_pass() {
         ui.horizontal(|ui| {
+            ui.set_min_width(least);
             bar(ui);
             ui.label(text);
         });
         return;
     }
     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+        ui.set_min_width(least);
         ui.label(text);
         bar(ui);
     });
@@ -2327,5 +2379,95 @@ mod tests {
         assert_eq!(totals.len(), 1);
         assert_eq!(totals[0].cpu, 12.5);
         assert_eq!(totals[0].memory, 1000);
+    }
+}
+
+#[cfg(test)]
+mod steady_tests {
+    use super::*;
+
+    #[test]
+    fn a_column_of_numbers_keeps_its_width_while_they_change() {
+        let width = std::cell::Cell::new(0.0);
+        let shown = std::cell::Cell::new(("1.0%", "1.0 KB"));
+        let ctx = egui::Context::default();
+        let mut widths = Vec::new();
+        for texts in [
+            ("1.0%", "1.0 KB"),
+            ("88.8%", "88.8 MB"),
+            ("100.0%", "888.8 GB"),
+        ] {
+            shown.set(texts);
+            for _ in 0..3 {
+                let mut output = ctx.run_ui(Default::default(), |ui| {
+                    let (percent, bytes) = shown.get();
+                    let grid = egui::Grid::new("steady").show(ui, |ui| {
+                        bar_cell(ui, percent.into(), WIDEST_PERCENT, 0.5, Color32::RED);
+                        bar_cell(ui, bytes.into(), WIDEST_BYTES, 0.5, Color32::RED);
+                        ui.end_row();
+                    });
+                    width.set(grid.response.rect.width());
+                });
+                output.textures_delta.clear();
+            }
+            widths.push(width.get());
+        }
+        assert!(widths[0] > 100.0, "{widths:?}");
+        assert!(widths.iter().all(|w| *w == widths[0]), "{widths:?}");
+    }
+
+    #[test]
+    fn a_column_of_names_shrinks_only_after_a_minute() {
+        let ctx = egui::Context::default();
+        let width = |name: &str, time: f64, window: f32| {
+            let mut found = 0.0;
+            for _ in 0..3 {
+                let input = egui::RawInput {
+                    time: Some(time),
+                    screen_rect: Some(egui::Rect::from_min_size(
+                        egui::Pos2::ZERO,
+                        egui::vec2(window, 600.0),
+                    )),
+                    ..Default::default()
+                };
+                let mut output = ctx.run_ui(input, |ui| {
+                    let grid = egui::Grid::new("names").show(ui, |ui| {
+                        name_cell(ui, "test", |ui| {
+                            ui.label(name);
+                        });
+                        ui.end_row();
+                    });
+                    found = grid.response.rect.width();
+                });
+                output.textures_delta.clear();
+            }
+            found
+        };
+        let long = width("a-program-with-a-long-name.exe", 1.0, 900.0);
+        assert_eq!(width("short.exe", 2.0, 900.0), long);
+        let short = width("short.exe", 70.0, 900.0);
+        assert!(short < long, "{short} {long}");
+        // A window made narrower needs the room at once.
+        assert_eq!(width("a-program-with-a-long-name.exe", 71.0, 900.0), long);
+        assert_eq!(width("short.exe", 72.0, 500.0), short);
+    }
+
+    #[test]
+    fn a_warning_above_leaves_the_ids_below_alone() {
+        let ctx = egui::Context::default();
+        let button = |warning: bool| {
+            let id = std::cell::Cell::new(None);
+            let mut output = ctx.run_ui(Default::default(), |ui| {
+                if warning {
+                    ui.label("An app stopped responding");
+                }
+                crate::theme::anchored(ui, "card", |ui| {
+                    id.set(Some(ui.button("Details").id));
+                });
+            });
+            output.textures_delta.clear();
+            id.get().unwrap()
+        };
+        assert_eq!(button(false), button(true));
     }
 }
