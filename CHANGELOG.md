@@ -6,6 +6,36 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.5] - 2026-12-26
+
+[Release scope and validation](docs/0.46.5-review.md)
+
+### Changed
+
+- **An open window is drawn about half as often** while nobody touches it, so
+  it costs the computer less. Columns no longer move while their numbers
+  change.
+- `wtm clean` refuses a category it does not know, and `wtm risk defender`
+  exits with 1 when the scan cannot run.
+
+### Fixed
+
+- **More secrets are hidden from the assistant's provider**: passwords in
+  quotes that contain spaces, and account folders with a space in their name.
+- An API key is sent only over HTTPS or to this computer, however the address
+  is written.
+- An Ollama or LM Studio server on another computer is no longer described as
+  local.
+- **Windows settings**: when a change cannot be undone, the error is shown and
+  the backup is kept for another try.
+- **Blocking a program in the firewall** is undone when only a part of it
+  worked, and a rule that could not be removed is reported.
+- Ending listed programs together with their child processes leaves Windows
+  services and RustWTM itself alone.
+- A rule keeps its place in the list when it is renamed.
+- A rule or core placement that waits for a condition to hold starts counting
+  again when the condition was interrupted.
+
 ## [0.46.4] - 2026-12-26
 
 [Release scope and validation](docs/0.46.4-review.md)
