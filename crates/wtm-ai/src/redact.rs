@@ -165,7 +165,17 @@ fn token_redacted(token: &str) -> (String, bool, Option<char>) {
     }
     let token = url_credentials(token);
     let (token, open_quote) = assignments_with_quote(&token);
-    (colon_flag(&token), false, open_quote)
+    let (token, colon_quote) = colon_flag(&token);
+    (token, false, open_quote.or(colon_quote))
+}
+
+/// The quote `text` opens and does not close.
+fn unclosed_quote(text: &str) -> Option<char> {
+    text.chars().fold(None, |open, c| match open {
+        None if matches!(c, '"' | '\'') => Some(c),
+        Some(q) if q == c => None,
+        _ => open,
+    })
 }
 
 /// `scheme://user:pass@host` without the user and password.
@@ -213,8 +223,9 @@ fn assignments_with_quote(token: &str) -> (String, Option<char>) {
                 while k < chars.len() && !quote.map_or(value_end(chars[k].1), |q| chars[k].1 == q) {
                     k += 1;
                 }
-                if k == chars.len() && quote.is_some() {
-                    open_quote = quote;
+                if k == chars.len() {
+                    // Also a quote around the whole argument (`"name=my v"`).
+                    open_quote = quote.or_else(|| unclosed_quote(&token[..pos]));
                 }
                 if k > start {
                     let value_at = chars.get(start).map_or(token.len(), |c| c.0);
@@ -232,8 +243,9 @@ fn assignments_with_quote(token: &str) -> (String, Option<char>) {
     (out, open_quote)
 }
 
-/// `/password:hunter2`, `--password:hunter2`, `-pwd:s3cret`, and quoted variants.
-fn colon_flag(token: &str) -> String {
+/// `/password:hunter2`, `--password:hunter2`, `-pwd:s3cret`, and quoted
+/// variants, with any quote the value leaves open.
+fn colon_flag(token: &str) -> (String, Option<char>) {
     let lead_len = token
         .bytes()
         .take_while(|b| matches!(b, b'"' | b'\''))
@@ -245,21 +257,26 @@ fn colon_flag(token: &str) -> String {
         .take_while(|b| matches!(b, b'/' | b'-'))
         .count();
     if prefix_len == 0 {
-        return token.to_owned();
+        return (token.to_owned(), None);
     }
     let prefix = &inner[..prefix_len];
     let rest = &inner[prefix_len..];
     match rest.split_once(':') {
         Some((name, value)) if !value.is_empty() && is_secret_name(name) => {
+            let quote = value.chars().next().filter(|c| matches!(c, '"' | '\''));
+            let (opening, value) = value.split_at(usize::from(quote.is_some()));
+            let open = quote
+                .or_else(|| unclosed_quote(lead))
+                .filter(|q| !value.contains(*q));
             let trail_len = value
                 .bytes()
                 .rev()
                 .take_while(|b| matches!(b, b'"' | b'\''))
                 .count();
             let trail = &value[value.len() - trail_len..];
-            format!("{lead}{prefix}{name}:{MASK}{trail}")
+            (format!("{lead}{prefix}{name}:{opening}{MASK}{trail}"), open)
         }
-        _ => token.to_owned(),
+        _ => (token.to_owned(), None),
     }
 }
 
@@ -412,7 +429,7 @@ mod tests {
             "app.exe --api-key [redacted] -v"
         );
         assert_eq!(r("tool /pwd:s3cret /quiet"), "tool /pwd:[redacted] /quiet");
-        assert_eq!(r("x \"--token=abc def\""), "x \"--token=[redacted] def\"");
+        assert_eq!(r("x \"--token=abc def\" -v"), "x \"--token=[redacted]\" -v");
         assert_eq!(
             r("curl -H Authorization: Bearer abc.def.ghi"),
             "curl -H Authorization: Bearer [redacted]"
@@ -540,5 +557,30 @@ mod tests {
             r(r"run C:\Users\someone /quiet"),
             r"run C:\Users\<user> /quiet"
         );
+    }
+
+    #[test]
+    fn masks_every_word_of_a_quoted_value() {
+        for (text, masked) in [
+            (
+                r#"t /password:"my long secret" /quiet"#,
+                r#"t /password:"[redacted]" /quiet"#,
+            ),
+            (
+                r#"t "/password:my long secret" /quiet"#,
+                r#"t "/password:[redacted]" /quiet"#,
+            ),
+            (
+                r#"t -c="Server=x;Password=my secret" -v"#,
+                r#"t -c="Server=x;Password=[redacted]" -v"#,
+            ),
+            (r#"t /pwd:"one" /quiet"#, r#"t /pwd:"[redacted]" /quiet"#),
+            (r#"t "/pwd:one" /quiet"#, r#"t "/pwd:[redacted]" /quiet"#),
+            (r#"t "--token=one" -v"#, r#"t "--token=[redacted]" -v"#),
+            // Left open: up to the end of the line.
+            ("t /pwd:\"one two\nnext", "t /pwd:\"[redacted]\nnext"),
+        ] {
+            assert_eq!(r(text), masked);
+        }
     }
 }

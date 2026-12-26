@@ -92,9 +92,9 @@ impl<T: Transport> Client<T> {
                 cfg.provider.label()
             ));
         }
-        // A key over plain HTTP would cross the network readable.
+        // A key over anything but HTTPS would cross the network readable.
         if key.is_some()
-            && cfg.base_url().starts_with("http://")
+            && !cfg.base_url().to_ascii_lowercase().starts_with("https://")
             && !is_loopback_url(cfg.base_url())
         {
             return Err("an API key is only sent over https:// (or to this PC)".into());
@@ -646,6 +646,9 @@ mod tests {
             .err()
             .unwrap();
         assert!(e.contains("https"), "{e}");
+        // The scheme in any case is the same unencrypted connection.
+        plain.base_url = "HTTP://ai.example.com/v1".into();
+        assert!(Client::new(plain.clone(), Some("k".into()), &fake).is_err());
         plain.base_url = "http://127.0.0.1:8000/v1".into();
         assert!(Client::new(plain.clone(), Some("k".into()), &fake).is_ok());
         // The host after `@` is the real one: refused like any other.
