@@ -351,7 +351,7 @@ pub fn parse_openai(reply: &Value) -> Result<Answer, String> {
     };
     let text = strip_think(&text).trim().to_owned();
     if text.is_empty() {
-        if let Some(refusal) = message["refusal"].as_str() {
+        if let Some(refusal) = message["refusal"].as_str().filter(|r| !r.trim().is_empty()) {
             return Err(format!(
                 "the model declined to answer: {}",
                 snippet(refusal)
@@ -682,5 +682,41 @@ mod tests {
         assert_eq!(seen[0].0, "GET");
         assert!(seen[0].1.ends_with("/openai/models"));
         assert!(seen[0].3.is_none());
+    }
+
+    #[test]
+    fn parse_openai_ignores_empty_refusal_string() {
+        let truncated = json!({
+            "choices": [{
+                "finish_reason": "length",
+                "message": { "role": "assistant", "content": "", "refusal": "" }
+            }]
+        });
+        let err = parse_openai(&truncated).unwrap_err();
+        assert!(
+            err.contains("ran out of room"),
+            "empty refusal must not mask length truncation: {err}"
+        );
+
+        let empty = json!({
+            "choices": [{
+                "finish_reason": "stop",
+                "message": { "role": "assistant", "content": null, "refusal": "   " }
+            }]
+        });
+        let err2 = parse_openai(&empty).unwrap_err();
+        assert!(
+            err2.contains("returned no text"),
+            "whitespace-only refusal must not report declined: {err2}"
+        );
+
+        let declined = json!({
+            "choices": [{
+                "finish_reason": "stop",
+                "message": { "role": "assistant", "content": null, "refusal": "cannot comply" }
+            }]
+        });
+        let err3 = parse_openai(&declined).unwrap_err();
+        assert!(err3.contains("declined") && err3.contains("cannot comply"));
     }
 }

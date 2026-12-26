@@ -318,6 +318,10 @@ pub struct Data {
     pub sample_measured_at: Option<Instant>,
     /// The service session that published the shown sample, or none for local sampling.
     pub(crate) sample_service_session: Option<u64>,
+    /// The last full snapshot's `(service_session, taken_at_ms)`, kept apart
+    /// from `publish_points` so a full snapshot arriving after a light tick
+    /// still refreshes process history.
+    pub(crate) sample_full_key: Option<(Option<u64>, u64)>,
     /// Latest sampling failure; cleared only by a successful snapshot.
     pub sample_error: Option<String>,
     pub frequency: Option<Result<wtm_core::power::FrequencyReport, String>>,
@@ -470,6 +474,7 @@ pub struct Data {
     /// setting once its configuration is loaded).
     pub swarm: wtm_policy::SwarmConfig,
     pub update: UpdateState,
+    pub(crate) update_generation: u64,
     /// This copy was installed by the MSI, so an installer can update it.
     pub installable: bool,
     /// Why the last attempt to reach the service failed.
@@ -1868,7 +1873,7 @@ impl Worker {
                     UpdateState::Available(r) => Some(r.clone()),
                     _ => None,
                 };
-                set_update(&data, UpdateState::Checking);
+                let generation = begin_check(&data);
                 std::thread::spawn(move || {
                     let state = match latest() {
                         Ok(r) if r.is_newer_than(wtm_core::update::current()) => {
@@ -1877,19 +1882,20 @@ impl Worker {
                         Ok(_) => UpdateState::UpToDate,
                         Err(e) => known.map_or(UpdateState::Failed(e), UpdateState::Available),
                     };
-                    finish_check(&data, state);
+                    finish_check_generation(&data, generation, state);
                     ctx.request_repaint();
                 });
             }
             UiCommand::InstallUpdate(release) => {
                 let (data, ctx, updater) = (self.data.clone(), self.ctx.clone(), self.updater);
-                if matches!(
-                    data.lock().unwrap_or_else(PoisonError::into_inner).update,
-                    UpdateState::Installing(_)
-                ) {
-                    return;
+                {
+                    let mut d = data.lock().unwrap_or_else(PoisonError::into_inner);
+                    if matches!(d.update, UpdateState::Installing(_)) {
+                        return;
+                    }
+                    d.update_generation = d.update_generation.wrapping_add(1);
+                    d.update = UpdateState::Installing(release.clone());
                 }
-                set_update(&data, UpdateState::Installing(release.clone()));
                 std::thread::spawn(move || {
                     let dir = std::env::temp_dir().join("RustWTM-update");
                     let result = (updater.download)(&release, &dir).and_then(|msi| {
@@ -2854,16 +2860,12 @@ fn publish_at(data: &mut Data, snapshot: Snapshot, now: Instant, unix_now: u64) 
     // The service answers from its latest sample; asked again before it
     // measures anew, it returns the same one, which adds nothing to graphs.
     let service_session = data.sampling_service_session();
-    let new = snapshot.taken_at_ms == 0
-        || data.sample_service_session != service_session
-        || data
-            .snapshot
-            .as_ref()
-            .is_none_or(|s| s.taken_at_ms != snapshot.taken_at_ms)
-            // Its load may have come before it (see `publish_points`).
-            && !in_graphs(&data.history, snapshot.taken_at_ms);
+    let new_full = snapshot.taken_at_ms == 0
+        || data.sample_full_key != Some((service_session, snapshot.taken_at_ms));
+    let in_history = snapshot.taken_at_ms != 0 && in_graphs(&data.history, snapshot.taken_at_ms);
+    let session_changed = data.sample_service_session != service_session;
     data.sample_received_at = Some(now);
-    if new || data.sample_measured_at.is_none() {
+    if (new_full && !in_history) || session_changed || data.sample_measured_at.is_none() {
         data.sample_measured_at = Some(measured_at(now, unix_now, snapshot.taken_at_ms));
     }
     data.sample_service_session = service_session;
@@ -2873,11 +2875,21 @@ fn publish_at(data: &mut Data, snapshot: Snapshot, now: Instant, unix_now: u64) 
         t => t,
     };
     // The very first local sample has no interval and reads 0% everywhere.
-    if snapshot.interval.is_some() && new {
-        extend_history(data, &snapshot.system, at_ms, top_cpu(&snapshot.processes));
-        data.memory_composition = wtm_sys::memory::composition().ok();
-        update_process_history(&mut data.process_history, &snapshot.processes, at_ms);
+    if snapshot.interval.is_some() {
+        if snapshot.taken_at_ms == 0 || !in_history {
+            extend_history(data, &snapshot.system, at_ms, top_cpu(&snapshot.processes));
+        } else if data.history.times.back() == Some(&at_ms)
+            && data.history.top_cpu.back() == Some(&None)
+            && let Some(slot) = data.history.top_cpu.back_mut()
+        {
+            *slot = top_cpu(&snapshot.processes);
+        }
+        if new_full {
+            data.memory_composition = wtm_sys::memory::composition().ok();
+            update_process_history(&mut data.process_history, &snapshot.processes, at_ms);
+        }
     }
+    data.sample_full_key = Some((service_session, snapshot.taken_at_ms));
     trim(&mut data.events, EVENTS_KEPT);
     update_command_lines(&mut data.command_lines, &snapshot.processes);
     update_image_paths(&mut data.image_paths, &snapshot.processes);
@@ -3015,12 +3027,29 @@ fn updating(data: &Mutex<Data>) -> bool {
     )
 }
 
-/// Shows the outcome of a check, unless an install began while it ran.
-fn finish_check(data: &Mutex<Data>, state: UpdateState) {
+fn begin_check(data: &Mutex<Data>) -> u64 {
     let mut data = data.lock().unwrap_or_else(PoisonError::into_inner);
-    if data.update == UpdateState::Checking {
+    data.update_generation = data.update_generation.wrapping_add(1);
+    data.update = UpdateState::Checking;
+    data.update_generation
+}
+
+/// Shows the outcome of a check, unless an install or a newer check began
+/// while it ran.
+fn finish_check_generation(data: &Mutex<Data>, generation: u64, state: UpdateState) {
+    let mut data = data.lock().unwrap_or_else(PoisonError::into_inner);
+    if data.update == UpdateState::Checking && data.update_generation == generation {
         data.update = state;
     }
+}
+
+#[cfg(test)]
+fn finish_check(data: &Mutex<Data>, state: UpdateState) {
+    let generation = data
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .update_generation;
+    finish_check_generation(data, generation, state);
 }
 
 /// Shows the window above everything and keeps RustWTM responsive while
@@ -6246,5 +6275,56 @@ mod tests {
         assert_eq!(data.lock().unwrap().icons.len(), before);
         update_image_paths(&mut data.lock().unwrap().image_paths, &[]);
         assert!(data.lock().unwrap().image_paths.is_empty());
+    }
+
+    #[test]
+    fn publish_at_deduplicates_across_service_session_change() {
+        let mut d = Data::default();
+        let point = |at_ms| wtm_ipc::SystemPoint {
+            at_ms,
+            cpu: 10.0,
+            memory: 25.0,
+            gpu: 0.0,
+            net_rx: 0.0,
+            net_tx: 0.0,
+            io_read: 0.0,
+            io_write: 0.0,
+            cores: vec![10.0],
+        };
+        fill_history(&mut d.history, &[point(1_000), point(2_000), point(3_000)]);
+        d.mode = Mode::Service {
+            admin: true,
+            verified: true,
+        };
+        d.service_session = 1;
+        let mut snap = top_cpu_sample(3_000, Vec::new());
+        snap.interval = Some(Duration::from_secs(1));
+        publish_at(&mut d, snap, Instant::now(), 3_000);
+        assert_eq!(
+            d.history.times,
+            VecDeque::from([1_000, 2_000, 3_000]),
+            "service connect must not duplicate the latest history point"
+        );
+    }
+
+    #[test]
+    fn stale_update_check_does_not_overwrite_newer_check() {
+        let data = Mutex::new(Data {
+            update: UpdateState::Checking,
+            ..Default::default()
+        });
+        let rel = release(99);
+        // Simulate stale check #1 completing with an error after check #2 started.
+        let gen1 = begin_check(&data);
+        set_update(&data, UpdateState::Failed("install failed".into()));
+        let gen2 = begin_check(&data);
+        finish_check_generation(&data, gen1, UpdateState::Failed("stale offline".into()));
+        assert_eq!(
+            data.lock().unwrap().update,
+            UpdateState::Checking,
+            "stale check #1 must not overwrite newer check #2"
+        );
+        finish_check_generation(&data, gen2, UpdateState::Available(rel.clone()));
+        assert_eq!(data.lock().unwrap().update, UpdateState::Available(rel));
     }
 }

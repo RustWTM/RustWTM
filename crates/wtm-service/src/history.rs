@@ -332,7 +332,7 @@ impl History {
     /// database (the service restarted within it, or the clock went back)
     /// is merged with them, weighted by sample count, not replaced.
     pub fn flush(&mut self) -> rusqlite::Result<()> {
-        let Some(minute) = self.minute else {
+        let Some(minute) = self.minute.take() else {
             return Ok(());
         };
         // Devices are written on their own: a failure there keeps the
@@ -344,6 +344,11 @@ impl History {
     }
 
     fn flush_apps(&mut self, minute: i64) -> rusqlite::Result<()> {
+        let apps = std::mem::take(&mut self.apps);
+        let samples = std::mem::replace(&mut self.minute_samples, 0).max(1);
+        if apps.is_empty() {
+            return Ok(());
+        }
         let tx = self.conn.transaction()?;
         {
             let mut stmt = tx.prepare(
@@ -374,9 +379,8 @@ impl History {
             // CPU and GPU are shares of the machine over the whole minute: an
             // app seen in 2 samples of 60 used a 30th of what it used then.
             // Memory, handles and threads describe the app while it ran.
-            let samples = self.minute_samples.max(1);
             let minute_n = f64::from(samples);
-            for (app, a) in self.apps.drain() {
+            for (app, a) in apps {
                 let n = f64::from(a.samples.max(1));
                 stmt.execute(params![
                     app,
@@ -395,7 +399,6 @@ impl History {
                 ])?;
             }
         }
-        self.minute_samples = 0;
         tx.commit()
     }
 
@@ -618,8 +621,8 @@ pub fn incidents(
     hours: u32,
 ) -> rusqlite::Result<wtm_core::incidents::Replay> {
     let bucket = i64::from(hours.clamp(1, 168)) * 3_600_000 / 600;
-    let mut query=conn.prepare("SELECT body FROM incident_frame WHERE sequence IN (SELECT max(sequence) FROM incident_frame WHERE at >= ?1 GROUP BY at / ?2) ORDER BY at LIMIT 600")?;
-    let frames = query
+    let mut query=conn.prepare("SELECT body FROM incident_frame WHERE sequence IN (SELECT max(sequence) FROM incident_frame WHERE at >= ?1 GROUP BY at / ?2) ORDER BY at DESC, sequence DESC LIMIT 600")?;
+    let mut frames = query
         .query_map(
             params![since_minutes.saturating_mul(60000), bucket.max(5000)],
             |r| r.get::<_, String>(0),
@@ -634,6 +637,7 @@ pub fn incidents(
             })
         })
         .collect::<rusqlite::Result<Vec<_>>>()?;
+    frames.reverse();
     let mut query = conn.prepare(
         "SELECT body FROM incident_action WHERE at >= ?1 ORDER BY at DESC,sequence DESC LIMIT 513",
     )?;
@@ -1279,5 +1283,53 @@ mod tests {
         let hist = device_series(&conn, "gpu:0", 0, 10).unwrap().unwrap();
         assert_eq!(hist.minutes[0].values[0], Some((50.0, 75.0)));
         assert_eq!(hist.minutes[1].values, [None, None, None]);
+    }
+
+    #[test]
+    fn incidents_keeps_newest_600_buckets_in_chronological_order() {
+        let mut h = History::with(Connection::open_in_memory().unwrap()).unwrap();
+        let since_minutes = 1_000_000i64;
+        let base = since_minutes * 60;
+        let mut t = base;
+        while t <= base + 3655 {
+            h.record(&snap(vec![proc(100, "worker.exe", 5.0, 1)]), t)
+                .unwrap();
+            t += 5;
+        }
+        let replay = incidents(h.connection(), since_minutes, 1).unwrap();
+        assert_eq!(replay.frames.len(), 600);
+        assert_eq!(
+            replay.frames.last().unwrap().at,
+            ((base + 3655) as u64) * 1000
+        );
+        assert!(replay.frames.windows(2).all(|w| w[0].at < w[1].at));
+    }
+
+    #[test]
+    fn failed_flush_resets_minute_samples_and_minute() {
+        let mut h = History::with(Connection::open_in_memory().unwrap()).unwrap();
+        for _ in 0..59 {
+            h.record(&snap(vec![proc(10, "a.exe", 10.0, 1)]), 60)
+                .unwrap();
+        }
+        h.connection()
+            .execute_batch(
+                "CREATE TRIGGER refuse BEFORE INSERT ON app_minute
+                 BEGIN SELECT RAISE(ABORT, 'disk full'); END;",
+            )
+            .unwrap();
+        assert!(h.flush().is_err());
+        assert_eq!(h.minute, None);
+        assert_eq!(h.minute_samples, 0);
+        h.connection()
+            .execute_batch("DROP TRIGGER refuse;")
+            .unwrap();
+
+        h.record(&snap(vec![proc(10, "a.exe", 60.0, 1)]), 61)
+            .unwrap();
+        h.flush().unwrap();
+        let rows = series(h.connection(), "a.exe", 0).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!((rows[0].cpu_avg - 60.0).abs() < 0.01, "{}", rows[0].cpu_avg);
     }
 }

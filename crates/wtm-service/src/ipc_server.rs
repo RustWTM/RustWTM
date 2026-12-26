@@ -44,6 +44,9 @@ pub struct Shared {
     pub device_keys: RwLock<std::collections::HashMap<String, String>>,
     /// Per-file disk tracing while clients ask for it.
     pub disk_trace: std::sync::Mutex<Option<DiskTrace>>,
+    /// Serializes atomic replacements of `config.toml` and `telegram.toml` so
+    /// concurrent client threads cannot clobber each other's `*.toml.new`.
+    config_write: Mutex<()>,
 }
 
 /// A running per-file disk trace and when it was last read.
@@ -677,6 +680,10 @@ fn set_config(shared: &Shared, toml: &str) -> Response {
     let Some(path) = config_path(shared) else {
         return Response::Error("configuration is not available yet".into());
     };
+    let _guard = shared
+        .config_write
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     let tmp = path.with_extension("toml.new");
     let written = std::fs::write(&tmp, toml).and_then(|()| std::fs::rename(&tmp, &path));
     match written {
@@ -710,6 +717,10 @@ fn set_telegram(shared: &Shared, cfg: &wtm_policy::TelegramConfig) -> Response {
     let Some(path) = telegram_path(shared) else {
         return Response::Error("configuration is not available yet".into());
     };
+    let _guard = shared
+        .config_write
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner);
     let tmp = path.with_extension("toml.new");
     // Private from its creation: the token is never readable by others.
     let written = wtm_sys::security::create_private(&tmp, wtm_policy::TELEGRAM_SDDL)
@@ -1350,5 +1361,48 @@ mod tests {
             .expect("accept_loop must wake from 60s backoff immediately");
         t.join().unwrap();
         assert_eq!(calls.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn concurrent_set_config_calls_do_not_race_on_staging_file() {
+        let dir = std::env::temp_dir().join(format!("wtm-ipc-race-cfg-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("config.toml");
+        let toml_a = DEFAULT_CONFIG_TOML.to_owned();
+        let toml_b = format!(
+            "{}\n# second valid configuration\n",
+            DEFAULT_CONFIG_TOML.replace("dry_run = true", "dry_run = false")
+        );
+        std::fs::write(&path, &toml_a).unwrap();
+        let shared = Arc::new(Shared::default());
+        shared.status.write().unwrap().config_path = path.display().to_string();
+
+        let barrier = Arc::new(std::sync::Barrier::new(2));
+        let mut handles = Vec::new();
+        for payload in [toml_a.clone(), toml_b.clone()] {
+            let shared = shared.clone();
+            let barrier = barrier.clone();
+            let path = path.clone();
+            handles.push(std::thread::spawn(move || {
+                barrier.wait();
+                for i in 0..40 {
+                    let resp = set_config(&shared, &payload);
+                    assert!(
+                        matches!(resp, Response::Done),
+                        "iteration {i}: concurrent set_config failed: {resp:?}"
+                    );
+                    let disk = std::fs::read_to_string(&path).unwrap();
+                    assert!(
+                        wtm_policy::Config::from_toml(&disk).is_ok(),
+                        "iteration {i}: config on disk was corrupted"
+                    );
+                }
+            }));
+        }
+        for h in handles {
+            h.join().unwrap();
+        }
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

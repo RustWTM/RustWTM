@@ -6,6 +6,27 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **The last hour of the incident replay ends now**: its newest minute was
+  missing.
+- **A limit set by hand is applied whole or not at all**: when one half failed,
+  the other stayed in force. An invalid new limit no longer removes the one
+  before it.
+- A program that could not be given its cores is tried again once its entry on
+  the Cores page changes.
+- The graphs no longer show the same moment twice after connecting to the
+  service, and an old update check no longer replaces the answer of a newer
+  one.
+- Two windows that save settings at the same moment no longer disturb each
+  other.
+- After usage history could not be written, the next averages are right again.
+- The service records changed cores more completely, so more is given back after
+  a crash.
+- **Assistant**: a process ID that is not one is refused instead of ignored, a
+  cancelled question is not sent, and damaged tool arguments and empty refusals
+  are reported as what they are.
+
 ## [0.46.3] - 2026-12-26
 
 [Release scope and validation](docs/0.46.3-review.md)

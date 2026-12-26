@@ -548,12 +548,15 @@ pub fn run(paths: &Paths, tx: Sender<EngineMsg>, rx: &Receiver<EngineMsg>) -> an
         }
         if let Some(h) = history.as_mut() {
             let unix = unix_now();
-            if let Err(e) = h.record(&snap, unix) {
+            let recorded = h.record(&snap, unix);
+            if let Err(e) = &recorded {
                 warn!(error = %e, "history write failed");
             }
             if snap.interval.is_some() {
                 let (readings, ids) = device_keys.readings(&snap.system, Instant::now());
-                h.record_devices(&readings);
+                if recorded.is_ok() {
+                    h.record_devices(&readings);
+                }
                 let mut known = shared
                     .device_keys
                     .write()
@@ -945,17 +948,46 @@ fn handle_control(
         // Limits and unlimits go through the executor so they compose with
         // governor/rule limits and survive their rollbacks.
         Command::Limit(limits) => {
+            if let Some(c) = limits.cpu_percent
+                && !(c > 0.0 && c <= 100.0)
+            {
+                return vec![Outcome {
+                    target: target.clone(),
+                    result: Err("CPU cap must be between 0 and 100 percent".into()),
+                }];
+            }
+            if limits.memory_bytes == Some(0) {
+                return vec![Outcome {
+                    target: target.clone(),
+                    result: Err("memory limit must be greater than 0".into()),
+                }];
+            }
             let mut result = executor.execute(&Decision::Restore {
                 source: Source::Manual,
                 target: target.clone(),
                 reason: "replaced by new manual limit".into(),
             });
+            let mut applied_cpu = false;
             if let Some(c) = limits.cpu_percent {
-                result = result.and(executor.execute(&manual(Action::CpuCap(c))));
+                result = result.and_then(|()| {
+                    let r = executor.execute(&manual(Action::CpuCap(c)));
+                    applied_cpu = r.is_ok();
+                    r
+                });
             }
             if let Some(b) = limits.memory_bytes {
                 let mb = b.div_ceil(1 << 20);
-                result = result.and(executor.execute(&manual(Action::MemoryCapMb(mb))));
+                result = result.and_then(|()| {
+                    let r = executor.execute(&manual(Action::MemoryCapMb(mb)));
+                    if r.is_err() && applied_cpu {
+                        let _ = executor.execute(&Decision::Restore {
+                            source: Source::Manual,
+                            target: target.clone(),
+                            reason: "rolling back partial manual limit".into(),
+                        });
+                    }
+                    r
+                });
             }
             return vec![Outcome {
                 target: target.clone(),
@@ -2026,6 +2058,64 @@ mod unit_tests {
             })
             .unwrap();
         assert_eq!(priority(), Some(PriorityClass::AboveNormal));
+    }
+
+    #[test]
+    fn failed_manual_limit_applies_nothing_and_keeps_prior_limit() {
+        let _child = spawn();
+        let procs = Sampler::new().sample().unwrap().processes;
+        let t = ProcessRef::from(procs.iter().find(|p| p.pid == _child.0.id()).unwrap());
+        let shared = Shared::default();
+        let mut executor = Executor::new(false, shared.events.clone());
+
+        // Invalid cpu_percent paired with valid memory_bytes must fail without enforcing memory.
+        let r = handle_control(
+            &mut executor,
+            &procs,
+            &shared,
+            &t,
+            Command::Limit(wtm_core::control::Limits {
+                cpu_percent: Some(0.0),
+                memory_bytes: Some(512 << 20),
+            }),
+        );
+        assert!(r[0].result.is_err());
+        assert!(
+            executor.managed().is_empty(),
+            "failed Command::Limit must not apply partial limits: {:?}",
+            executor.managed()
+        );
+
+        // Apply a valid manual CPU limit, then reject an invalid replacement without losing it.
+        let ok = handle_control(
+            &mut executor,
+            &procs,
+            &shared,
+            &t,
+            Command::Limit(wtm_core::control::Limits {
+                cpu_percent: Some(50.0),
+                memory_bytes: None,
+            }),
+        );
+        assert!(ok[0].result.is_ok());
+        assert_eq!(executor.sources(&t), vec![Source::Manual]);
+
+        let bad = handle_control(
+            &mut executor,
+            &procs,
+            &shared,
+            &t,
+            Command::Limit(wtm_core::control::Limits {
+                cpu_percent: Some(0.0),
+                memory_bytes: None,
+            }),
+        );
+        assert!(bad[0].result.is_err());
+        assert_eq!(
+            executor.sources(&t),
+            vec![Source::Manual],
+            "invalid replacement must preserve prior manual limit"
+        );
     }
 
     #[test]

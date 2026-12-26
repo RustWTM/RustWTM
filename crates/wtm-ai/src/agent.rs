@@ -80,6 +80,9 @@ impl<T: Transport> Client<T> {
             return Err(problem);
         }
         if tools.is_empty() {
+            if cancel.load(Ordering::Relaxed) {
+                return Err(CANCELLED.into());
+            }
             let answer = self.complete(system, user)?;
             return Ok(Conversation {
                 answer,
@@ -276,6 +279,12 @@ fn add_tokens(slot: &mut Option<u64>, count: Option<u64>) {
 fn parse_arguments(raw: &str, value: &Value) -> Result<Value, String> {
     if value.is_object() {
         return Ok(value.clone());
+    }
+    if value.is_null() {
+        return Ok(json!({}));
+    }
+    if !value.is_string() {
+        return Err("the arguments are not a valid JSON object".to_owned());
     }
     if raw.trim().is_empty() {
         return Ok(json!({}));
@@ -827,5 +836,49 @@ mod tests {
             .unwrap();
         assert_eq!(conv_none.answer.input_tokens, None);
         assert_eq!(conv_none.answer.output_tokens, None);
+    }
+
+    #[test]
+    fn converse_without_tools_respects_cancel_before_sending() {
+        let script = Script::new(vec![(
+            200,
+            json!({
+                "stop_reason": "end_turn",
+                "content": [{ "type": "text", "text": "Should not be sent." }]
+            }),
+        )]);
+        let log = RefCell::default();
+        let mut run = runner(&log);
+        let err = client(ProviderKind::Anthropic, &script)
+            .converse(
+                "s",
+                "q",
+                &[],
+                &mut run,
+                &AtomicBool::new(true),
+                Limits::default(),
+            )
+            .unwrap_err();
+        assert_eq!(err, CANCELLED);
+        assert!(
+            script.bodies.borrow().is_empty(),
+            "cancelled request must never be sent to provider"
+        );
+    }
+
+    #[test]
+    fn parse_arguments_rejects_non_object_non_string_values() {
+        for bad in [json!(42), json!([1, 2]), json!(true)] {
+            assert!(
+                parse_arguments("", &bad).is_err(),
+                "expected error for non-object arguments: {bad}"
+            );
+        }
+        assert_eq!(parse_arguments("", &Value::Null).unwrap(), json!({}));
+        assert_eq!(parse_arguments("  ", &json!("  ")).unwrap(), json!({}));
+        assert_eq!(
+            parse_arguments("", &json!({ "pid": 5 })).unwrap(),
+            json!({ "pid": 5 })
+        );
     }
 }

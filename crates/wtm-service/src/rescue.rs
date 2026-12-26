@@ -400,7 +400,10 @@ impl Rescue {
     /// Replaces the `[[pin]]`, `[[separate]]` and `[[reserve_cores]]`
     /// entries; the next tick applies them.
     pub fn set_placement(&mut self, config: PlacementConfig) {
-        self.placer.set_config(config);
+        if config != *self.placer.config() {
+            self.own.clear();
+            self.placer.set_config(config);
+        }
     }
 
     /// The processors and where each placed process runs, for clients.
@@ -564,11 +567,17 @@ impl Rescue {
         // process would add hundreds of file writes to that load.
         if !batch.is_empty() {
             changed = true;
-            for (key, wanted, _, ours) in &batch {
+            for (key, wanted, how, ours) in &batch {
+                let affinity = match (*how, ours.as_ref().and_then(|w| w.affinity)) {
+                    (How::Affinity { mask, .. }, Some((_, original))) => {
+                        Some((mask & original, original))
+                    }
+                    (_, affinity) => affinity,
+                };
                 self.written.insert(
                     *key,
                     Written {
-                        affinity: ours.as_ref().and_then(|w| w.affinity),
+                        affinity,
                         ..wanted.clone()
                     },
                 );
@@ -577,7 +586,8 @@ impl Rescue {
             let replaced: Vec<&Written> = batch.iter().filter_map(|b| b.3.as_ref()).collect();
             self.save_added(&keys, &replaced);
         }
-        for (key, wanted, how, ours) in batch {
+        for i in 0..batch.len() {
+            let (key, wanted, how, ours) = batch[i].clone();
             match self
                 .writer
                 .place(&wanted.target, &wanted.cpus, how, ours.as_ref())
@@ -586,7 +596,9 @@ impl Rescue {
                     self.written.insert(key, Written { affinity, ..wanted });
                     // The mask to put back is known only now.
                     if affinity.is_some() {
-                        self.save_added(&[key], &[]);
+                        let remaining: Vec<&Written> =
+                            batch[i + 1..].iter().filter_map(|b| b.3.as_ref()).collect();
+                        self.save_added(&[key], &remaining);
                     }
                 }
                 Ok(Placed::OwnChoice) => {
@@ -1642,5 +1654,167 @@ cores = 1",
         );
         assert!(log.contains(&"release 30".to_owned()), "{log:?}");
         assert!(r.summary().is_none());
+    }
+
+    #[test]
+    fn strict_affinity_update_records_new_mask_before_place() {
+        type Seen = Arc<Mutex<Vec<Option<(u64, u64)>>>>;
+        struct CaptureWriter {
+            path: std::path::PathBuf,
+            seen_during_place: Seen,
+        }
+        impl CpuWriter for CaptureWriter {
+            fn place(
+                &mut self,
+                _target: &ProcessRef,
+                _cpus: &[u32],
+                how: How,
+                ours: Option<&Written>,
+            ) -> Result<Placed, String> {
+                if ours.is_some() {
+                    let entries = Record::read(&self.path);
+                    self.seen_during_place
+                        .lock()
+                        .unwrap()
+                        .extend(entries.into_iter().map(|w| w.affinity));
+                }
+                Ok(Placed::Done {
+                    affinity: match how {
+                        How::Affinity { mask, .. } => Some((mask, 0xfff)),
+                        How::CpuSets => None,
+                    },
+                })
+            }
+            fn release(&mut self, _written: &Written) -> Result<(), String> {
+                Ok(())
+            }
+        }
+
+        let dir = std::env::temp_dir().join(format!("wtm-rescue-f015-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("placement.json");
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let mut r = Rescue::with(
+            ReserveConfig::default(),
+            false,
+            EventLog::default(),
+            Some(hybrid()),
+            Box::new(CaptureWriter {
+                path: path.clone(),
+                seen_during_place: seen.clone(),
+            }),
+        );
+        r.recover(&path);
+        let pin1 = placement(
+            "[[pin]]\nname = \"p1\"\nmatch = [\"a.exe\"]\ncores = \"0-1\"\nstrict = true\n",
+        );
+        let pin2 = placement(
+            "[[pin]]\nname = \"p2\"\nmatch = [\"a.exe\"]\ncores = \"8-9\"\nstrict = true\n",
+        );
+        let t = Instant::now();
+        r.set_placement(pin1);
+        tick(&mut r, t, &snapshot(10.0, vec![proc(10, "a.exe")]));
+        r.set_placement(pin2);
+        tick(
+            &mut r,
+            t + Duration::from_secs(1),
+            &snapshot(10.0, vec![proc(10, "a.exe")]),
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+
+        let recorded = seen.lock().unwrap().clone();
+        assert!(
+            recorded.contains(&Some((0b11, 0xfff))),
+            "old mask must remain recorded during update: {recorded:?}"
+        );
+        assert!(
+            recorded.contains(&Some((0b11_0000_0000, 0xfff))),
+            "new mask must be recorded BEFORE place runs: {recorded:?}"
+        );
+    }
+
+    #[test]
+    fn set_placement_retries_previously_failed_process_after_config_change() {
+        let fake = Fake::default();
+        let mut r = Rescue::with(
+            ReserveConfig::default(),
+            false,
+            EventLog::default(),
+            Some(hybrid()),
+            Box::new(fake.clone()),
+        );
+        let p = vec![proc(10, "a.exe")];
+        let t = Instant::now();
+        // First config fails placement.
+        fake.fail_place.lock().unwrap().insert(10);
+        r.set_placement(placement(
+            "[[pin]]\nname = \"p1\"\nmatch = [\"a.exe\"]\ncores = \"0-1\"\nstrict = true\n",
+        ));
+        tick(&mut r, t, &snapshot(10.0, p.clone()));
+        assert!(r.written.is_empty());
+
+        // User fixes the config; next tick must retry PID 10.
+        fake.fail_place.lock().unwrap().remove(&10);
+        fake.take();
+        r.set_placement(placement(
+            "[[pin]]\nname = \"p1\"\nmatch = [\"a.exe\"]\ncores = \"0-1\"\n",
+        ));
+        tick(&mut r, t + Duration::from_secs(1), &snapshot(10.0, p));
+        assert!(
+            r.written.contains_key(&(10, 10)),
+            "process must be retried after placement config changes: {:?}",
+            fake.take()
+        );
+    }
+
+    #[test]
+    fn strict_batch_post_write_fallback_keeps_remaining_replaced_entries() {
+        let dir = std::env::temp_dir().join(format!("wtm-rescue-f027-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("placement.json");
+        let fake = Fake::default();
+        let mut r = Rescue::with(
+            ReserveConfig::default(),
+            false,
+            EventLog::default(),
+            Some(hybrid()),
+            Box::new(fake.clone()),
+        );
+        r.recover(&path);
+        let t = Instant::now();
+
+        // Pin b.exe (PID 20) to cores 0-1 ([256, 257]) so placement.json holds its live state.
+        r.set_placement(placement(
+            "[[pin]]\nname = \"b\"\nmatch = [\"b.exe\"]\ncores = \"0-1\"\n",
+        ));
+        tick(&mut r, t, &snapshot(10.0, vec![proc(20, "b.exe")]));
+
+        // Block journal creation so save_added falls back to rewriting placement.json.
+        std::fs::create_dir_all(Record::journal(&path)).unwrap();
+
+        // Batch places strict a.exe (PID 10) first, then attempts to update b.exe (PID 20)
+        // which fails place() and keeps [256, 257] live in memory.
+        fake.fail_place.lock().unwrap().insert(20);
+        r.set_placement(placement(
+            "[[pin]]\nname = \"a\"\nmatch = [\"a.exe\"]\ncores = \"0-1\"\nstrict = true\n\
+             [[pin]]\nname = \"b\"\nmatch = [\"b.exe\"]\ncores = \"8-9\"\n",
+        ));
+        tick(
+            &mut r,
+            t + Duration::from_secs(1),
+            &snapshot(10.0, vec![proc(10, "a.exe"), proc(20, "b.exe")]),
+        );
+
+        let recorded = Record::read(&path);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(r.written[&(20, 20)].cpus, vec![256, 257]);
+        assert!(
+            recorded
+                .iter()
+                .any(|w| w.target.pid == 20 && w.cpus == vec![256, 257]),
+            "live placement [256, 257] for PID 20 must remain recorded on disk: {recorded:?}"
+        );
     }
 }

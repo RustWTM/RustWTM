@@ -212,6 +212,9 @@ impl Executor {
                     t.retry.wait -= 1;
                 } else if reconcile(limiter, t).is_ok() {
                     t.retry = Retry::default();
+                    if t.actions.is_empty() {
+                        return false;
+                    }
                     events.info(
                         Some(&t.target),
                         format!("applied on retry: {}", t.applied.summary()),
@@ -323,6 +326,10 @@ impl Executor {
             notable |= source == Source::Governor && !entry.actions.contains_key(&source);
             // A newer action of the same kind from the same source replaces the old one.
             let list = entry.actions.entry(source).or_default();
+            let previous = list
+                .iter()
+                .copied()
+                .find(|a| discriminant(a) == discriminant(&action));
             list.retain(|a| discriminant(a) != discriminant(&action));
             list.push(action);
             let r = reconcile(&mut self.limiter, entry);
@@ -335,7 +342,10 @@ impl Executor {
                     .same_for(&Effective::fold(entry.actions.values().flatten()), &action)
                 && let Some(list) = entry.actions.get_mut(&Source::Manual)
             {
-                list.retain(|a| *a != action);
+                list.retain(|a| discriminant(a) != discriminant(&action));
+                if let Some(prev) = previous {
+                    list.push(prev);
+                }
                 if list.is_empty() {
                     entry.actions.remove(&Source::Manual);
                 }
@@ -1348,5 +1358,57 @@ mod process_tests {
             name: "System".into(),
         };
         assert!(apply(&mut e, Source::MemoryGuard, &system, Action::TrimMemory).is_err());
+    }
+
+    #[test]
+    fn failed_manual_replacement_keeps_prior_action_and_clears_nan_cap() {
+        // Part A: NaN CpuCap on protected process must not linger in managed().
+        let mut e_nan = Executor::new(false, EventLog::default());
+        let system = ProcessRef {
+            pid: 4,
+            create_time: 0,
+            name: "System".into(),
+        };
+        assert!(
+            apply(
+                &mut e_nan,
+                Source::Manual,
+                &system,
+                Action::CpuCap(f32::NAN)
+            )
+            .is_err()
+        );
+        assert!(
+            e_nan.managed().is_empty(),
+            "failed NaN manual cap must not linger: {:?}",
+            e_nan.managed()
+        );
+
+        // Part B: failed manual Priority replacement must preserve the prior manual Priority.
+        let (_child, t) = spawn();
+        let mut e = Executor::new(false, EventLog::default());
+        apply(
+            &mut e,
+            Source::Manual,
+            &t,
+            Action::Priority(PriorityLevel::BelowNormal),
+        )
+        .unwrap();
+        assert_eq!(e.sources(&t), vec![Source::Manual]);
+
+        // Inject refusal via the target-name protection seam.
+        e.touched.get_mut(&key(&t)).unwrap().target.name = "System".into();
+        let err = apply(
+            &mut e,
+            Source::Manual,
+            &t,
+            Action::Priority(PriorityLevel::Idle),
+        );
+        assert!(err.is_err());
+        assert_eq!(
+            e.sources(&t),
+            vec![Source::Manual],
+            "failed replacement must preserve prior manual action"
+        );
     }
 }

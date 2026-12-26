@@ -234,6 +234,9 @@ impl ProcessSnapshotter {
     }
 }
 
+const MAX_QUERY_ATTEMPTS: usize = 16;
+const MAX_QUERY_BYTES: usize = 256 * 1024 * 1024;
+
 /// Fills `buf`, grown as needed from `initial` bytes, with the information
 /// `class` and returns the number of valid bytes.
 fn query_into(
@@ -241,23 +244,44 @@ fn query_into(
     class: SYSTEM_INFORMATION_CLASS,
     initial: usize,
 ) -> Result<usize> {
+    query_into_with(buf, initial, |ptr, len, needed| {
+        // SAFETY: the buffer is valid for `len` bytes and outlives the call.
+        unsafe { NtQuerySystemInformation(class, ptr, len, needed) }
+    })
+}
+
+fn query_into_with(
+    buf: &mut Vec<u64>,
+    initial: usize,
+    mut query: impl FnMut(*mut core::ffi::c_void, u32, &mut u32) -> windows::Win32::Foundation::NTSTATUS,
+) -> Result<usize> {
     if buf.is_empty() {
-        buf.resize(initial / 8, 0);
+        buf.resize(initial.max(8) / 8, 0);
     }
-    loop {
+    for _ in 0..MAX_QUERY_ATTEMPTS {
         let capacity = buf.len() * 8;
         let mut needed = 0u32;
-        // SAFETY: the buffer is valid for `capacity` bytes and outlives the call.
-        let status = unsafe {
-            NtQuerySystemInformation(
-                class,
-                buf.as_mut_ptr().cast(),
-                u32::try_from(capacity).unwrap_or(u32::MAX),
-                &mut needed,
-            )
-        };
+        let status = query(
+            buf.as_mut_ptr().cast(),
+            u32::try_from(capacity).unwrap_or(u32::MAX),
+            &mut needed,
+        );
         if status == STATUS_INFO_LENGTH_MISMATCH {
-            let wanted = (needed as usize).max(capacity * 2) + GROWTH_SLACK_BYTES;
+            if needed != 0 && (needed as usize) <= capacity {
+                return Err(Error::Nt {
+                    call: "NtQuerySystemInformation",
+                    status: status.0 as u32,
+                });
+            }
+            let wanted = (needed as usize)
+                .max(capacity.saturating_mul(2))
+                .saturating_add(GROWTH_SLACK_BYTES);
+            if wanted > MAX_QUERY_BYTES {
+                return Err(Error::Nt {
+                    call: "NtQuerySystemInformation",
+                    status: status.0 as u32,
+                });
+            }
             buf.resize(wanted.div_ceil(8), 0);
             continue;
         }
@@ -269,6 +293,10 @@ fn query_into(
         }
         return Ok((needed as usize).min(capacity));
     }
+    Err(Error::Nt {
+        call: "NtQuerySystemInformation",
+        status: STATUS_INFO_LENGTH_MISMATCH.0 as u32,
+    })
 }
 
 /// `SystemBasicProcessInformation`, documented for Windows 11 26100.4770 and
@@ -511,5 +539,48 @@ mod tests {
         let full = all.iter().find(|p| p.pid == me).unwrap();
         assert_eq!(full.create_time, mine[0].create_time);
         assert_eq!(full.name, mine[0].name);
+    }
+
+    #[test]
+    fn query_into_bounds_retries_and_rejects_oversized_fixed_class() {
+        // Control: normal single resize succeeds in 2 calls.
+        let mut buf = Vec::new();
+        let mut calls = 0;
+        let n = query_into_with(&mut buf, 64, |_ptr, len, needed| {
+            calls += 1;
+            if len < 1024 {
+                *needed = 1024;
+                STATUS_INFO_LENGTH_MISMATCH
+            } else {
+                *needed = 512;
+                windows::Win32::Foundation::NTSTATUS(0)
+            }
+        })
+        .unwrap();
+        assert_eq!((calls, n), (2, 512));
+
+        // Oversized fixed-size class (needed <= capacity): fails immediately on call 1.
+        let mut buf = Vec::new();
+        let mut calls = 0;
+        let err = query_into_with(&mut buf, 256, |_ptr, _len, needed| {
+            calls += 1;
+            *needed = 64;
+            STATUS_INFO_LENGTH_MISMATCH
+        })
+        .unwrap_err();
+        assert_eq!(calls, 1);
+        assert!(matches!(err, Error::Nt { .. }));
+
+        // Perpetual mismatch with needed == 0: fails cleanly once bounded cap is reached.
+        let mut buf = Vec::new();
+        let mut calls = 0;
+        let err = query_into_with(&mut buf, 64, |_ptr, _len, needed| {
+            calls += 1;
+            *needed = 0;
+            STATUS_INFO_LENGTH_MISMATCH
+        })
+        .unwrap_err();
+        assert!(calls <= MAX_QUERY_ATTEMPTS, "calls={calls}");
+        assert!(matches!(err, Error::Nt { .. }));
     }
 }

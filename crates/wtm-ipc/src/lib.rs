@@ -469,7 +469,7 @@ impl Client {
     /// Connects to the pipe `name`. Only the service's own pipe is checked
     /// against the service: other names are test and development servers.
     pub fn connect_to(name: &str) -> io::Result<Self> {
-        let service = if name == PIPE_NAME {
+        let service = if is_service_pipe(name) {
             wtm_sys::services::presence(SERVICE_NAME)
         } else {
             Presence::Missing
@@ -535,6 +535,14 @@ impl Client {
         }
         response
     }
+}
+
+fn is_service_pipe(name: &str) -> bool {
+    let norm = name.replace('/', "\\").to_ascii_lowercase();
+    let tail = norm
+        .strip_prefix(r"\\.\pipe\")
+        .or_else(|| norm.strip_prefix(r"\\?\pipe\"));
+    tail.is_some_and(|t| t == "rustwtm")
 }
 
 /// Makes sure we talk to the installed service and not to a process that
@@ -1077,5 +1085,23 @@ mod tests {
             "retained {} bytes after failed write",
             client.buf.capacity()
         );
+    }
+
+    #[test]
+    fn recognizes_equivalent_service_pipe_names() {
+        for same in [
+            PIPE_NAME,
+            r"\\.\pipe\rustwtm",
+            r"\\?\pipe\RustWTM",
+            r"//./pipe/RUSTWTM",
+        ] {
+            assert!(is_service_pipe(same), "should match service pipe: {same}");
+        }
+        for other in [r"\\.\pipe\rustwtm-test", r"\\.\pipe\other", ""] {
+            assert!(
+                !is_service_pipe(other),
+                "should not match service pipe: {other}"
+            );
+        }
     }
 }

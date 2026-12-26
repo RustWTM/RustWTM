@@ -348,14 +348,7 @@ impl Toolbox {
                 Ok(serde_json::to_string_pretty(&r).unwrap_or_default())
             }
             "network_connections" => {
-                let pid = match args.get("pid") {
-                    None | Some(Value::Null) => None,
-                    Some(pid) => Some(
-                        pid.as_u64()
-                            .and_then(|p| u32::try_from(p).ok())
-                            .ok_or("`pid` must be a process ID")?,
-                    ),
-                };
+                let pid = optional_pid(args)?;
                 let snap = self.snapshot()?;
                 let names: HashMap<u32, &str> = snap
                     .processes
@@ -389,7 +382,7 @@ impl Toolbox {
                     .and_then(Value::as_str)
                     .unwrap_or("")
                     .to_lowercase();
-                let pid = args.get("pid").and_then(Value::as_u64);
+                let pid = optional_pid(args)?;
                 let running_only = args.get("running_only").and_then(Value::as_bool) == Some(true);
                 let list = wtm_core::list_services().map_err(|e| e.to_string())?;
                 let lines: Vec<String> = list
@@ -399,7 +392,7 @@ impl Toolbox {
                             || s.name.to_lowercase().contains(&filter)
                             || s.display_name.to_lowercase().contains(&filter)
                     })
-                    .filter(|s| pid.is_none_or(|p| u64::from(s.pid) == p))
+                    .filter(|s| pid.is_none_or(|p| s.pid == p))
                     .filter(|s| !running_only || s.pid != 0)
                     .take(300)
                     .map(|s| service_line(s, self.command_lines))
@@ -903,6 +896,19 @@ pub fn process_tree(t: &ProcessRef, procs: &[ProcessInfo]) -> String {
     out
 }
 
+/// Optional `pid` argument: omitted/`null` returns `Ok(None)`, non-`u32`
+/// values are rejected rather than dropping the filter.
+fn optional_pid(args: &Value) -> Result<Option<u32>, String> {
+    match args.get("pid") {
+        None | Some(Value::Null) => Ok(None),
+        Some(pid) => pid
+            .as_u64()
+            .and_then(|p| u32::try_from(p).ok())
+            .map(Some)
+            .ok_or_else(|| "`pid` must be a process ID".to_owned()),
+    }
+}
+
 /// Normalizes `%SystemRoot%` into a lowercase directory prefix ending with `\`.
 fn windows_dir_prefix(system_root: Option<&str>) -> String {
     let trimmed = system_root
@@ -1335,5 +1341,19 @@ mod tests {
         assert!(!is_in_windows_dir(r"D:\Apps\tool.dll", &fallback));
         // Trailing slashes in SystemRoot normalize cleanly.
         assert_eq!(windows_dir_prefix(Some(r"C:\Windows\")), r"c:\windows\");
+    }
+
+    #[test]
+    fn services_rejects_invalid_pid_arguments() {
+        let mut tools = Toolbox::new(false);
+        tools.use_service = false;
+        for bad in [json!("1234"), json!(-1), json!(true), json!(1u64 << 33)] {
+            let err = tools.run("services", &json!({ "pid": bad })).unwrap_err();
+            assert!(
+                err.contains("process ID"),
+                "expected invalid PID error for {bad}, got: {err}"
+            );
+        }
+        assert!(tools.run("services", &json!({ "pid": null })).is_ok());
     }
 }
