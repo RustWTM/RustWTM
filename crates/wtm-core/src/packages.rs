@@ -49,7 +49,7 @@ pub fn remove_store_app(id_or_family: &str) -> Result<String, String> {
         return Err("Invalid Store package identifier".into());
     }
     let script = format!(
-        "$pkgs = Get-AppxPackage | Where-Object {{ $_.Name -eq '{id_or_family}' -or $_.PackageFamilyName -eq '{id_or_family}' }}; \
+        "$pkgs = Get-AppxPackage | Where-Object {{ $_.Name -eq '{id_or_family}' -or $_.PackageFamilyName -eq '{id_or_family}' -or $_.PackageFullName -eq '{id_or_family}' }}; \
          if (-not $pkgs) {{ throw 'Package not found for current user.' }}; \
          $pkgs | Remove-AppxPackage -ErrorAction Stop"
     );

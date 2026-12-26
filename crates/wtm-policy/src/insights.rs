@@ -445,6 +445,9 @@ impl InsightPolicy {
             self.targets.retain(|k, _| live.contains(k));
         }
 
+        if self.flagged.is_empty() {
+            return Vec::new();
+        }
         // The few flagged apps with something to apply, with their actions
         // in finding order; usually none, and then there is nothing to scan.
         let mut wanted: Vec<(&str, Vec<(Action, &Finding)>)> = Vec::new();
@@ -478,19 +481,22 @@ impl InsightPolicy {
             let key = (p.pid, p.create_time);
             // Services (session 0) share their names with every instance:
             // an hour of 80 svchost.exe together is no one host's doing.
-            if p.session_id == 0
-                || protection_reason(p.pid, &p.name).is_some()
-                || wtm_core::automatic_end_blocked(&p.name).is_some()
-            {
+            if p.session_id == 0 {
                 continue;
             }
-            // Flagged apps are keyed lowercase.
+            // Flagged apps are keyed lowercase; check them before protection
+            // tables because 99.9% of processes are not flagged.
             let Some((app, actions)) = wanted
                 .iter()
                 .find(|(app, _)| crate::glob::eq_lowercase(&p.name, app))
             else {
                 continue;
             };
+            if protection_reason(p.pid, &p.name).is_some()
+                || wtm_core::automatic_end_blocked(&p.name).is_some()
+            {
+                continue;
+            }
             // Only findings this instance has not been acted on for yet.
             let done = self.applied.get(&key);
             if done.is_some_and(|d| kinds_of[app].is_subset(d)) {

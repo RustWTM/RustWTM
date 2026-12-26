@@ -199,6 +199,7 @@ pub fn panic_targets<'a>(
             if e.tree {
                 for c in descendants(p.pid, p.create_time, procs) {
                     if protection_reason(c.pid, &c.name).is_none()
+                        && wtm_core::automatic_end_blocked(&c.name).is_none()
                         && seen.insert((c.pid, c.create_time))
                     {
                         out.push(PanicTarget {
@@ -252,6 +253,10 @@ impl KillWatch {
             return Vec::new();
         }
         let mut out = Vec::new();
+        if self.entries.is_empty() {
+            self.since.clear();
+            return out;
+        }
         // Entry and process pairs over their threshold right now; every other
         // timer is dropped at the end, which spares a removal per process.
         let mut held: HashSet<(usize, Key)> = HashSet::new();
@@ -289,6 +294,7 @@ impl KillWatch {
                 }
                 for v in victims {
                     if protection_reason(v.pid, &v.name).is_none()
+                        && wtm_core::automatic_end_blocked(&v.name).is_none()
                         && self.ended.insert((v.pid, v.create_time))
                     {
                         out.push(Decision::Apply {
@@ -747,5 +753,53 @@ mod tests {
             assert!(!unrestricted_cmdline(Some(c)), "{c}");
         }
         assert!(unrestricted_cmdline(None));
+    }
+
+    #[test]
+    fn automatic_kill_skips_protected_service_hosts_and_wildcards() {
+        let p = proc(10, 1, "node.exe", 80.0);
+        let child_svc = proc(20, 10, "wtm-service.exe", 1.0);
+        let child_ok = proc(21, 10, "worker.exe", 1.0);
+        let procs = [p, child_svc, child_ok];
+
+        let e = KillEntry {
+            name: "node.exe".into(),
+            cpu_above: Some(50.0),
+            for_secs: 1,
+            tree: true,
+            ..KillEntry::default()
+        };
+        let t0 = Instant::now();
+        let mut watch = KillWatch::new(vec![e.clone()]);
+        assert!(watch.tick(t0, &procs, 90.0, &mut |_| None).is_empty());
+        let d = watch.tick(t0 + Duration::from_secs(2), &procs, 90.0, &mut |_| None);
+        let pids: Vec<u32> = d
+            .iter()
+            .filter_map(|x| match x {
+                Decision::Apply { target, .. } => Some(target.pid),
+                _ => None,
+            })
+            .collect();
+        assert!(pids.contains(&10) && pids.contains(&21));
+        assert!(!pids.contains(&20), "wtm-service.exe must be spared");
+
+        let panic = panic_targets(&[e], &procs, &mut |_| None);
+        assert!(panic.iter().all(|t| t.process.pid != 20));
+
+        // Wildcard matching svchost.exe must also be skipped at runtime.
+        let wc = KillEntry {
+            name: "svch*.exe".into(),
+            cpu_above: Some(50.0),
+            for_secs: 1,
+            ..KillEntry::default()
+        };
+        assert!(wc.validate().is_ok());
+        let svchost = [proc(30, 1, "svchost.exe", 80.0)];
+        let mut w2 = KillWatch::new(vec![wc]);
+        assert!(w2.tick(t0, &svchost, 90.0, &mut |_| None).is_empty());
+        assert!(
+            w2.tick(t0 + Duration::from_secs(2), &svchost, 90.0, &mut |_| None)
+                .is_empty()
+        );
     }
 }

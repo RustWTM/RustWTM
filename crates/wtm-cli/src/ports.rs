@@ -103,7 +103,9 @@ pub fn free_port(
             continue;
         };
         let result = if let Some(reason) = ports::end_blocked(p.pid, &p.name) {
-            failed += 1;
+            if yes {
+                failed += 1;
+            }
             format!("not ended: {reason}")
         } else if yes {
             match end(&ProcessRef::from(p)) {
@@ -266,6 +268,14 @@ mod tests {
             free_port(9999, true, &uses(), &procs(), &mut |_| Ok(()), o).unwrap();
         });
         assert_eq!(free.trim(), "Port 9999 is free.");
+        let kernel_preview = text(|o| {
+            let code = free_port(445, false, &uses(), &procs(), &mut |_| Ok(()), o).unwrap();
+            assert_eq!(code, ExitCode::SUCCESS);
+        });
+        assert!(
+            kernel_preview.contains("not ended: protected"),
+            "{kernel_preview}"
+        );
         let kernel = text(|o| {
             let code = free_port(445, true, &uses(), &procs(), &mut |_| Ok(()), o).unwrap();
             assert_eq!(code, ExitCode::FAILURE);

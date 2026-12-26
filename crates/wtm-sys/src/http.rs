@@ -148,6 +148,22 @@ fn request(
     limit: Limit,
     follow_redirects: bool,
 ) -> Result<(u16, Vec<u8>)> {
+    if timeout_ms <= 0 {
+        return Err(windows::core::Error::new(
+            windows::Win32::Foundation::ERROR_INVALID_PARAMETER.to_hresult(),
+            "timeout must be positive",
+        )
+        .into());
+    }
+    if let Some((t, _)) = body
+        && !header_ok("Content-Type", t)
+    {
+        return Err(windows::core::Error::new(
+            windows::Win32::Foundation::ERROR_INVALID_PARAMETER.to_hresult(),
+            "header \"Content-Type\" is not valid",
+        )
+        .into());
+    }
     if let Some((name, _)) = extra_headers.iter().find(|(n, v)| !header_ok(n, v)) {
         return Err(windows::core::Error::new(
             windows::Win32::Foundation::ERROR_INVALID_PARAMETER.to_hresult(),
@@ -491,6 +507,19 @@ Content-Length: 100
         .unwrap_err();
         assert!(e.to_string().contains("not valid"), "{e}");
         assert!(call("GET", &url, &[("bad name", "v")], None, "t", 1_000).is_err());
+        // Content-Type and timeout_ms are validated too.
+        let e = call(
+            "POST",
+            &url,
+            &[],
+            Some(("application/json\r\nHost: evil", b"{}")),
+            "t",
+            1_000,
+        )
+        .unwrap_err();
+        assert!(e.to_string().contains("Content-Type"), "{e}");
+        let e = call("GET", &url, &[], None, "t", 0).unwrap_err();
+        assert!(e.to_string().contains("timeout"), "{e}");
     }
 
     #[test]

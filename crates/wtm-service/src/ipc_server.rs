@@ -14,9 +14,11 @@ use tracing::{debug, warn};
 use wtm_core::Snapshot;
 use wtm_core::control::{self, ProcessRef};
 use wtm_ipc::{
-    Command, Outcome, PIPE_SDDL, PROTOCOL_VERSION, Request, Response, Status, read_frame,
-    write_frame,
+    Command, Outcome, PIPE_SDDL, PROTOCOL_VERSION, Request, Response, Status, read_frame_with,
+    write_frame_with,
 };
+#[cfg(test)]
+use wtm_ipc::{read_frame, write_frame};
 use wtm_sys::pipe::{PipeConnection, PipeListener};
 
 use crate::events::EventLog;
@@ -341,41 +343,65 @@ fn borrowed<'a, T: ?Sized>((index, variant): (u32, &'static str), value: &'a T) 
     }
 }
 
+/// Largest per-connection IPC buffer retained between frames.
+const KEPT_BUFFER: usize = 4 << 20;
+
+fn trim_buf(buf: &mut Vec<u8>) {
+    if buf.capacity() > KEPT_BUFFER {
+        *buf = Vec::new();
+    }
+}
+
 /// Encodes the frame while the lock is held, then sends it without the
 /// lock, so a slow client never holds up the engine's next write.
 fn send_locked<T: Serialize>(
     conn: &mut impl Write,
     lock: &RwLock<T>,
     variant: (u32, &'static str),
+    frame_buf: &mut Vec<u8>,
+    encode_buf: &mut Vec<u8>,
 ) -> io::Result<()> {
-    let mut frame = Vec::new();
     {
         let value = lock.read().unwrap_or_else(PoisonError::into_inner);
-        write_frame(&mut frame, &borrowed(variant, &*value))?;
+        frame_buf.clear();
+        write_frame_with(frame_buf, &borrowed(variant, &*value), encode_buf)?;
     }
-    conn.write_all(&frame)?;
-    conn.flush()
+    let res = conn.write_all(frame_buf).and_then(|()| conn.flush());
+    trim_buf(frame_buf);
+    trim_buf(encode_buf);
+    res
 }
 
 fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) -> io::Result<()> {
-    let Request::Hello { version } = read_frame(&mut conn)? else {
-        return write_frame(&mut conn, &Response::Error("expected Hello".into()));
+    let mut read_buf = Vec::new();
+    let mut write_buf = Vec::new();
+    let mut encode_buf = Vec::new();
+    let Request::Hello { version } = read_frame_with(&mut conn, &mut read_buf)? else {
+        return write_frame_with(
+            &mut conn,
+            &Response::Error("expected Hello".into()),
+            &mut write_buf,
+        );
     };
     let admin = conn.client_is_admin().unwrap_or(false);
-    write_frame(
+    write_frame_with(
         &mut conn,
         &Response::Hello {
             version: PROTOCOL_VERSION,
             admin,
         },
+        &mut write_buf,
     )?;
     if version != PROTOCOL_VERSION {
         return Ok(());
     }
 
     loop {
-        let request: Request = match read_frame(&mut conn) {
-            Ok(r) => r,
+        let request: Request = match read_frame_with(&mut conn, &mut read_buf) {
+            Ok(r) => {
+                trim_buf(&mut read_buf);
+                r
+            }
             Err(e) if e.kind() == io::ErrorKind::UnexpectedEof => return Ok(()),
             Err(e) => return Err(e),
         };
@@ -383,13 +409,21 @@ fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) 
             Request::Hello { .. } => Response::Error("already connected".into()),
             Request::Snapshot => match read_lock(&shared.snapshot) {
                 Some(s) => {
-                    write_frame(&mut conn, &borrowed(SNAPSHOT, &*s))?;
+                    let res = write_frame_with(&mut conn, &borrowed(SNAPSHOT, &*s), &mut write_buf);
+                    trim_buf(&mut write_buf);
+                    res?;
                     continue;
                 }
                 None => Response::Error("no snapshot yet".into()),
             },
             Request::Status => {
-                send_locked(&mut conn, &shared.status, STATUS)?;
+                send_locked(
+                    &mut conn,
+                    &shared.status,
+                    STATUS,
+                    &mut write_buf,
+                    &mut encode_buf,
+                )?;
                 continue;
             }
             Request::Hardware => Response::Hardware(shared.hardware.snapshot()),
@@ -417,7 +451,13 @@ fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) 
                 }
             }
             Request::Recent => {
-                send_locked(&mut conn, &shared.recent, RECENT)?;
+                send_locked(
+                    &mut conn,
+                    &shared.recent,
+                    RECENT,
+                    &mut write_buf,
+                    &mut encode_buf,
+                )?;
                 continue;
             }
             Request::Events { after } => Response::Events(shared.events.after(after)),
@@ -580,7 +620,8 @@ fn serve(mut conn: PipeConnection, shared: &Shared, engine: &Sender<EngineMsg>) 
                 }
             }
         };
-        write_frame(&mut conn, &response)?;
+        write_frame_with(&mut conn, &response, &mut write_buf)?;
+        trim_buf(&mut write_buf);
     }
 }
 
@@ -1253,12 +1294,12 @@ mod tests {
         };
         let lock = RwLock::new(status.clone());
         let mut sent = Vec::new();
-        send_locked(&mut sent, &lock, STATUS).unwrap();
+        send_locked(&mut sent, &lock, STATUS, &mut Vec::new(), &mut Vec::new()).unwrap();
         assert_eq!(sent, frame(&Response::Status(status)));
         let point = wtm_ipc::SystemPoint::of(&snap);
         let recent = RwLock::new(std::collections::VecDeque::from([point.clone(), point]));
         let mut sent = Vec::new();
-        send_locked(&mut sent, &recent, RECENT).unwrap();
+        send_locked(&mut sent, &recent, RECENT, &mut Vec::new(), &mut Vec::new()).unwrap();
         let owned = Response::Recent(recent.read().unwrap().iter().cloned().collect());
         assert_eq!(sent, frame(&owned));
         // And clients read them back as those variants.

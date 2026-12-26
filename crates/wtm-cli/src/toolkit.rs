@@ -76,7 +76,13 @@ pub enum TaskCommand {
 pub fn run_clean(apply: bool, ram: bool, categories: Vec<String>, json: bool) -> ExitCode {
     if ram {
         let mut sampler = Sampler::new();
-        let procs = sampler.sample().map(|s| s.processes).unwrap_or_default();
+        let procs = match sampler.sample() {
+            Ok(s) => s.processes,
+            Err(e) => {
+                eprintln!("Error: {e}");
+                return ExitCode::FAILURE;
+            }
+        };
         let report = cleanup::trim_system_memory(&procs);
         if json {
             println!(
@@ -109,17 +115,35 @@ pub fn run_clean(apply: bool, ram: bool, categories: Vec<String>, json: bool) ->
     }
 
     let mut cats = cleanup::default_categories();
+    if let Some(bad) = categories
+        .iter()
+        .find(|id| !cats.iter().any(|c| c.id == id.as_str()))
+    {
+        let valid: Vec<&str> = cats.iter().map(|c| c.id).collect();
+        eprintln!(
+            "Error: unknown cleanup category '{bad}'. Valid categories: {}",
+            valid.join(", ")
+        );
+        return ExitCode::FAILURE;
+    }
     cleanup::scan_categories(&mut cats);
 
     if !apply {
+        let shown: Vec<_> = if categories.is_empty() {
+            cats.iter().collect()
+        } else {
+            cats.iter()
+                .filter(|c| categories.iter().any(|id| id == c.id))
+                .collect()
+        };
         if json {
-            let summaries: Vec<_> = cats.iter().map(cleanup::CleanupCategory::summary).collect();
+            let summaries: Vec<_> = shown.iter().map(|c| c.summary()).collect();
             println!(
                 "{}",
                 serde_json::to_string_pretty(&summaries).unwrap_or_default()
             );
         } else {
-            for c in &cats {
+            for c in shown {
                 println!(
                     "{:<10} {:>10} ({} files) - {}",
                     c.id,
@@ -159,7 +183,13 @@ pub fn run_risk(cmd: RiskCommand) -> ExitCode {
     match cmd {
         RiskCommand::Scan { json } => {
             let mut sampler = Sampler::new();
-            let procs = sampler.sample().map(|s| s.processes).unwrap_or_default();
+            let procs = match sampler.sample() {
+                Ok(s) => s.processes,
+                Err(e) => {
+                    eprintln!("Error: {e}");
+                    return ExitCode::FAILURE;
+                }
+            };
             let findings = risk::scan_risks(&procs);
             if json {
                 println!(
@@ -184,12 +214,12 @@ pub fn run_risk(cmd: RiskCommand) -> ExitCode {
         }
         RiskCommand::Defender { path } => {
             let (threat, msg) = risk::defender_scan_file(&path);
-            println!("{msg}");
-            if threat == Some(true) {
-                ExitCode::from(2)
+            if threat.is_none() {
+                eprintln!("{msg}");
             } else {
-                ExitCode::SUCCESS
+                println!("{msg}");
             }
+            defender_exit_code(threat)
         }
     }
 }
@@ -340,5 +370,25 @@ pub fn run_tasks(cmd: TaskCommand) -> ExitCode {
                 ExitCode::FAILURE
             }
         },
+    }
+}
+
+fn defender_exit_code(threat: Option<bool>) -> ExitCode {
+    match threat {
+        Some(false) => ExitCode::SUCCESS,
+        Some(true) => ExitCode::from(2),
+        None => ExitCode::FAILURE,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn defender_exit_code_distinguishes_clean_threat_and_failure() {
+        assert_eq!(defender_exit_code(Some(false)), ExitCode::SUCCESS);
+        assert_eq!(defender_exit_code(Some(true)), ExitCode::from(2));
+        assert_eq!(defender_exit_code(None), ExitCode::FAILURE);
     }
 }

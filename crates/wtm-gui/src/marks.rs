@@ -78,6 +78,9 @@ impl Marks {
 
     /// Moves pinned rows to the top, keeping the order within each part.
     pub fn pinned_first<T>(&self, rows: &mut [T], key: impl Fn(&T) -> String) {
+        if self.pinned.is_empty() {
+            return;
+        }
         rows.sort_by_key(|row| !self.is_pinned(&key(row)));
     }
 

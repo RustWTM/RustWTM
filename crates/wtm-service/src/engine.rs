@@ -1186,17 +1186,21 @@ mod tests {
     /// Starts `command`. A copy of a program written a moment ago can be
     /// refused ("Access is denied") while antivirus still scans it, more
     /// often on a busy machine, or fail to read its manifest ("side-by-side
-    /// configuration is incorrect"). Those two errors are retried for up to
-    /// 30 seconds (10 were not enough while other builds loaded the host).
+    /// configuration is incorrect"). The engine under test may also end a
+    /// process its rules name while Windows is still setting it up. Those
+    /// errors are retried for up to 30 seconds (10 were not enough while
+    /// other builds loaded the host).
     pub(super) fn start(command: &mut Proc) -> Child {
         // ERROR_SXS_CANT_GEN_ACTCTX
         const SIDE_BY_SIDE: i32 = 14001;
+        // ERROR_PARTIAL_COPY
+        const ENDED_EARLY: i32 = 299;
         let deadline = std::time::Instant::now() + Duration::from_secs(30);
         loop {
             match command.spawn() {
                 Err(e)
                     if (e.kind() == std::io::ErrorKind::PermissionDenied
-                        || e.raw_os_error() == Some(SIDE_BY_SIDE))
+                        || matches!(e.raw_os_error(), Some(SIDE_BY_SIDE | ENDED_EARLY)))
                         && std::time::Instant::now() < deadline =>
                 {
                     std::thread::sleep(Duration::from_millis(100));
@@ -1206,9 +1210,14 @@ mod tests {
         }
     }
 
+    /// At normal priority even when this test runs below it: a child would
+    /// take that over, as when an installed RustWTM calms the build.
     fn spawn(exe: &Path) -> Guard {
+        use std::os::windows::process::CommandExt;
+        const NORMAL_PRIORITY_CLASS: u32 = 0x20;
         Guard(start(
             Proc::new(exe)
+                .creation_flags(NORMAL_PRIORITY_CLASS)
                 .raw_arg("/d /c ping -n 60 127.0.0.1")
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())

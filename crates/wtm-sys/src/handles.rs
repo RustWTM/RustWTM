@@ -507,7 +507,8 @@ fn object_name(handle: HANDLE) -> Option<String> {
 /// characters lie inside `buf`.
 fn unicode_string_at(buf: &[u64], offset: usize) -> Option<String> {
     let bytes = buf.len() * 8;
-    if offset + 16 > bytes {
+    let header_end = offset.checked_add(16)?;
+    if header_end > bytes {
         return None;
     }
     let base = buf.as_ptr().cast::<u8>();
@@ -521,12 +522,14 @@ fn unicode_string_at(buf: &[u64], offset: usize) -> Option<String> {
         return Some(String::new());
     }
     let start = base as usize;
-    if pointer < start || pointer + length > start + bytes {
+    let rel = pointer.checked_sub(start)?;
+    let end = rel.checked_add(length)?;
+    if end > bytes || !rel.is_multiple_of(align_of::<u16>()) {
         return None;
     }
-    // SAFETY: the characters lie within `buf` (checked above).
-    let units =
-        unsafe { std::slice::from_raw_parts(base.add(pointer - start).cast::<u16>(), length / 2) };
+    // SAFETY: the characters lie within `buf` and `rel` is 2-byte aligned
+    // (both checked above). `base` is derived from `buf` (`u64` aligned).
+    let units = unsafe { std::slice::from_raw_parts(base.add(rel).cast::<u16>(), length / 2) };
     Some(String::from_utf16_lossy(units))
 }
 
@@ -864,6 +867,15 @@ mod tests {
         let mut buf = vec![0u64; 4];
         buf[0] = 8;
         buf[1] = 16;
+        assert_eq!(unicode_string_at(&buf, 0), None);
+        // Overflowing offsets and unaligned pointers are rejected.
+        assert_eq!(unicode_string_at(&buf, usize::MAX - 4), None);
+        let base = buf.as_ptr() as usize;
+        buf[0] = 4;
+        buf[1] = (base + 17) as u64;
+        assert_eq!(unicode_string_at(&buf, 0), None);
+        buf[0] = 4;
+        buf[1] = (usize::MAX - 1) as u64;
         assert_eq!(unicode_string_at(&buf, 0), None);
     }
 }

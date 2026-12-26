@@ -146,6 +146,18 @@ impl Governor {
                     .get(&(p.pid, p.create_time))
                     .is_none_or(|t| t.next_step < self.cfg.ladder.len())
             })
+            // Nor one whose next step would be refused.
+            .filter(|p| {
+                let next = self
+                    .throttled
+                    .get(&(p.pid, p.create_time))
+                    .map_or(0, |t| t.next_step);
+                let refused = matches!(
+                    self.cfg.ladder.get(next),
+                    Some(crate::Action::Kill | crate::Action::Suspend)
+                );
+                !refused || wtm_core::automatic_end_blocked(&p.name).is_none()
+            })
             .collect();
         offenders.sort_by(|a, b| b.cpu_percent.total_cmp(&a.cpu_percent));
         offenders.truncate(self.cfg.max_offenders);
@@ -525,5 +537,22 @@ mod tests {
         ];
         let d = g2.tick(t0, &snap(95.0, procs));
         assert_eq!(applied(&d).iter().map(|a| a.0).collect::<Vec<_>>(), [11]);
+    }
+
+    #[test]
+    fn governor_never_suspends_or_kills_automatic_end_blocked_processes() {
+        let mut g = Governor::new(GovernorConfig {
+            sustain_secs: 0,
+            ladder: vec![Action::Suspend],
+            ..cfg()
+        });
+        let t0 = Instant::now();
+        let procs = vec![
+            proc(10, "svchost.exe", 50.0),
+            proc(11, "wtm-service.exe", 45.0),
+            proc(12, "hog.exe", 40.0),
+        ];
+        let d = g.tick(t0, &snap(95.0, procs));
+        assert_eq!(applied(&d).iter().map(|a| a.0).collect::<Vec<_>>(), [12]);
     }
 }

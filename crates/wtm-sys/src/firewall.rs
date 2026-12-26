@@ -27,12 +27,20 @@ pub fn block(path: &str) -> Result<()> {
     let _com = ComScope::enter();
     let rules = firewall_rules()?;
     let existing = group_rules(&rules)?;
+    let mut added: Vec<String> = Vec::new();
     for direction in [NET_FW_RULE_DIR_IN, NET_FW_RULE_DIR_OUT] {
         let already = existing
             .iter()
-            .any(|r| same_program(&r.program, path) && r.direction == direction);
+            .any(|r| r.active && same_program(&r.program, path) && r.direction == direction);
         if !already {
-            rules.add_block(path, direction)?;
+            if let Err(e) = rules.add_block(path, direction) {
+                for name in added {
+                    // SAFETY: plain COM call on a live interface to roll back.
+                    let _ = unsafe { rules.0.Remove(&BSTR::from(name.as_str())) };
+                }
+                return Err(e);
+            }
+            added.push(rule_name(path, direction));
         }
     }
     Ok(())
@@ -42,43 +50,51 @@ pub fn block(path: &str) -> Result<()> {
 pub fn unblock(path: &str) -> Result<()> {
     let _com = ComScope::enter();
     let rules = firewall_rules()?;
-    let mut names: Vec<String> = group_rules(&rules)?
+    let names: Vec<String> = group_rules(&rules)?
         .into_iter()
         .filter(|r| same_program(&r.program, path))
         .map(|r| r.name)
         .collect();
-    names.sort();
-    names.dedup();
+    remove_all(&rules, &names, |r| same_program(&r.program, path))
+}
+
+/// Removes the rules called `names`, one call for each: rules may share a
+/// name, and one call need not take them all. Fails only when a rule
+/// `ours` picks out is still there afterwards.
+fn remove_all(rules: &Rules, names: &[String], ours: impl Fn(&GroupRule) -> bool) -> Result<()> {
+    let mut failed = None;
     for name in names {
-        // SAFETY: plain COM call on a live interface. Removing by name drops
-        // every rule carrying it.
-        unsafe { rules.0.Remove(&BSTR::from(name.as_str()))? };
+        // SAFETY: plain COM call on a live interface.
+        if let Err(e) = unsafe { rules.0.Remove(&BSTR::from(name.as_str())) } {
+            failed = Some(e);
+        }
     }
-    Ok(())
+    match failed {
+        Some(e) if group_rules(rules)?.iter().any(ours) => Err(e.into()),
+        _ => Ok(()),
+    }
 }
 
 /// Removes every rule in RustWTM's group (on uninstall); returns how many
-/// rule names were removed.
+/// rules were removed.
 pub fn unblock_all() -> Result<usize> {
     let _com = ComScope::enter();
     let rules = firewall_rules()?;
-    let mut names: Vec<String> = group_rules(&rules)?.into_iter().map(|r| r.name).collect();
-    names.sort();
-    names.dedup();
-    for name in &names {
-        // SAFETY: plain COM call on a live interface.
-        unsafe { rules.0.Remove(&BSTR::from(name.as_str()))? };
-    }
+    let names: Vec<String> = group_rules(&rules)?.into_iter().map(|r| r.name).collect();
+    remove_all(&rules, &names, |_| true)?;
     Ok(names.len())
 }
 
-/// Programs RustWTM has blocked: the paths of the rules in its group.
+/// Programs RustWTM has blocked: the paths of active block rules in its group.
 pub fn blocked() -> Result<Vec<String>> {
     let _com = ComScope::enter();
     let rules = firewall_rules()?;
     let mut programs: Vec<String> = Vec::new();
     for rule in group_rules(&rules)? {
-        if !rule.program.is_empty() && !programs.iter().any(|p| same_program(p, &rule.program)) {
+        if rule.active
+            && !rule.program.is_empty()
+            && !programs.iter().any(|p| same_program(p, &rule.program))
+        {
             programs.push(rule.program);
         }
     }
@@ -121,6 +137,7 @@ struct GroupRule {
     name: String,
     program: String,
     direction: NET_FW_RULE_DIRECTION,
+    active: bool,
 }
 
 fn firewall_rules() -> Result<Rules> {
@@ -190,10 +207,13 @@ fn read_group_rule(rule: &INetFwRule) -> Option<GroupRule> {
         {
             return None;
         }
+        let enabled = rule.Enabled().ok()?.0 != 0;
+        let action = rule.Action().ok()?;
         Some(GroupRule {
             name: rule.Name().ok()?.to_string(),
             program: rule.ApplicationName().ok()?.to_string(),
             direction: rule.Direction().ok()?,
+            active: enabled && action == NET_FW_ACTION_BLOCK,
         })
     }
 }

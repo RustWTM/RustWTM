@@ -158,7 +158,11 @@ impl ProviderKind {
 
     /// Whether the data stays on this machine.
     pub fn is_local(self, base_url: &str) -> bool {
-        matches!(self, Self::Ollama | Self::LmStudio) || is_loopback_url(base_url)
+        if base_url.trim().is_empty() {
+            matches!(self, Self::Ollama | Self::LmStudio)
+        } else {
+            is_loopback_url(base_url)
+        }
     }
 }
 
@@ -376,7 +380,8 @@ impl AiConfig {
         if self.base_url().is_empty() {
             return Some("enter the API address (base URL) of the server".into());
         }
-        if !self.base_url().starts_with("https://") && !self.base_url().starts_with("http://") {
+        let lower = self.base_url().to_ascii_lowercase();
+        if !lower.starts_with("https://") && !lower.starts_with("http://") {
             return Some("the API address must start with https://".into());
         }
         None
@@ -510,6 +515,15 @@ mod tests {
         assert!(is_loopback_url("HTTP://LOCALHOST/v1"));
         assert!(is_loopback_url("http://127.0.0.2/v1"));
         assert!(ProviderKind::Ollama.is_local(""));
+        assert!(!ProviderKind::Ollama.is_local("https://remote.example/v1"));
+        assert!(!ProviderKind::LmStudio.is_local("https://remote.example/v1"));
         assert!(!ProviderKind::Custom.is_local("https://x.example"));
+        let upper = AiConfig {
+            provider: ProviderKind::Ollama,
+            model: "llama3".into(),
+            base_url: "HTTP://LOCALHOST:11434/v1".into(),
+            ..AiConfig::default()
+        };
+        assert_eq!(upper.connection_problem(), None);
     }
 }

@@ -198,6 +198,21 @@ fn product_code(key: &str) -> bool {
         })
 }
 
+fn is_silent_flag(arg: &str) -> bool {
+    let trimmed = arg.trim_matches('"');
+    let stripped = trimmed
+        .strip_prefix("--")
+        .or_else(|| trimmed.strip_prefix('/'))
+        .or_else(|| trimmed.strip_prefix('-'));
+    let Some(body) = stripped else {
+        return false;
+    };
+    let stem = body.split(['=', ':']).next().unwrap_or(body);
+    ["s", "silent", "verysilent", "quiet", "qn", "q", "passive"]
+        .iter()
+        .any(|flag| stem.eq_ignore_ascii_case(flag))
+}
+
 /// Conservative handoff: no command shell, PATH lookup, silent mode or forced UAC.
 pub fn plan(app: &InstalledApp) -> Result<LaunchPlan, &'static str> {
     if app.no_remove {
@@ -245,21 +260,8 @@ pub fn plan(app: &InstalledApp) -> Result<LaunchPlan, &'static str> {
         ]
         .iter()
         .any(|v| n.eq_ignore_ascii_case(v))
-    }) || args.split_whitespace().any(|arg| {
-        [
-            "/s",
-            "/silent",
-            "/verysilent",
-            "/quiet",
-            "/qn",
-            "/q",
-            "/passive",
-            "--silent",
-            "--quiet",
-        ]
-        .iter()
-        .any(|flag| arg.eq_ignore_ascii_case(flag))
-    }) {
+    }) || args.split_whitespace().any(is_silent_flag)
+    {
         return Err("The registered uninstaller needs Windows Apps settings.");
     }
     Ok(LaunchPlan {
@@ -385,6 +387,10 @@ mod tests {
             r#""C:\Windows\System32\cmd.exe" /c uninstall.cmd"#,
             r#""C:\Program Files\Example\uninstall.exe" /quiet"#,
             r#""C:\Program Files\Example\uninstall.exe" /S"#,
+            r#""C:\Program Files\Example\uninstall.exe" "/S""#,
+            r#""C:\Program Files\Example\uninstall.exe" /silent=1"#,
+            r#""C:\Program Files\Example\uninstall.exe" -quiet"#,
+            r#""C:\Program Files\Example\uninstall.exe" /verysilent=true"#,
             r#""C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" -File remove.ps1"#,
         ] {
             a.uninstall = command.into();

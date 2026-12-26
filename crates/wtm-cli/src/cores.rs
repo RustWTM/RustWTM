@@ -49,6 +49,7 @@ pub fn run(
                 let value = serde_json::json!({
                     "topology": topology,
                     "placement": plan.as_ref().ok(),
+                    "placement_error": plan.as_ref().err(),
                 });
                 serde_json::to_writer_pretty(&mut *out, &value)?;
                 writeln!(out)?;
@@ -277,6 +278,24 @@ mod tests {
         assert!(
             text.contains("Core placement unknown: RustWTM service not reachable (no pipe)."),
             "{text}"
+        );
+
+        let mut json_out = Vec::new();
+        let code = run(
+            true,
+            None,
+            || Ok(status().topology),
+            || Err(io::Error::other("no pipe")),
+            &mut json_out,
+        )
+        .unwrap();
+        assert_eq!(code, ExitCode::SUCCESS);
+        let parsed: serde_json::Value = serde_json::from_slice(&json_out).unwrap();
+        assert!(parsed["placement"].is_null());
+        assert!(
+            parsed["placement_error"]
+                .as_str()
+                .is_some_and(|s| s.contains("no pipe"))
         );
     }
 }

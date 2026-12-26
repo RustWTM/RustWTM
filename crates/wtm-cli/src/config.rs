@@ -84,9 +84,14 @@ pub fn app_limit(
     match action {
         LimitAction::List => {
             let config = Config::from_toml(&text)?;
-            let usage = match client.call(&Request::Status)? {
-                Response::Status(s) => s.app_limits,
-                _ => Vec::new(),
+            let usage = if config.limits.is_empty() {
+                Vec::new()
+            } else {
+                match client.call(&Request::Status)? {
+                    Response::Status(s) => s.app_limits,
+                    Response::Error(e) => anyhow::bail!(e),
+                    other => anyhow::bail!("unexpected response: {other:?}"),
+                }
             };
             if config.limits.is_empty() {
                 writeln!(
@@ -421,6 +426,11 @@ mod tests {
             assert_eq!(out.unwrap_err().to_string(), "no config");
             let (_, out) = limit_text(LimitAction::List, vec![Response::Done]);
             assert!(out.unwrap_err().to_string().starts_with("unexpected"));
+            let (_, out) = limit_text(
+                LimitAction::List,
+                vec![config_reply(text), Response::Error("service busy".into())],
+            );
+            assert_eq!(out.unwrap_err().to_string(), "service busy");
         });
     }
 }

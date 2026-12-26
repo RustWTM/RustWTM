@@ -2904,9 +2904,14 @@ fn publish_at(data: &mut Data, snapshot: Snapshot, now: Instant, unix_now: u64) 
     }
     data.sample_full_key = Some((service_session, snapshot.taken_at_ms));
     trim(&mut data.events, EVENTS_KEPT);
-    update_command_lines(&mut data.command_lines, &snapshot.processes);
-    update_image_paths(&mut data.image_paths, &snapshot.processes);
-    forget_exited(&mut data.facts, &snapshot.processes);
+    let live: std::collections::HashSet<(u32, i64)> = snapshot
+        .processes
+        .iter()
+        .map(|p| (p.pid, p.create_time))
+        .collect();
+    update_command_lines_live(&mut data.command_lines, &snapshot.processes, &live);
+    update_image_paths_live(&mut data.image_paths, &snapshot.processes, &live);
+    data.facts.retain(|k, _| live.contains(k));
     data.snapshot = Some(Arc::new(snapshot));
 }
 
@@ -3220,23 +3225,25 @@ impl Lookups {
     }
 }
 
-/// Drops the facts of processes that are gone; new ones come from [`Lookups`].
-fn forget_exited(cache: &mut FactsMap, procs: &[wtm_core::ProcessInfo]) {
-    let live: std::collections::HashSet<(u32, i64)> =
-        procs.iter().map(|p| (p.pid, p.create_time)).collect();
-    cache.retain(|k, _| live.contains(k));
-}
-
 /// Reads the image path of every new process once.
-fn update_image_paths(cache: &mut CommandLines, procs: &[wtm_core::ProcessInfo]) {
-    let live: std::collections::HashSet<(u32, i64)> =
-        procs.iter().map(|p| (p.pid, p.create_time)).collect();
+fn update_image_paths_live(
+    cache: &mut CommandLines,
+    procs: &[wtm_core::ProcessInfo],
+    live: &std::collections::HashSet<(u32, i64)>,
+) {
     cache.retain(|k, _| live.contains(k));
     for p in procs {
         cache
             .entry((p.pid, p.create_time))
             .or_insert_with(|| control::image_path(&ProcessRef::from(p)).unwrap_or_default());
     }
+}
+
+#[cfg(test)]
+fn update_image_paths(cache: &mut CommandLines, procs: &[wtm_core::ProcessInfo]) {
+    let live: std::collections::HashSet<(u32, i64)> =
+        procs.iter().map(|p| (p.pid, p.create_time)).collect();
+    update_image_paths_live(cache, procs, &live);
 }
 
 /// Reads the GDI and USER objects of every process while the window shows
@@ -3376,15 +3383,24 @@ fn refresh_icons(data: &Mutex<Data>) {
 
 /// Reads the command line of every new process once; a process's command
 /// line never changes. Exited processes are forgotten.
-fn update_command_lines(cache: &mut CommandLines, procs: &[wtm_core::ProcessInfo]) {
-    let live: std::collections::HashSet<(u32, i64)> =
-        procs.iter().map(|p| (p.pid, p.create_time)).collect();
+fn update_command_lines_live(
+    cache: &mut CommandLines,
+    procs: &[wtm_core::ProcessInfo],
+    live: &std::collections::HashSet<(u32, i64)>,
+) {
     cache.retain(|k, _| live.contains(k));
     for p in procs {
         cache
             .entry((p.pid, p.create_time))
             .or_insert_with(|| control::command_line(&ProcessRef::from(p)).unwrap_or_default());
     }
+}
+
+#[cfg(test)]
+fn update_command_lines(cache: &mut CommandLines, procs: &[wtm_core::ProcessInfo]) {
+    let live: std::collections::HashSet<(u32, i64)> =
+        procs.iter().map(|p| (p.pid, p.create_time)).collect();
+    update_command_lines_live(cache, procs, &live);
 }
 
 fn trim<T>(q: &mut VecDeque<T>, max: usize) {

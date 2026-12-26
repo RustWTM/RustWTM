@@ -63,8 +63,10 @@ impl PowerSystem for System {
 }
 
 fn same(a: &str, b: &str) -> bool {
-    let trim = |s: &str| s.trim().trim_matches(['{', '}']).to_ascii_uppercase();
-    trim(a) == trim(b)
+    fn trim(s: &str) -> &str {
+        s.trim().trim_matches(['{', '}'])
+    }
+    trim(a).eq_ignore_ascii_case(trim(b))
 }
 
 /// A plan as configured, for messages: game mode's GUID by its name.
@@ -218,6 +220,18 @@ impl PowerKeeper {
             return;
         };
         if self.overridden.as_ref() == Some(&request) {
+            return;
+        }
+        // Steady state: the same request is already in force and the user has
+        // not switched away, so enumerating every Windows power plan is
+        // unnecessary.
+        if !changed
+            && !self.dry_run
+            && let Some(applied) = &self.applied
+            && applied.request == request
+            && let Ok(active) = self.system.active_plan()
+            && same(&active, &applied.guid)
+        {
             return;
         }
         let plans = match self.system.plans() {
@@ -390,6 +404,23 @@ impl PowerKeeper {
 
     fn tick_awake(&mut self, reason: Option<String>) {
         if self.dry_run {
+            if self.awake.is_some() {
+                match self.system.keep_awake(None) {
+                    Ok(()) => {
+                        self.events.info(None, "the computer may sleep again");
+                        self.awake = None;
+                    }
+                    Err(e) => {
+                        if self.awake_reported.is_some() {
+                            self.events.warn(
+                                None,
+                                format!("the computer could not be allowed to sleep again: {e}"),
+                            );
+                            self.awake_reported = None;
+                        }
+                    }
+                }
+            }
             if reason != self.awake_reported {
                 if let Some(r) = &reason {
                     self.events
@@ -415,8 +446,12 @@ impl PowerKeeper {
             }
             Err(e) => {
                 if reason != self.awake_reported {
-                    self.events
-                        .warn(None, format!("the computer could not be kept awake: {e}"));
+                    let msg = if reason.is_some() {
+                        format!("the computer could not be kept awake: {e}")
+                    } else {
+                        format!("the computer could not be allowed to sleep again: {e}")
+                    };
+                    self.events.warn(None, msg);
                     self.awake_reported = reason;
                 }
             }
@@ -430,8 +465,17 @@ impl PowerKeeper {
         self.request = None;
         self.overridden = None;
         if self.awake.is_some() {
-            let _ = self.system.keep_awake(None);
-            self.awake = None;
+            match self.system.keep_awake(None) {
+                Ok(()) => {
+                    self.awake = None;
+                }
+                Err(e) => {
+                    self.events.warn(
+                        None,
+                        format!("the computer could not be allowed to sleep again: {e}"),
+                    );
+                }
+            }
         }
         self.awake_reported = None;
     }
@@ -460,6 +504,7 @@ mod tests {
         sets: Vec<String>,
         fail_read: bool,
         fail_set: bool,
+        fail_awake_release: bool,
     }
 
     /// A machine in memory: the real plan is never touched.
@@ -506,7 +551,11 @@ mod tests {
             Ok(())
         }
         fn keep_awake(&mut self, reason: Option<&str>) -> Result<(), String> {
-            self.0.lock().unwrap().awake = reason.map(str::to_owned);
+            let mut m = self.0.lock().unwrap();
+            if reason.is_none() && m.fail_awake_release {
+                return Err("release denied".into());
+            }
+            m.awake = reason.map(str::to_owned);
             Ok(())
         }
     }
@@ -858,5 +907,31 @@ mod tests {
                 "power plan Balanced again",
             ]
         );
+    }
+
+    #[test]
+    fn failed_awake_release_stays_pending_and_retries_in_dry_run() {
+        let (fake, path) = (Fake::new(), file("awake-retry"));
+        let (mut k, events) = keeper(&fake, &path, false);
+        k.tick(None, Some("RustWTM: 'Render'".into()));
+        assert_eq!(
+            fake.0.lock().unwrap().awake.as_deref(),
+            Some("RustWTM: 'Render'")
+        );
+
+        fake.0.lock().unwrap().fail_awake_release = true;
+        k.release("dry run");
+        assert!(k.awake.is_some());
+        assert!(
+            log(&events)
+                .iter()
+                .any(|m| m.contains("could not be allowed to sleep again"))
+        );
+
+        fake.0.lock().unwrap().fail_awake_release = false;
+        k.set_dry_run(true);
+        k.tick(None, None);
+        assert!(k.awake.is_none());
+        assert!(fake.0.lock().unwrap().awake.is_none());
     }
 }

@@ -89,7 +89,7 @@ pub enum RepairAction {
     CreateRestorePoint,
 }
 
-fn run_cmd(program: &str, args: &[&str]) -> Result<String, String> {
+fn run_cmd_capture(program: &str, args: &[&str]) -> Result<(String, String), String> {
     // Windows PowerShell writes its output in the console code page. Adapter and
     // task names with non-ASCII characters would arrive as invalid UTF-8 and be
     // shown as replacement characters, so ask the child for UTF-8 explicitly.
@@ -110,20 +110,16 @@ fn run_cmd(program: &str, args: &[&str]) -> Result<String, String> {
 
     let stdout = String::from_utf8_lossy(&out.stdout).trim().to_owned();
     let stderr = String::from_utf8_lossy(&out.stderr).trim().to_owned();
-    let combined = match (stdout.is_empty(), stderr.is_empty()) {
-        (false, false) => format!("{stdout}\n{stderr}"),
-        (false, true) => stdout,
-        (true, false) => stderr,
-        (true, true) => String::new(),
-    };
 
     if out.status.success() {
-        Ok(if combined.is_empty() {
-            format!("{program} completed successfully.")
-        } else {
-            combined
-        })
+        Ok((stdout, stderr))
     } else {
+        let combined = match (stdout.is_empty(), stderr.is_empty()) {
+            (false, false) => format!("{stdout}\n{stderr}"),
+            (false, true) => stdout,
+            (true, false) => stderr,
+            (true, true) => String::new(),
+        };
         let code = out.status.code().unwrap_or(-1);
         Err(if combined.is_empty() {
             format!("{program} exited with code {code} (administrator rights may be required).")
@@ -131,6 +127,21 @@ fn run_cmd(program: &str, args: &[&str]) -> Result<String, String> {
             format!("{program} exited with code {code}:\n{combined}")
         })
     }
+}
+
+fn run_cmd(program: &str, args: &[&str]) -> Result<String, String> {
+    let (stdout, stderr) = run_cmd_capture(program, args)?;
+    let combined = match (stdout.is_empty(), stderr.is_empty()) {
+        (false, false) => format!("{stdout}\n{stderr}"),
+        (false, true) => stdout,
+        (true, false) => stderr,
+        (true, true) => String::new(),
+    };
+    Ok(if combined.is_empty() {
+        format!("{program} completed successfully.")
+    } else {
+        combined
+    })
 }
 
 /// Runs a controlled system repair or network maintenance command.
@@ -147,17 +158,25 @@ pub fn run_repair(action: RepairAction) -> Result<String, String> {
         }
         RepairAction::NetworkReset => {
             let mut log = Vec::new();
+            let mut ok = 0usize;
             for (prog, args) in [
                 ("ipconfig", &["/flushdns"][..]),
                 ("netsh", &["winsock", "reset"][..]),
                 ("netsh", &["int", "ip", "reset"][..]),
             ] {
                 match run_cmd(prog, args) {
-                    Ok(out) => log.push(out),
+                    Ok(out) => {
+                        ok += 1;
+                        log.push(out);
+                    }
                     Err(e) => log.push(format!("Warning: {e}")),
                 }
             }
-            Ok(log.join("\n\n"))
+            if ok == 0 {
+                Err(log.join("\n\n"))
+            } else {
+                Ok(log.join("\n\n"))
+            }
         }
         RepairAction::TimeSync => {
             let _ = run_cmd("net", &["start", "w32time"]);
@@ -212,8 +231,8 @@ $adapters = Get-NetAdapter | ForEach-Object {
 }
 @($adapters) | ConvertTo-Json -Depth 4
 "#;
-    let out = run_cmd("powershell", &["-NoProfile", "-Command", script])?;
-    parse_adapters_json(&out)
+    let (stdout, _stderr) = run_cmd_capture("powershell", &["-NoProfile", "-Command", script])?;
+    parse_adapters_json(&stdout)
 }
 
 fn parse_adapters_json(raw: &str) -> Result<Vec<NetAdapterInfo>, String> {

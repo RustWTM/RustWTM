@@ -96,6 +96,11 @@ impl Drop for Session {
         let _ = unsafe { RmEndSession(self.0) };
     }
 }
+fn wide_path(p: &Path) -> Vec<u16> {
+    use std::os::windows::ffi::OsStrExt;
+    p.as_os_str().encode_wide().chain(Some(0)).collect()
+}
+
 fn lockers(paths: &[PathBuf]) -> Result<Vec<Locker>, String> {
     let mut session = 0;
     let mut key = [0u16; CCH_RM_SESSION_KEY as usize + 1];
@@ -105,16 +110,7 @@ fn lockers(paths: &[PathBuf]) -> Result<Vec<Locker>, String> {
         return Err(format!("Restart Manager: {}", status.0));
     }
     let session = Session(session);
-    let wide: Vec<Vec<u16>> = paths
-        .iter()
-        .map(|p| {
-            p.as_os_str()
-                .to_string_lossy()
-                .encode_utf16()
-                .chain(Some(0))
-                .collect()
-        })
-        .collect();
+    let wide: Vec<Vec<u16>> = paths.iter().map(|p| wide_path(p)).collect();
     let names: Vec<PCWSTR> = wide.iter().map(|p| PCWSTR(p.as_ptr())).collect();
     // SAFETY: the NUL-terminated names remain alive throughout registration.
     let status = unsafe { RmRegisterResources(session.0, Some(&names), None, None) };
@@ -187,6 +183,7 @@ pub fn scan(path: &Path) -> Result<Report, String> {
     let mut files = Vec::new();
     let mut pending = vec![path.to_owned()];
     let mut entries = 0;
+    let is_dir = path.is_dir();
     while let Some(p) = pending.pop() {
         if started.elapsed() > Duration::from_secs(5) || files.len() >= 128 || entries >= 4096 {
             report.partial = true;
@@ -235,9 +232,18 @@ pub fn scan(path: &Path) -> Result<Report, String> {
     }
     report.files_checked = files.len();
     if !files.is_empty() {
-        report.lockers = lockers(&files)?;
+        match lockers(&files) {
+            Ok(found) => report.lockers = found,
+            Err(e) => {
+                if !is_dir {
+                    return Err(e);
+                }
+                report.partial = true;
+                report.warnings.push(e);
+            }
+        }
     }
-    if path.is_dir() {
+    if is_dir {
         let (working, unreadable) = working_in(path, Duration::from_secs(3));
         if unreadable > 0 {
             report.warnings.push(format!(
@@ -272,6 +278,17 @@ mod tests {
         assert!(!inside(r"C:\Data", r"C:\Database"));
         assert!(!inside(r"C:\Data\logs", r"C:\Data"));
         assert!(!inside("", r"C:\Data"));
+    }
+
+    #[test]
+    fn wide_path_preserves_unpaired_surrogates() {
+        use std::ffi::OsString;
+        use std::os::windows::ffi::OsStringExt;
+        let raw = [b'C' as u16, b':' as u16, b'\\' as u16, 0xD800];
+        let p = PathBuf::from(OsString::from_wide(&raw));
+        let w = wide_path(&p);
+        assert_eq!(&w[..4], &raw);
+        assert_eq!(w[4], 0);
     }
 
     #[test]

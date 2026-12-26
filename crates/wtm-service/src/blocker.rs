@@ -82,11 +82,17 @@ impl Blocker {
     /// Returns false when another program owns the entry's debugger.
     fn add(&self, name: &str) -> io::Result<bool> {
         let (key, _) = self.root.create_subkey(name)?;
-        if key.get_value::<String, _>(DEBUGGER).is_ok() {
+        if key.get_raw_value(DEBUGGER).is_ok() {
             return Ok(false);
         }
-        key.set_value(DEBUGGER, &self.debugger)?;
+        // Mark ownership before writing Debugger so a partial failure never
+        // leaves an untracked permanent block.
         key.set_value(MARKER, &1u32)?;
+        if let Err(e) = key.set_value(DEBUGGER, &self.debugger) {
+            // Not blocked, so not marked either: the next sync tries again.
+            let _ = key.delete_value(MARKER);
+            return Err(e);
+        }
         Ok(true)
     }
 
@@ -295,6 +301,33 @@ mod tests {
         // Registry key names are limited to 255 characters.
         let too_long = format!("{}.exe", "x".repeat(300));
         assert!(s.blocker.sync(&[too_long]).is_err());
+    }
+
+    #[test]
+    fn non_string_foreign_debugger_is_not_overwritten() {
+        let s = Scratch::new("non-string-debugger");
+        let b = &s.blocker;
+        let (key, _) = b.root.create_subkey("foreign.exe").unwrap();
+        key.set_value(DEBUGGER, &42u32).unwrap();
+
+        let report = b.sync(&names(&["foreign.exe"])).unwrap();
+        assert_eq!(report.conflicts, ["foreign.exe"]);
+        assert!(report.added.is_empty());
+        assert_eq!(
+            b.root
+                .open_subkey("foreign.exe")
+                .unwrap()
+                .get_value::<u32, _>(DEBUGGER)
+                .unwrap(),
+            42u32
+        );
+        assert!(
+            b.root
+                .open_subkey("foreign.exe")
+                .unwrap()
+                .get_value::<u32, _>(MARKER)
+                .is_err()
+        );
     }
 
     /// Writes the real IFEO key, so it only runs where RUSTWTM_SCM_TESTS is

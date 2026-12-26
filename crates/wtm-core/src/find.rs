@@ -156,7 +156,19 @@ fn search_one(target: &ProcessRef, needle: &str) -> Option<(Vec<FindHit>, bool)>
         return None;
     }
     let modules_unread = modules.is_none();
-    let matches = |name: &str| name.to_lowercase().contains(needle);
+    let needle_ascii = needle.is_ascii();
+    let needle_bytes = needle.as_bytes();
+    let matches = |name: &str| {
+        if needle_ascii && name.is_ascii() {
+            needle_bytes.is_empty()
+                || name
+                    .as_bytes()
+                    .windows(needle_bytes.len())
+                    .any(|w| w.eq_ignore_ascii_case(needle_bytes))
+        } else {
+            name.to_lowercase().contains(needle)
+        }
+    };
     let mut hits: Vec<FindHit> = modules
         .unwrap_or_default()
         .into_iter()

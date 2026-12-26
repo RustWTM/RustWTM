@@ -174,29 +174,30 @@ impl History {
     }
     pub fn record_actions(&mut self, events: &[wtm_ipc::Event]) -> rusqlite::Result<()> {
         let tx = self.conn.transaction()?;
-        for event in events.iter().take(2048) {
-            let action = wtm_core::incidents::RecordedAction {
-                at: event.unix_ms,
-                pid: event.pid,
-                name: event.name.as_ref().map(|n| n.chars().take(128).collect()),
-                level: format!("{:?}", event.level),
-                message: event.message.chars().take(2048).collect(),
-            };
-            if let Ok(body) = serde_json::to_string(&action)
-                && body.len() <= 16384
-            {
-                tx.execute(
-                    "INSERT INTO incident_action(at,body) VALUES(?1,?2)",
-                    params![action.at as i64, body],
-                )?;
+        {
+            let mut stmt =
+                tx.prepare_cached("INSERT INTO incident_action(at,body) VALUES(?1,?2)")?;
+            for event in events.iter().take(2048) {
+                let action = wtm_core::incidents::RecordedAction {
+                    at: event.unix_ms,
+                    pid: event.pid,
+                    name: event.name.as_ref().map(|n| n.chars().take(128).collect()),
+                    level: format!("{:?}", event.level),
+                    message: event.message.chars().take(2048).collect(),
+                };
+                if let Ok(body) = serde_json::to_string(&action)
+                    && body.len() <= 16384
+                {
+                    stmt.execute(params![action.at as i64, body])?;
+                }
             }
+            // By number, which only looks at the ends of the table: this runs
+            // every second in which something happened.
+            let mut prune_stmt = tx.prepare_cached(
+                "DELETE FROM incident_action WHERE sequence <= (SELECT max(sequence) FROM incident_action) - ?1",
+            )?;
+            prune_stmt.execute([ACTIONS_KEPT])?;
         }
-        // By number, which only looks at the ends of the table: this runs
-        // every second in which something happened.
-        tx.execute(
-            "DELETE FROM incident_action WHERE sequence <= (SELECT max(sequence) FROM incident_action) - ?1",
-            [ACTIONS_KEPT],
-        )?;
         tx.commit()?;
         if let Some(event) = events.iter().take(2048).next_back() {
             self.incident_event = event.id;
@@ -225,17 +226,26 @@ impl History {
             if let Ok(body) = serde_json::to_string(&frame)
                 && body.len() <= 16384
             {
-                self.conn.execute(
-                    "INSERT INTO incident_frame(at,body) VALUES(?1,?2)",
-                    params![at as i64, body],
-                )?;
-                self.incident_bytes
-                    .set(self.incident_bytes.get() + body.len() as i64);
-                if self.incident_bytes.get() > 256 * 1024 * 1024 {
-                    let removed:i64 = self.conn.query_row("SELECT coalesce(sum(octet_length(body)),0) FROM (SELECT body FROM incident_frame ORDER BY sequence LIMIT 512)",[],|r|r.get(0))?;
-                    self.conn.execute("DELETE FROM incident_frame WHERE sequence IN (SELECT sequence FROM incident_frame ORDER BY sequence LIMIT 512)",[])?;
+                if self.incident_bytes.get() + body.len() as i64 > 256 * 1024 * 1024 {
+                    let tx = self.conn.transaction()?;
+                    tx.prepare_cached("INSERT INTO incident_frame(at,body) VALUES(?1,?2)")?
+                        .execute(params![at as i64, body])?;
+                    let removed: i64 = tx.prepare_cached(
+                        "SELECT coalesce(sum(octet_length(body)),0) FROM (SELECT body FROM incident_frame ORDER BY sequence LIMIT 512)",
+                    )?.query_row([], |r| r.get(0))?;
+                    tx.prepare_cached(
+                        "DELETE FROM incident_frame WHERE sequence IN (SELECT sequence FROM incident_frame ORDER BY sequence LIMIT 512)",
+                    )?.execute([])?;
+                    tx.commit()?;
+                    self.incident_bytes.set(
+                        (self.incident_bytes.get() + body.len() as i64).saturating_sub(removed),
+                    );
+                } else {
+                    self.conn
+                        .prepare_cached("INSERT INTO incident_frame(at,body) VALUES(?1,?2)")?
+                        .execute(params![at as i64, body])?;
                     self.incident_bytes
-                        .set(self.incident_bytes.get().saturating_sub(removed));
+                        .set(self.incident_bytes.get() + body.len() as i64);
                 }
             }
             self.incident_slot = Some(slot);
@@ -306,17 +316,20 @@ impl History {
             return;
         }
         for r in readings {
-            let acc = self
-                .devices
-                .entry(r.key.clone())
-                .or_insert_with(|| DeviceAcc {
-                    kind: r.kind,
-                    label: r.label.clone(),
-                    sum: [0.0; 3],
-                    peak: [0.0; 3],
-                    count: [0; 3],
-                    samples: 0,
-                });
+            let acc = match self.devices.get_mut(&r.key) {
+                Some(acc) => acc,
+                None => self
+                    .devices
+                    .entry(r.key.clone())
+                    .or_insert_with(|| DeviceAcc {
+                        kind: r.kind,
+                        label: r.label.clone(),
+                        sum: [0.0; 3],
+                        peak: [0.0; 3],
+                        count: [0; 3],
+                        samples: 0,
+                    }),
+            };
             for (i, value) in r.values.iter().enumerate() {
                 if let Some(v) = value.filter(|v| v.is_finite() && *v >= 0.0) {
                     acc.sum[i] += v;
@@ -351,7 +364,7 @@ impl History {
         }
         let tx = self.conn.transaction()?;
         {
-            let mut stmt = tx.prepare(
+            let mut stmt = tx.prepare_cached(
                 "INSERT INTO app_minute
                  (app, minute, cpu_avg, cpu_peak, mem_avg, mem_peak, processes, gpu_avg,
                   handles_avg, threads_avg, samples, net_rx_bytes, net_tx_bytes)
@@ -414,12 +427,12 @@ impl History {
         }
         let tx = self.conn.transaction()?;
         {
-            let mut device = tx.prepare(
+            let mut device = tx.prepare_cached(
                 "INSERT INTO device (key, kind, label, seen) VALUES (?1, ?2, ?3, ?4)
-                 ON CONFLICT (key) DO UPDATE SET label = excluded.label, seen = excluded.seen",
+                 ON CONFLICT (key) DO UPDATE SET label = excluded.label, seen = excluded.seen
+                 RETURNING id",
             )?;
-            let mut id = tx.prepare("SELECT id FROM device WHERE key = ?1")?;
-            let mut row = tx.prepare(
+            let mut row = tx.prepare_cached(
                 "INSERT INTO device_minute
                  (device, minute, samples, a_avg, a_peak, b_avg, b_peak, c_avg, c_peak)
                  VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
@@ -436,8 +449,8 @@ impl History {
                   samples = samples + excluded.samples",
             )?;
             for (key, d) in devices {
-                device.execute(params![key, d.kind.as_str(), d.label, minute])?;
-                let device: i64 = id.query_row([&key], |r| r.get(0))?;
+                let device: i64 = device
+                    .query_row(params![key, d.kind.as_str(), d.label, minute], |r| r.get(0))?;
                 let avg = |i: usize| (d.count[i] > 0).then(|| d.sum[i] / f64::from(d.count[i]));
                 let peak = |i: usize| (d.count[i] > 0).then_some(d.peak[i]);
                 row.execute(params![
@@ -457,35 +470,39 @@ impl History {
     }
 
     pub fn prune(&self, keep_days: u32, now_secs: i64) -> rusqlite::Result<usize> {
-        self.conn.execute(
+        let tx = self.conn.unchecked_transaction()?;
+        let incident_cutoff = now_secs.saturating_sub(7 * 86400).saturating_mul(1000);
+        tx.execute(
             "DELETE FROM incident_action WHERE at < ?1",
-            [now_secs.saturating_sub(7 * 86400).saturating_mul(1000)],
+            [incident_cutoff],
         )?;
-        self.conn.execute(
+        tx.execute(
             "DELETE FROM incident_frame WHERE at < ?1",
-            [now_secs.saturating_sub(7 * 86400).saturating_mul(1000)],
+            [incident_cutoff],
         )?;
-        self.incident_bytes.set(self.conn.query_row(
+        let incident_bytes: i64 = tx.query_row(
             "SELECT coalesce(sum(octet_length(body)),0) FROM incident_frame",
             [],
             |r| r.get(0),
-        )?);
+        )?;
 
         // Device minutes: a week, and none dated after now (the clock was
         // set back); devices left without minutes are forgotten.
         let now_minute = now_secs.div_euclid(60);
-        self.conn.execute(
+        tx.execute(
             "DELETE FROM device_minute WHERE minute < ?1 OR minute > ?2",
             params![now_minute - DEVICE_DAYS * 24 * 60, now_minute + 1],
         )?;
-        self.conn.execute(
-            "DELETE FROM device WHERE id NOT IN (SELECT DISTINCT device FROM device_minute)",
+        tx.execute(
+            "DELETE FROM device WHERE NOT EXISTS (SELECT 1 FROM device_minute WHERE device = device.id)",
             [],
         )?;
 
         let cutoff = now_minute - i64::from(keep_days) * 24 * 60;
-        self.conn
-            .execute("DELETE FROM app_minute WHERE minute < ?1", params![cutoff])
+        let deleted = tx.execute("DELETE FROM app_minute WHERE minute < ?1", params![cutoff])?;
+        tx.commit()?;
+        self.incident_bytes.set(incident_bytes);
+        Ok(deleted)
     }
 }
 

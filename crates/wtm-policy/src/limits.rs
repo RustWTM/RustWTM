@@ -5,7 +5,7 @@
 //! [`LimitPlanner`] decides which job each process belongs to; applying the
 //! limits with job objects is the service's job.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use serde::{Deserialize, Serialize};
 use wtm_core::{ProcessInfo, protection_reason};
@@ -113,6 +113,10 @@ pub struct GroupUsage {
 pub struct LimitPlanner {
     limits: Vec<AppLimit>,
     members: HashMap<Key, GroupId>,
+    /// Processes already evaluated against the current `limits` that matched
+    /// no budget (or are protected): process ancestry and names are immutable,
+    /// so steady-state ticks skip them in O(1) without sorting or globbing.
+    unmatched: HashSet<Key>,
 }
 
 impl LimitPlanner {
@@ -120,6 +124,7 @@ impl LimitPlanner {
         Self {
             limits,
             members: HashMap::new(),
+            unmatched: HashSet::new(),
         }
     }
 
@@ -141,6 +146,7 @@ impl LimitPlanner {
         dropped.sort_by(|a, b| a.app.cmp(&b.app).then(a.root.cmp(&b.root)));
         dropped.dedup();
         self.members.retain(|_, g| kept(g));
+        self.unmatched.clear();
         self.limits = limits;
         dropped
     }
@@ -154,10 +160,25 @@ impl LimitPlanner {
     /// each group's job, parents before children. Exited processes are
     /// forgotten.
     pub fn plan(&mut self, procs: &[ProcessInfo]) -> Vec<(GroupId, ProcessInfo)> {
-        let live: std::collections::HashSet<Key> =
-            procs.iter().map(|p| (p.pid, p.create_time)).collect();
-        self.members.retain(|k, _| live.contains(k));
+        if !self.members.is_empty() || !self.unmatched.is_empty() {
+            let live: HashSet<Key> = procs.iter().map(|p| (p.pid, p.create_time)).collect();
+            self.members.retain(|k, _| live.contains(k));
+            self.unmatched.retain(|k| live.contains(k));
+        }
         if self.limits.is_empty() {
+            self.unmatched.clear();
+            return Vec::new();
+        }
+        // Only evaluate processes not yet seen under the current limits.
+        let mut order: Vec<usize> = procs
+            .iter()
+            .enumerate()
+            .filter_map(|(i, p)| {
+                let key = (p.pid, p.create_time);
+                (!self.members.contains_key(&key) && !self.unmatched.contains(&key)).then_some(i)
+            })
+            .collect();
+        if order.is_empty() {
             return Vec::new();
         }
         let index: HashMap<u32, usize> =
@@ -181,16 +202,19 @@ impl LimitPlanner {
         // process is an ancestor of many others, so each name is matched
         // against each limit once per call rather than once per descendant.
         let mut matched: Vec<Option<bool>> = vec![None; procs.len() * self.limits.len()];
+        let mut protected: Vec<Option<bool>> = vec![None; procs.len()];
         let mut ancestors = Vec::new();
         // Parents first, so a child joins its parent's group.
-        let mut order: Vec<usize> = (0..procs.len()).collect();
         order.sort_by_key(|&i| procs[i].create_time);
 
         let mut out = Vec::new();
         for i in order {
             let p = &procs[i];
             let key = (p.pid, p.create_time);
-            if self.members.contains_key(&key) || protection_reason(p.pid, &p.name).is_some() {
+            let is_prot =
+                *protected[i].get_or_insert_with(|| protection_reason(p.pid, &p.name).is_some());
+            if is_prot {
+                self.unmatched.insert(key);
                 continue;
             }
             chain(i, &mut ancestors);
@@ -202,9 +226,14 @@ impl LimitPlanner {
             let group = match inherited {
                 Some(g) => Some(g.clone()),
                 None => self.limits.iter().enumerate().find_map(|(li, l)| {
-                    // The topmost matching process in the chain is the root.
+                    // The topmost matching unprotected process in the chain is the root.
                     let root = ancestors.iter().rev().find(|&&a| {
-                        *matched[a * count + li].get_or_insert_with(|| l.matches(&procs[a].name))
+                        let a_prot = *protected[a].get_or_insert_with(|| {
+                            protection_reason(procs[a].pid, &procs[a].name).is_some()
+                        });
+                        !a_prot
+                            && *matched[a * count + li]
+                                .get_or_insert_with(|| l.matches(&procs[a].name))
                     })?;
                     Some(GroupId {
                         app: l.name.to_lowercase(),
@@ -219,6 +248,8 @@ impl LimitPlanner {
             if let Some(g) = group {
                 self.members.insert(key, g.clone());
                 out.push((g, p.clone()));
+            } else {
+                self.unmatched.insert(key);
             }
         }
         out
@@ -226,6 +257,9 @@ impl LimitPlanner {
 
     /// Usage per group, sorted by app and root.
     pub fn usage(&self, procs: &[ProcessInfo]) -> Vec<GroupUsage> {
+        if self.members.is_empty() {
+            return Vec::new();
+        }
         // Members, CPU and memory per group.
         type Totals = (Vec<Key>, f32, u64);
         let mut by_group: HashMap<&GroupId, Totals> = HashMap::new();
@@ -266,6 +300,7 @@ impl LimitPlanner {
     /// [`plan`](Self::plan) returns it again.
     pub fn forget(&mut self, pid: u32, create_time: i64) {
         self.members.remove(&(pid, create_time));
+        self.unmatched.remove(&(pid, create_time));
     }
 
     /// The group a process belongs to.
@@ -615,5 +650,20 @@ cpu_cores = 4.0
         assert_eq!(usage.len(), 1);
         assert_eq!(usage[0].processes, 4);
         assert_eq!(usage[0].cpu_percent, 12.5);
+    }
+
+    #[test]
+    fn each_scope_ignores_protected_ancestors_as_group_root() {
+        let procs = [
+            p(100, 1, "services.exe", 1),
+            p(200, 100, "appA.exe", 10),
+            p(201, 100, "appB.exe", 10),
+        ];
+        let mut planner = LimitPlanner::new(vec![limit("*.exe", LimitScope::Each)]);
+        let plan = planner.plan(&procs);
+        let groups: Vec<Option<(u32, i64)>> = plan.iter().map(|d| d.0.root).collect();
+        assert!(groups.contains(&Some((200, 10))), "{groups:?}");
+        assert!(groups.contains(&Some((201, 10))), "{groups:?}");
+        assert!(!groups.contains(&Some((100, 1))), "{groups:?}");
     }
 }

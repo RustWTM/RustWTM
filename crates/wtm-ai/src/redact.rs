@@ -86,10 +86,20 @@ impl Redactor {
     pub fn redact(&self, text: &str) -> String {
         let mut out = String::with_capacity(text.len());
         let mut secret_next = false;
+        let mut open_quote: Option<char> = None;
         let mut rest = text;
         while !rest.is_empty() {
             let space = rest.len() - rest.trim_start().len();
-            out.push_str(&rest[..space]);
+            // A quote left open (a clipped command line) ends with its line:
+            // it must not hide everything after it.
+            if open_quote.is_some()
+                && let Some(line_end) = rest[..space].find(['\r', '\n'])
+            {
+                open_quote = None;
+                out.push_str(&rest[line_end..space]);
+            } else if open_quote.is_none() {
+                out.push_str(&rest[..space]);
+            }
             rest = &rest[space..];
             let end = rest.find(char::is_whitespace).unwrap_or(rest.len());
             let token = &rest[..end];
@@ -97,13 +107,27 @@ impl Redactor {
             if token.is_empty() {
                 continue;
             }
+            if let Some(q) = open_quote {
+                if let Some(close) = token.find(q) {
+                    out.push_str(&token[close..]);
+                    open_quote = None;
+                }
+                continue;
+            }
             if secret_next && !token.starts_with('-') {
+                // `--password "my secret"`: up to the closing quote.
+                open_quote = token
+                    .chars()
+                    .next()
+                    .filter(|q| matches!(q, '"' | '\'') && !token[1..].contains(*q));
+                out.extend(open_quote);
                 out.push_str(MASK);
                 secret_next = false;
                 continue;
             }
-            let (masked, flag) = token_redacted(token);
+            let (masked, flag, quote) = token_redacted(token);
             secret_next = flag;
+            open_quote = quote;
             out.push_str(&masked);
         }
         self.hide_user(&out)
@@ -123,24 +147,25 @@ pub fn redact(text: &str) -> String {
     Redactor::for_current_user().redact(text)
 }
 
-/// One whitespace-free token, masked; and whether the next token is the
-/// value of a secret flag (`--password hunter2`, `Bearer abc`).
-fn token_redacted(token: &str) -> (String, bool) {
+/// One whitespace-free token, masked; whether the next token is the
+/// value of a secret flag (`--password hunter2`, `Bearer abc`); and any
+/// unclosed quote opened by a secret assignment (`--password="my secret"`).
+fn token_redacted(token: &str) -> (String, bool, Option<char>) {
     let bare = token.trim_matches(|c| c == '"' || c == '\'');
     // A flag naming a secret, its value in the next token.
     let flag = bare.trim_start_matches(['-', '/']);
     if bare.len() != flag.len() && !flag.contains(['=', ':']) && is_secret_name(flag) {
-        return (token.to_owned(), true);
+        return (token.to_owned(), true, None);
     }
     if bare.eq_ignore_ascii_case("bearer") || bare.eq_ignore_ascii_case("basic") {
-        return (token.to_owned(), true);
+        return (token.to_owned(), true, None);
     }
     if looks_like_token(bare) {
-        return (token.replacen(bare, MASK, 1), false);
+        return (token.replacen(bare, MASK, 1), false, None);
     }
     let token = url_credentials(token);
-    let token = assignments(&token);
-    (colon_flag(&token), false)
+    let (token, open_quote) = assignments_with_quote(&token);
+    (colon_flag(&token), false, open_quote)
 }
 
 /// `scheme://user:pass@host` without the user and password.
@@ -161,12 +186,14 @@ fn url_credentials(token: &str) -> String {
     out
 }
 
-/// `name=value` pairs (also inside query strings) with secret names masked.
-fn assignments(token: &str) -> String {
+/// `name=value` pairs (also inside query strings) with secret names masked,
+/// returning any unclosed quote opened by a secret value.
+fn assignments_with_quote(token: &str) -> (String, Option<char>) {
     let mut out = String::with_capacity(token.len());
     let chars: Vec<(usize, char)> = token.char_indices().collect();
     let mut i = 0;
     let mut copied = 0;
+    let mut open_quote = None;
     while i < chars.len() {
         let (pos, c) = chars[i];
         if c == '=' {
@@ -186,6 +213,9 @@ fn assignments(token: &str) -> String {
                 while k < chars.len() && !quote.map_or(value_end(chars[k].1), |q| chars[k].1 == q) {
                     k += 1;
                 }
+                if k == chars.len() && quote.is_some() {
+                    open_quote = quote;
+                }
                 if k > start {
                     let value_at = chars.get(start).map_or(token.len(), |c| c.0);
                     out.push_str(&token[copied..value_at]);
@@ -199,17 +229,35 @@ fn assignments(token: &str) -> String {
         i += 1;
     }
     out.push_str(&token[copied..]);
-    out
+    (out, open_quote)
 }
 
-/// `/password:hunter2` (Windows style).
+/// `/password:hunter2`, `--password:hunter2`, `-pwd:s3cret`, and quoted variants.
 fn colon_flag(token: &str) -> String {
-    let Some(rest) = token.strip_prefix('/') else {
+    let lead_len = token
+        .bytes()
+        .take_while(|b| matches!(b, b'"' | b'\''))
+        .count();
+    let lead = &token[..lead_len];
+    let inner = &token[lead_len..];
+    let prefix_len = inner
+        .bytes()
+        .take_while(|b| matches!(b, b'/' | b'-'))
+        .count();
+    if prefix_len == 0 {
         return token.to_owned();
-    };
+    }
+    let prefix = &inner[..prefix_len];
+    let rest = &inner[prefix_len..];
     match rest.split_once(':') {
         Some((name, value)) if !value.is_empty() && is_secret_name(name) => {
-            format!("/{name}:{MASK}")
+            let trail_len = value
+                .bytes()
+                .rev()
+                .take_while(|b| matches!(b, b'"' | b'\''))
+                .count();
+            let trail = &value[value.len() - trail_len..];
+            format!("{lead}{prefix}{name}:{MASK}{trail}")
         }
         _ => token.to_owned(),
     }
@@ -257,29 +305,48 @@ fn is_guid(s: &str) -> bool {
             .all(|(p, n)| p.len() == n && p.bytes().all(|b| b.is_ascii_hexdigit()))
 }
 
-/// `…\Users\<name>\…` with the account folder hidden (not Public / Default).
+/// `…\Users\<name>\…` (or `/Users/<name>/…`) with the account folder hidden
+/// (not Public / Default).
 fn user_profile_paths(text: &str) -> String {
     let lower = text.to_ascii_lowercase();
+    let norm = lower.replace('/', "\\");
     let mut out = String::with_capacity(text.len());
     let mut copied = 0;
     let mut from = 0;
-    while let Some(found) = lower[from..].find("\\users\\") {
+    while let Some(found) = norm[from..].find("\\users\\") {
         let start = from + found + "\\users\\".len();
-        let end = lower[start..]
-            .find(['\\', '"', '\'', ' ', '\n'])
-            .map_or(lower.len(), |e| start + e);
-        let name = &lower[start..end];
+        let next_sep = norm[start..].find('\\').map(|e| start + e);
+        let next_delim = norm[start..]
+            .find(['"', '\'', '\n', '\r', ':', '|', '<', '>', '*', '?'])
+            .map(|e| start + e);
+        let end = match (next_sep, next_delim) {
+            (Some(s), Some(d)) => s.min(d),
+            (Some(s), None) => s,
+            (None, Some(d)) => d,
+            (None, None) => norm.len(),
+        };
+        let raw_name = &norm[start..end];
+        // `C:\Users\joe /quiet`: the separator belongs to the next word.
+        let whole = next_sep == Some(end) && !raw_name.ends_with(char::is_whitespace);
+        let name = if whole {
+            raw_name
+        } else {
+            raw_name.split_whitespace().next().unwrap_or("")
+        };
         let keep = name.is_empty()
             || matches!(
                 name,
                 "public" | "default" | "all users" | "default user" | "<user>"
             );
-        if !keep && end < lower.len() && text.as_bytes()[end] == b'\\' {
+        if !keep {
+            let replace_end = if whole { end } else { start + name.len() };
             out.push_str(&text[copied..start]);
             out.push_str("<user>");
-            copied = end;
+            copied = replace_end;
+            from = replace_end.max(start);
+        } else {
+            from = end.max(start);
         }
-        from = end.max(start);
     }
     out.push_str(&text[copied..]);
     out
@@ -433,5 +500,45 @@ mod tests {
             r"user: DESKTOP\<user> running İstanbul"
         );
         assert_eq!(r("K ERSIN ẞ ersin"), "K <user> ẞ <user>");
+    }
+
+    #[test]
+    fn hides_quoted_secrets_with_spaces_colon_flags_and_profile_paths() {
+        assert_eq!(
+            r("app.exe --password=\"my secret\" --port=80"),
+            "app.exe --password=\"[redacted]\" --port=80"
+        );
+        assert_eq!(
+            r("tool \"/password:hunter2\""),
+            "tool \"/password:[redacted]\""
+        );
+        assert_eq!(
+            r("tool --password:hunter2 --quiet"),
+            "tool --password:[redacted] --quiet"
+        );
+        assert_eq!(r("tool -pwd:s3cret"), "tool -pwd:[redacted]");
+        assert_eq!(
+            r(r"C:\Users\John Doe\AppData\app.exe"),
+            r"C:\Users\<user>\AppData\app.exe"
+        );
+        assert_eq!(r("C:/Users/someone/app.exe"), "C:/Users/<user>/app.exe");
+        assert_eq!(r(r"dir C:\Users\someone"), r"dir C:\Users\<user>");
+        assert_eq!(
+            r("tool --password \"my secret\" --quiet"),
+            "tool --password \"[redacted]\" --quiet"
+        );
+        // An unclosed quote hides the rest of its line only.
+        assert_eq!(
+            r("a.exe --password=\"my sec\nb.exe --port=80"),
+            "a.exe --password=\"[redacted]\nb.exe --port=80"
+        );
+        assert_eq!(
+            r(r"copy C:\Users\someone D:\backup"),
+            r"copy C:\Users\<user> D:\backup"
+        );
+        assert_eq!(
+            r(r"run C:\Users\someone /quiet"),
+            r"run C:\Users\<user> /quiet"
+        );
     }
 }

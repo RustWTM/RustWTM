@@ -24,10 +24,16 @@ impl ProcessHandle {
             // RTL_USER_PROCESS_PARAMETERS32.Environment at 0x48 and
             // EnvironmentSize at 0x290.
             Some(peb32) => {
-                let parameters = self.remote_u32(peb32 + 0x10)? as usize;
+                let params_ptr = peb32.checked_add(0x10).ok_or_else(unsupported)?;
+                let parameters = self.remote_u32(params_ptr)? as usize;
+                if parameters == 0 {
+                    return Err(unsupported());
+                }
+                let env_ptr = parameters.checked_add(0x48).ok_or_else(unsupported)?;
+                let size_ptr = parameters.checked_add(0x290).ok_or_else(unsupported)?;
                 (
-                    self.remote_u32(parameters + 0x48)? as usize,
-                    self.remote_u32(parameters + 0x290)? as usize,
+                    self.remote_u32(env_ptr)? as usize,
+                    self.remote_u32(size_ptr)? as usize,
                 )
             }
             None => {
@@ -40,11 +46,17 @@ impl ProcessHandle {
                 // 64-bit layouts: PEB.ProcessParameters at 0x20, and
                 // RTL_USER_PROCESS_PARAMETERS.Environment at 0x80 and
                 // EnvironmentSize at 0x3F0.
-                let parameters = self.remote_word(self.peb_address()? + 0x20)?;
-                (
-                    self.remote_word(parameters + 0x80)?,
-                    self.remote_word(parameters + 0x3F0)?,
-                )
+                let params_ptr = self
+                    .peb_address()?
+                    .checked_add(0x20)
+                    .ok_or_else(unsupported)?;
+                let parameters = self.remote_word(params_ptr)?;
+                if parameters == 0 {
+                    return Err(unsupported());
+                }
+                let env_ptr = parameters.checked_add(0x80).ok_or_else(unsupported)?;
+                let size_ptr = parameters.checked_add(0x3F0).ok_or_else(unsupported)?;
+                (self.remote_word(env_ptr)?, self.remote_word(size_ptr)?)
             }
         };
         if address == 0 || size == 0 {

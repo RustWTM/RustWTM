@@ -678,15 +678,17 @@ impl State {
         let start = window.start as f64 / 1000.0;
         let end = (window.end as f64 / 1000.0).max(start + 0.001);
         let tint = series.first().map_or(crate::theme::cpu(), |s| s.2);
+        // Compute segments once per series and reuse for both ceiling scaling
+        // and plotting (avoids allocating all point vectors twice per frame).
+        let series_segments: Vec<Vec<Vec<[f64; 2]>>> = series
+            .iter()
+            .map(|(_, values, _)| segments(&self.timeline, times, values, window, unit))
+            .collect();
         // Rates get a calm 1-2-5 scale from the busiest sample in view.
         let peak = || {
-            series
+            series_segments
                 .iter()
-                .flat_map(|(_, values, _)| {
-                    segments(&self.timeline, times, values, window, unit)
-                        .into_iter()
-                        .flatten()
-                })
+                .flat_map(|segs| segs.iter().flat_map(|pts| pts.iter()))
                 .map(|p| p[1])
                 .fold(0.0, f64::max)
         };
@@ -790,8 +792,8 @@ impl State {
         let result = plot.show(ui, |plot| {
             plot.set_plot_bounds_x(start..=end);
             plot.set_plot_bounds_y(0.0..=ceiling);
-            for &(label, values, color) in series {
-                for points in segments(&self.timeline, times, values, window, unit) {
+            for (&(label, _, color), segs) in series.iter().zip(series_segments) {
+                for points in segs {
                     if points.len() == 1 {
                         plot.points(Points::new(label, points).color(color).radius(2.5));
                     } else {

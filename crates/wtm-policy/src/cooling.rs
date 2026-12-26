@@ -128,10 +128,12 @@ impl CoolingProfile {
                 for pair in points.windows(2) {
                     let (a, b) = (&pair[0], &pair[1]);
                     if t <= b.temperature {
+                        let span = b.temperature - a.temperature;
+                        if span <= 0.0 || !span.is_finite() {
+                            return None;
+                        }
                         return Some(
-                            a.percent
-                                + (b.percent - a.percent) * (t - a.temperature)
-                                    / (b.temperature - a.temperature),
+                            a.percent + (b.percent - a.percent) * (t - a.temperature) / span,
                         );
                     }
                 }
@@ -144,10 +146,16 @@ impl CoolingProfile {
 /// Upward changes are immediate. Decreases use a 3% deadband and at most five
 /// percentage points per second; emergency/full speed bypasses smoothing.
 pub fn smooth_duty(previous: f32, requested: f32, elapsed_secs: f32) -> f32 {
+    if !requested.is_finite() {
+        return previous;
+    }
+    if !previous.is_finite() {
+        return requested;
+    }
     if requested >= previous {
         return requested;
     }
-    if previous - requested < 3.0 {
+    if previous - requested < 3.0 || !elapsed_secs.is_finite() {
         return previous;
     }
     requested.max(previous - 5.0 * elapsed_secs.max(0.0))
@@ -247,5 +255,43 @@ mod tests {
             p.mode = CoolingMode::Curve(points);
             assert!(p.validate(&channel()).is_err());
         }
+    }
+
+    #[test]
+    fn smooth_duty_and_duty_handle_non_finite_and_duplicate_temps() {
+        assert_eq!(smooth_duty(50.0, f32::NAN, 1.0), 50.0);
+        assert_eq!(smooth_duty(f32::NAN, 40.0, 1.0), 40.0);
+        assert_eq!(smooth_duty(80.0, 40.0, f32::INFINITY), 80.0);
+
+        let p = CoolingProfile {
+            sensor_id: "temp".into(),
+            mode: CoolingMode::Curve(vec![
+                CurvePoint {
+                    temperature: 50.0,
+                    percent: 40.0,
+                },
+                CurvePoint {
+                    temperature: 50.0,
+                    percent: 80.0,
+                },
+            ]),
+            ..Default::default()
+        };
+        assert_eq!(p.duty(&report(Some(50.0)), 1000), Some(40.0));
+        let bad_span = CoolingProfile {
+            sensor_id: "temp".into(),
+            mode: CoolingMode::Curve(vec![
+                CurvePoint {
+                    temperature: f32::NAN,
+                    percent: 40.0,
+                },
+                CurvePoint {
+                    temperature: 60.0,
+                    percent: 80.0,
+                },
+            ]),
+            ..Default::default()
+        };
+        assert_eq!(bad_span.duty(&report(Some(50.0)), 1000), None);
     }
 }

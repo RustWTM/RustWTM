@@ -223,6 +223,7 @@ fn list_services_with(initial_bytes: usize) -> Result<Vec<ServiceEntry>> {
 type Config = (Option<StartType>, Option<String>, Option<String>);
 
 fn query_config(name: &str) -> Result<Config> {
+    const MAX_CONFIG: u32 = 64 * 1024;
     let svc = open(name, SERVICE_QUERY_CONFIG)?;
     let mut needed = 0u32;
     // SAFETY: size query with no buffer.
@@ -231,10 +232,17 @@ fn query_config(name: &str) -> Result<Config> {
         Err(e) => return Err(e.into()),
         Ok(()) => {}
     }
-    let mut buf: Vec<u64> = vec![0; (needed as usize).div_ceil(8).max(1)];
+    if (needed as usize) < size_of::<QUERY_SERVICE_CONFIGW>() || needed > MAX_CONFIG {
+        return Err(
+            windows::core::Error::from(windows::Win32::Foundation::ERROR_INVALID_DATA).into(),
+        );
+    }
+    let mut buf: Vec<u64> = vec![0; (needed as usize).div_ceil(8)];
+    let cap = u32::try_from(buf.len() * 8)
+        .map_err(|_| windows::core::Error::from(windows::Win32::Foundation::ERROR_INVALID_DATA))?;
     let config = buf.as_mut_ptr().cast::<QUERY_SERVICE_CONFIGW>();
-    // SAFETY: `buf` holds at least `needed` bytes, suitably aligned.
-    unsafe { QueryServiceConfigW(svc.0, Some(config), (buf.len() * 8) as u32, &mut needed)? };
+    // SAFETY: `buf` holds at least `needed` bytes (validated above), suitably aligned.
+    unsafe { QueryServiceConfigW(svc.0, Some(config), cap, &mut needed)? };
     // SAFETY: filled by the call above; strings point into `buf`.
     let c = unsafe { &*config };
     // SAFETY: SCM strings are NUL-terminated.

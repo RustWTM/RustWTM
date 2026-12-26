@@ -115,7 +115,7 @@ fn is_plain_dir(path: &Path) -> bool {
 
 fn walk_dir(
     dir: &Path,
-    min_age: Option<Duration>,
+    cutoff: Option<std::time::SystemTime>,
     delete: bool,
     stats: &mut WalkStats,
     depth: u32,
@@ -133,13 +133,13 @@ fn walk_dir(
         let path = entry.path();
         if md.is_dir() {
             if depth < MAX_WALK_DEPTH {
-                walk_dir(&path, min_age, delete, stats, depth + 1);
+                walk_dir(&path, cutoff, delete, stats, depth + 1);
             }
             if delete {
                 let _ = fs::remove_dir(&path);
             }
         } else {
-            process_file(&path, &md, min_age, delete, stats);
+            process_file(&path, &md, cutoff, delete, stats);
         }
     }
 }
@@ -147,16 +147,12 @@ fn walk_dir(
 fn process_file(
     path: &Path,
     md: &fs::Metadata,
-    min_age: Option<Duration>,
+    cutoff: Option<std::time::SystemTime>,
     delete: bool,
     stats: &mut WalkStats,
 ) {
-    if let Some(age) = min_age {
-        let old_enough = md
-            .modified()
-            .ok()
-            .and_then(|m| m.elapsed().ok())
-            .is_some_and(|el| el >= age);
+    if let Some(cutoff) = cutoff {
+        let old_enough = md.modified().ok().is_some_and(|m| m <= cutoff);
         if !old_enough {
             return;
         }
@@ -186,11 +182,17 @@ fn process_file(
 
 fn run_category(cat: &CleanupCategory, delete: bool) -> WalkStats {
     let mut stats = WalkStats::default();
+    // An age no clock can go back by leaves nothing old enough.
+    let cutoff = cat.min_age.map(|age| {
+        std::time::SystemTime::now()
+            .checked_sub(age)
+            .unwrap_or(std::time::UNIX_EPOCH)
+    });
     for target in &cat.targets {
         match target {
             CleanupTarget::Dir(dir) => {
                 if is_safe_cleanup_path(dir) && is_plain_dir(dir) {
-                    walk_dir(dir, cat.min_age, delete, &mut stats, 0);
+                    walk_dir(dir, cutoff, delete, &mut stats, 0);
                 }
             }
             CleanupTarget::PrefixSuffix {
@@ -211,7 +213,7 @@ fn run_category(cat: &CleanupCategory, delete: bool) -> WalkStats {
                         && let Ok(md) = entry.metadata()
                         && md.is_file()
                     {
-                        process_file(&entry.path(), &md, cat.min_age, delete, &mut stats);
+                        process_file(&entry.path(), &md, cutoff, delete, &mut stats);
                     }
                 }
             }
@@ -220,7 +222,7 @@ fn run_category(cat: &CleanupCategory, delete: bool) -> WalkStats {
                     && md.is_file()
                     && is_safe_cleanup_path(file)
                 {
-                    process_file(file, &md, cat.min_age, delete, &mut stats);
+                    process_file(file, &md, cutoff, delete, &mut stats);
                 }
             }
             CleanupTarget::RecycleBin => {
@@ -432,10 +434,15 @@ pub fn clean_categories(cats: &mut [CleanupCategory], selected_ids: &[String]) -
         total_files = total_files.saturating_add(stats.files);
         total_skipped = total_skipped.saturating_add(stats.skipped);
 
-        // Re-scan remaining size after deletion.
-        let after = run_category(cat, false);
-        cat.bytes = after.bytes;
-        cat.files = after.files;
+        // Re-scan remaining size after deletion only when files may remain.
+        if stats.skipped == 0 && cat.min_age.is_none() {
+            cat.bytes = 0;
+            cat.files = 0;
+        } else {
+            let after = run_category(cat, false);
+            cat.bytes = after.bytes;
+            cat.files = after.files;
+        }
         cat.scanned = true;
     }
 
@@ -486,15 +493,16 @@ pub fn trim_system_memory(processes: &[crate::ProcessInfo]) -> MemoryTrimReport 
     let after_used = after.total_phys.saturating_sub(after.avail_phys);
     let freed = before_used.saturating_sub(after_used);
 
-    let after_map: std::collections::HashMap<(u32, i64), u64> = crate::Sampler::new()
-        .sample()
-        .map(|s| {
-            s.processes
-                .into_iter()
-                .map(|p| ((p.pid, p.create_time), p.working_set))
-                .collect()
-        })
-        .unwrap_or_default();
+    let after_map: std::collections::HashMap<(u32, i64), u64> =
+        wtm_sys::process::ProcessSnapshotter::new()
+            .snapshot()
+            .map(|procs| {
+                procs
+                    .into_iter()
+                    .map(|p| ((p.pid, p.create_time), p.working_set))
+                    .collect()
+            })
+            .unwrap_or_default();
 
     let mut details: Vec<ProcessTrimmed> = trimmed_list
         .iter()

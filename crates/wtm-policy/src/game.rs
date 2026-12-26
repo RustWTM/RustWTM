@@ -72,7 +72,8 @@ pub struct GameMode {
     cfg: GameModeConfig,
     /// The game's name and its processes.
     game: Option<(String, HashSet<Key>)>,
-    calmed: HashMap<Key, ProcessRef>,
+    /// Calmed process and its immutable Windows session ID.
+    calmed: HashMap<Key, (ProcessRef, u32)>,
 }
 
 impl GameMode {
@@ -108,12 +109,13 @@ impl GameMode {
         procs: &[ProcessInfo],
     ) -> (Vec<Decision>, Option<GameChange>) {
         let game = game.filter(|_| self.cfg.enabled);
-        let before = self.game().map(str::to_owned);
-        let now = game.as_ref().map(|(n, _)| n.clone());
-        let change = match (&before, &now) {
-            (None, Some(n)) => Some(GameChange::Started(n.clone())),
-            (Some(b), None) => Some(GameChange::Ended(b.clone())),
-            (Some(b), Some(n)) if b != n => Some(GameChange::Started(n.clone())),
+        let change = match (
+            self.game.as_ref().map(|(n, _)| n.as_str()),
+            game.as_ref().map(|(n, _)| n.as_str()),
+        ) {
+            (None, Some(n)) => Some(GameChange::Started(n.to_owned())),
+            (Some(b), None) => Some(GameChange::Ended(b.to_owned())),
+            (Some(b), Some(n)) if b != n => Some(GameChange::Started(n.to_owned())),
             _ => None,
         };
         self.game = game;
@@ -124,7 +126,7 @@ impl GameMode {
 
         let mut out = Vec::new();
         let Some((name, keys)) = &self.game else {
-            for (_, target) in self.calmed.drain() {
+            for (_, (target, _)) in self.calmed.drain() {
                 out.push(Decision::Restore {
                     source: Source::GameMode,
                     target,
@@ -141,7 +143,7 @@ impl GameMode {
             .copied()
             .collect();
         for k in joined {
-            if let Some(target) = self.calmed.remove(&k) {
+            if let Some((target, _)) = self.calmed.remove(&k) {
                 out.push(Decision::Restore {
                     source: Source::GameMode,
                     target,
@@ -157,6 +159,23 @@ impl GameMode {
             .find(|p| keys.contains(&(p.pid, p.create_time)))
             .map(|p| p.session_id)
             .filter(|&s| s != 0);
+        // Restore anything calmed in a session that is no longer the active
+        // game's; a game missing from this sample has not moved.
+        let wrong_session: Vec<Key> = self
+            .calmed
+            .iter()
+            .filter(|&(_, &(_, own))| session.is_some_and(|s| s != own))
+            .map(|(&k, _)| k)
+            .collect();
+        for k in wrong_session {
+            if let Some((target, _)) = self.calmed.remove(&k) {
+                out.push(Decision::Restore {
+                    source: Source::GameMode,
+                    target,
+                    reason: "game moved to another session".into(),
+                });
+            }
+        }
         for p in procs {
             let key = (p.pid, p.create_time);
             if keys.contains(&key)
@@ -179,7 +198,7 @@ impl GameMode {
                     reason: format!("game mode: {name} is in front"),
                 });
             }
-            self.calmed.insert(key, target);
+            self.calmed.insert(key, (target, p.session_id));
         }
         (out, change)
     }
@@ -326,5 +345,30 @@ mod tests {
         let mut g2 = GameMode::new(GameModeConfig::default());
         let (d2, _) = g2.tick(game(&[10]), &procs[..3]);
         assert!(d2.is_empty());
+    }
+
+    #[test]
+    fn switching_to_another_session_restores_previously_calmed_processes() {
+        let mut g1 = proc(10, "game_a.exe", 60.0);
+        g1.session_id = 1;
+        let mut helper = proc(20, "helper.exe", 10.0);
+        helper.session_id = 1;
+        let mut g2 = proc(30, "game_b.exe", 60.0);
+        g2.session_id = 2;
+
+        let mut gm = GameMode::new(GameModeConfig::default());
+        let (d1, _) = gm.tick(game(&[10]), &[g1, helper.clone()]);
+        assert!(
+            d1.iter()
+                .any(|d| matches!(d, Decision::Apply { .. }) && d.target().pid == 20)
+        );
+
+        // Game moves to session 2: helper in session 1 must be restored.
+        let (d2, _) = gm.tick(game(&[30]), &[g2, helper]);
+        assert!(
+            d2.iter()
+                .any(|d| matches!(d, Decision::Restore { .. }) && d.target().pid == 20),
+            "{d2:?}"
+        );
     }
 }

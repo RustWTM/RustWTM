@@ -99,16 +99,32 @@ impl AppLimiter {
     /// Changes the limits or the mode; budgets of removed apps (or all, when
     /// switching to dry-run) are lifted.
     pub fn configure(&mut self, limits: Vec<AppLimit>, dry_run: bool) {
-        if dry_run && !self.dry_run {
+        if dry_run != self.dry_run {
+            // Switching to dry-run lifts every active budget; switching out of
+            // dry-run clears previewed planner state so running processes join
+            // real jobs on the next tick.
             self.planner.set_limits(Vec::new());
-            self.lift_all("dry-run enabled");
+            if dry_run {
+                self.lift_all("dry-run enabled");
+                self.reported_outside.clear();
+                self.memory_full.clear();
+            }
         }
         self.dry_run = dry_run;
         for group in self.planner.set_limits(limits) {
             if let Some(b) = self.budgets.remove(&group) {
                 self.lift(&group, b, "limit removed");
             }
+            self.memory_full.remove(&group);
         }
+        let active_apps: HashSet<String> = self
+            .planner
+            .limits()
+            .iter()
+            .map(|l| l.name.to_lowercase())
+            .collect();
+        self.reported_outside
+            .retain(|app| active_apps.contains(&app.to_lowercase()));
         self.previewed.clear();
         self.create_failed.clear();
     }
@@ -125,6 +141,9 @@ impl AppLimiter {
                 }
                 Err(_) => true,
             });
+        if self.planner.limits().is_empty() && self.budgets.is_empty() {
+            return Vec::new();
+        }
         if self.dry_run {
             return self.preview(procs);
         }
@@ -269,9 +288,8 @@ impl AppLimiter {
 
     /// Reports what would be limited without touching anything.
     fn preview(&mut self, procs: &[ProcessInfo]) -> Vec<GroupUsage> {
-        let mut planner = LimitPlanner::new(self.planner.limits().to_vec());
-        planner.plan(procs);
-        let usage = planner.usage(procs);
+        self.planner.plan(procs);
+        let usage = self.planner.usage(procs);
         for u in &usage {
             if self.previewed.insert(u.group.clone()) {
                 self.events.info(
@@ -778,5 +796,27 @@ mod tests {
         limiter.lift_all("test");
         drop((a, b));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn configure_prunes_stale_reported_outside_and_memory_full() {
+        let events = EventLog::default();
+        let mut limiter =
+            AppLimiter::new(vec![limit("keep.exe", LimitScope::Group)], false, events);
+        limiter.reported_outside.insert("old.exe".into());
+        limiter.reported_outside.insert("keep.exe".into());
+        limiter.memory_full.insert(GroupId {
+            app: "old.exe".into(),
+            scope: LimitScope::Group,
+            root: None,
+        });
+
+        limiter.configure(vec![limit("keep.exe", LimitScope::Group)], false);
+        assert!(limiter.reported_outside.contains("keep.exe"));
+        assert!(!limiter.reported_outside.contains("old.exe"));
+
+        limiter.configure(Vec::new(), true);
+        assert!(limiter.reported_outside.is_empty());
+        assert!(limiter.memory_full.is_empty());
     }
 }

@@ -158,6 +158,9 @@ impl AppPower {
         now: u64,
         images: impl IntoIterator<Item = &'a str>,
     ) -> Vec<ActiveEntry> {
+        if self.entries.is_empty() {
+            return Vec::new();
+        }
         let mut running: Vec<Vec<String>> = vec![Vec::new(); self.entries.len()];
         for image in images {
             for (e, apps) in self.entries.iter().zip(&mut running) {
@@ -270,6 +273,7 @@ pub fn set_while_running(
     let found = tables.iter().position(|t| name_of(t) == old);
     match found {
         Some(i) => *tables.get_mut(i).expect("found above") = entry.table(),
+        None if replacing.is_some() => return Err(format!("{KEY} entry '{old}' not found")),
         None => tables.push(entry.table()),
     }
     let text = doc.to_string();
@@ -478,5 +482,9 @@ hold_secs = 0
         empty.keep_awake = None;
         empty.power_plan = None;
         assert!(set_while_running(base, &empty, None).is_err());
+        // Replacing a missing entry errors instead of silently appending.
+        let mut missing = config(TWO).remove(0);
+        missing.name = "NewName".into();
+        assert!(set_while_running(base, &missing, Some("DoesNotExist")).is_err());
     }
 }

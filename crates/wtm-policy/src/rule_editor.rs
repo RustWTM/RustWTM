@@ -14,15 +14,16 @@ pub fn replace(text: &str, original: Option<&str>, rule: &Rule) -> Result<String
         if original != rule.name && config.rules.iter().any(|r| r.name == rule.name) {
             return Err("Another rule already uses this name".into());
         }
-        if original != rule.name {
-            return set(&remove(text, original)?, rule);
-        }
+        return set_replacing(text, Some(original), rule);
     } else if config.rules.iter().any(|r| r.name == rule.name) {
         return Err("Another rule already uses this name".into());
     }
     set(text, rule)
 }
 pub fn set(text: &str, rule: &Rule) -> Result<String, String> {
+    set_replacing(text, None, rule)
+}
+fn set_replacing(text: &str, replacing: Option<&str>, rule: &Rule) -> Result<String, String> {
     if rule.name.trim().is_empty() || rule.name.len() > 128 {
         return Err("Enter a rule name of at most 128 bytes".into());
     }
@@ -47,12 +48,16 @@ pub fn set(text: &str, rule: &Rule) -> Result<String, String> {
             when.insert("cpu_above", value(f64::from(v)));
         }
         if let Some(v) = condition.memory_above_mb {
-            when.insert("memory_above_mb", value(v as i64));
+            let v = i64::try_from(v)
+                .map_err(|_| "memory_above_mb must fit in a 64-bit signed integer".to_string())?;
+            when.insert("memory_above_mb", value(v));
         }
         if let Some(v) = condition.gpu_above {
             when.insert("gpu_above", value(f64::from(v)));
         }
-        when.insert("for_secs", value(condition.for_secs as i64));
+        let for_secs = i64::try_from(condition.for_secs)
+            .map_err(|_| "for_secs must fit in a 64-bit signed integer".to_string())?;
+        when.insert("for_secs", value(for_secs));
         node.insert("when", Item::Table(when));
     }
     let mut actions = Array::new();
@@ -65,10 +70,11 @@ pub fn set(text: &str, rule: &Rule) -> Result<String, String> {
         .or_insert_with(|| Item::ArrayOfTables(Default::default()))
         .as_array_of_tables_mut()
         .ok_or("rule must be an array of tables")?;
+    let target_name = replacing.unwrap_or(&rule.name);
     let matches: Vec<_> = list
         .iter()
         .enumerate()
-        .filter(|(_, t)| t.get("name").and_then(Item::as_str) == Some(rule.name.as_str()))
+        .filter(|(_, t)| t.get("name").and_then(Item::as_str) == Some(target_name))
         .map(|(i, _)| i)
         .collect();
     if matches.len() > 1 {
@@ -171,5 +177,44 @@ mod tests {
         assert!(replace(&both, Some("A"), &b).is_err());
         assert!(replace(&text, None, &a).is_err());
         assert!(replace(&text, Some("missing"), &b).is_err());
+    }
+
+    #[test]
+    fn rename_preserves_order_and_rejects_overflowing_u64_conditions() {
+        let a = Rule {
+            name: "A".into(),
+            matcher: crate::Matcher {
+                name: Some("a.exe".into()),
+                ..Default::default()
+            },
+            when: None,
+            actions: vec![Action::EcoQos],
+        };
+        let b = Rule {
+            name: "B".into(),
+            ..a.clone()
+        };
+        let a_renamed = Rule {
+            name: "A2".into(),
+            ..a.clone()
+        };
+        let text = set(&set("", &a).unwrap(), &b).unwrap();
+        let renamed = replace(&text, Some("A"), &a_renamed).unwrap();
+        let names: Vec<String> = Config::from_toml(&renamed)
+            .unwrap()
+            .rules
+            .into_iter()
+            .map(|r| r.name)
+            .collect();
+        assert_eq!(names, ["A2", "B"]);
+
+        let overflow = Rule {
+            when: Some(crate::Condition {
+                memory_above_mb: Some(u64::MAX),
+                ..Default::default()
+            }),
+            ..a
+        };
+        assert!(set("", &overflow).is_err());
     }
 }

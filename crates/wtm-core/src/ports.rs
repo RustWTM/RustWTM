@@ -158,9 +158,13 @@ impl PortUse {
         self.addresses
             .iter()
             .map(|a| {
-                if a.is_unspecified() {
+                let addr = match *a {
+                    IpAddr::V6(v6) => v6.to_ipv4_mapped().map_or(IpAddr::V6(v6), IpAddr::V4),
+                    v4 => v4,
+                };
+                if addr.is_unspecified() {
                     Exposure::AllNetworks
-                } else if a.is_loopback() {
+                } else if addr.is_loopback() {
                     Exposure::ThisPc
                 } else {
                     Exposure::Network
@@ -404,5 +408,19 @@ mod tests {
         assert_eq!(parse_port("localhost:8080"), Some(8080));
         assert_eq!(parse_port(" :5173 "), Some(5173));
         assert_eq!(parse_port("3000"), Some(3000));
+    }
+
+    #[test]
+    fn exposure_unwraps_ipv4_mapped_ipv6_addresses() {
+        let make = |addr: &str| PortUse {
+            protocol: Protocol::Tcp,
+            port: 3000,
+            addresses: vec![addr.parse().unwrap()],
+            pid: 1,
+            connections: 0,
+        };
+        assert_eq!(make("::ffff:0.0.0.0").exposure(), Exposure::AllNetworks);
+        assert_eq!(make("::ffff:127.0.0.1").exposure(), Exposure::ThisPc);
+        assert_eq!(make("::ffff:192.168.1.5").exposure(), Exposure::Network);
     }
 }

@@ -161,6 +161,33 @@ fn op_key(op: &TweakOp, idx: usize) -> String {
     }
 }
 
+/// Whether Windows has the scheduled task; editions differ.
+fn task_exists(task: &str) -> bool {
+    Command::new("schtasks")
+        .args(["/Query", "/TN", task])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .is_ok_and(|out| out.status.success())
+}
+
+/// Enables or disables a task. One this PC does not have needs neither.
+fn switch_task(task: &str, switch: &str) -> Result<(), String> {
+    let out = Command::new("schtasks")
+        .args(["/Change", "/TN", task, switch])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+        .map_err(|e| format!("{task}: {e}"))?;
+    if out.status.success() || !task_exists(task) {
+        return Ok(());
+    }
+    let err = String::from_utf8_lossy(&out.stderr).trim().to_owned();
+    Err(if err.is_empty() {
+        format!("{task}: schtasks {switch} failed")
+    } else {
+        format!("{task}: {err}")
+    })
+}
+
 fn read_op_applied(op: &TweakOp) -> bool {
     match op {
         TweakOp::Reg {
@@ -268,10 +295,7 @@ pub fn apply_tweak(id: &str) -> Result<(), String> {
                         let enabled = !read_op_applied(op);
                         BackupEntry::TaskEnabled(enabled)
                     });
-                    let _ = Command::new("schtasks")
-                        .args(["/Change", "/TN", task, "/Disable"])
-                        .creation_flags(CREATE_NO_WINDOW)
-                        .output();
+                    switch_task(task, "/Disable")?;
                 }
             }
             done += 1;
@@ -295,54 +319,78 @@ pub fn undo_tweak(id: &str) -> Result<(), String> {
         .ok_or_else(|| format!("Unknown tweak: {id}"))?;
 
     let mut backups = load_backups();
-    let Some(entry_map) = backups.remove(tweak.id) else {
+    if !backups.contains_key(tweak.id) {
         return Err("No saved backup exists for this tweak".into());
-    };
+    }
+    let entry_map = backups[tweak.id].clone();
+    let mut errors = Vec::new();
 
     for (idx, op) in tweak.ops.iter().enumerate() {
         let key_id = op_key(op, idx);
         let Some(prev) = entry_map.get(&key_id) else {
             continue;
         };
-        match op {
+        let res: Result<(), String> = match op {
             TweakOp::Reg {
                 hklm, path, name, ..
             } => match prev {
                 BackupEntry::Missing => {
-                    if let Ok(k) = root_key(*hklm).open_subkey_with_flags(path, KEY_WRITE) {
-                        let _ = k.delete_value(name);
+                    match root_key(*hklm).open_subkey_with_flags(path, KEY_WRITE) {
+                        Ok(k) => match k.delete_value(name) {
+                            Ok(()) => Ok(()),
+                            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                            Err(e) => Err(format!("{path}\\{name}: {e}")),
+                        },
+                        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                        Err(e) => Err(format!("{path}: {e}")),
                     }
                 }
-                BackupEntry::Dword(v) => {
-                    if let Ok((k, _)) = root_key(*hklm).create_subkey(path) {
-                        k.set_value(name, v).map_err(|e| e.to_string())?;
-                    }
-                }
-                BackupEntry::String(v) => {
-                    if let Ok((k, _)) = root_key(*hklm).create_subkey(path) {
-                        k.set_value(name, v).map_err(|e| e.to_string())?;
-                    }
-                }
-                _ => {}
+                BackupEntry::Dword(v) => root_key(*hklm)
+                    .create_subkey(path)
+                    .and_then(|(k, _)| k.set_value(name, v))
+                    .map_err(|e| format!("{path}\\{name}: {e}")),
+                BackupEntry::String(v) => root_key(*hklm)
+                    .create_subkey(path)
+                    .and_then(|(k, _)| k.set_value(name, v))
+                    .map_err(|e| format!("{path}\\{name}: {e}")),
+                _ => Ok(()),
             },
             TweakOp::HkcuEmptyKey(path) => {
                 if matches!(prev, BackupEntry::KeyExisted(false)) {
-                    let _ = root_key(false).delete_subkey_all(path);
+                    match root_key(false).delete_subkey_all(path) {
+                        Ok(()) => Ok(()),
+                        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+                        Err(e) => Err(format!("{path}: {e}")),
+                    }
+                } else {
+                    Ok(())
                 }
             }
             TweakOp::DisableTask(task) => {
                 if matches!(prev, BackupEntry::TaskEnabled(true)) {
-                    let _ = Command::new("schtasks")
-                        .args(["/Change", "/TN", task, "/Enable"])
-                        .creation_flags(CREATE_NO_WINDOW)
-                        .output();
+                    switch_task(task, "/Enable")
+                } else {
+                    Ok(())
                 }
             }
+        };
+        if let Err(e) = res {
+            errors.push(e);
+        } else if let Some(saved) = backups.get_mut(tweak.id) {
+            saved.remove(&key_id);
         }
     }
 
+    // What failed stays saved, so undoing can be tried again.
+    if errors.is_empty() {
+        backups.remove(tweak.id);
+    }
     save_backups(&backups)?;
-    Ok(())
+    if errors.is_empty() {
+        Ok(())
+    } else {
+        Err(errors.join("; "))
+    }
 }
 
 /// Returns all tweaks applicable to the current Windows version along with their live status.
@@ -728,5 +776,13 @@ mod tests {
             assert!(ids.insert(t.id), "duplicate tweak id: {}", t.id);
             assert!(!t.ops.is_empty(), "empty ops for {}", t.id);
         }
+    }
+
+    #[test]
+    fn a_task_this_pc_does_not_have_needs_no_switching() {
+        let task = r"\RustWTM-test\does-not-exist";
+        assert!(!task_exists(task));
+        assert_eq!(switch_task(task, "/Disable"), Ok(()));
+        assert!(read_op_applied(&TweakOp::DisableTask(task)));
     }
 }

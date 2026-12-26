@@ -8,6 +8,7 @@ use std::os::windows::fs::MetadataExt;
 use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
+use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
@@ -149,33 +150,61 @@ impl RiskFinding {
     }
 }
 
-fn windir_lower() -> String {
-    std::env::var("WINDIR")
-        .unwrap_or_else(|_| r"C:\Windows".into())
-        .to_lowercase()
+fn normalize_path_lower(s: &str) -> PathBuf {
+    let lower = s.replace('/', "\\").to_lowercase();
+    let mut out = PathBuf::new();
+    for c in Path::new(&lower).components() {
+        match c {
+            std::path::Component::CurDir => {}
+            std::path::Component::ParentDir => {
+                out.pop();
+            }
+            other => out.push(other),
+        }
+    }
+    out
+}
+
+fn windir_norm() -> &'static Path {
+    static WINDIR: OnceLock<PathBuf> = OnceLock::new();
+    WINDIR.get_or_init(|| {
+        let dir = std::env::var("WINDIR").unwrap_or_else(|_| r"C:\Windows".into());
+        normalize_path_lower(&dir)
+    })
+}
+
+fn self_dir_norm() -> Option<&'static Path> {
+    static SELF_DIR: OnceLock<Option<PathBuf>> = OnceLock::new();
+    SELF_DIR
+        .get_or_init(|| {
+            let exe = std::env::current_exe().ok()?;
+            let dir = exe.parent()?;
+            Some(normalize_path_lower(&dir.to_string_lossy()))
+        })
+        .as_deref()
 }
 
 /// Whether `path` is `dir` or inside it, by whole path components and
-/// ignoring case: `C:\WindowsUpdate` is not inside `C:\Windows`.
+/// ignoring case: `C:\WindowsUpdate` is not inside `C:\Windows`, and
+/// `C:\Windows\..\Users\a.exe` is not inside `C:\Windows`.
+#[cfg(test)]
 fn is_within(path: &str, dir: &str) -> bool {
-    Path::new(&path.to_lowercase()).starts_with(dir.to_lowercase())
+    normalize_path_lower(path).starts_with(normalize_path_lower(dir))
+}
+
+fn is_within_norm(path: &str, dir_norm: &Path) -> bool {
+    normalize_path_lower(path).starts_with(dir_norm)
 }
 
 fn is_self_path(path: &str) -> bool {
-    let Ok(exe) = std::env::current_exe() else {
-        return false;
-    };
-    let Some(dir) = exe.parent() else {
-        return false;
-    };
-    is_within(path, &dir.to_string_lossy())
+    self_dir_norm().is_some_and(|dir| is_within_norm(path, dir))
 }
 
 fn is_removable_target(path: &str) -> bool {
     if path.is_empty() || is_self_path(path) {
         return false;
     }
-    if is_within(path, &windir_lower()) {
+    if is_within_norm(path, windir_norm()) {
         return false;
     }
     Path::new(path).is_file()
@@ -194,9 +223,10 @@ pub fn assess_process_risk(
     if is_self_path(exe_path) {
         return (RiskLevel::Safe, "RustWTM".into());
     }
-    let stem = name.strip_suffix(".exe").unwrap_or(name).to_lowercase();
+    let lower_name = name.to_ascii_lowercase();
+    let stem = lower_name.strip_suffix(".exe").unwrap_or(&lower_name);
     let lower = exe_path.to_lowercase();
-    if SYSTEM_PROCESS_NAMES.contains(&stem.as_str()) && !is_within(exe_path, &windir_lower()) {
+    if SYSTEM_PROCESS_NAMES.contains(&stem) && !is_within_norm(exe_path, windir_norm()) {
         return (
             RiskLevel::Suspicious,
             "Imitates a Windows system process name outside the Windows directory".into(),
@@ -241,8 +271,8 @@ pub fn extract_exe_path(cmd: &str) -> Option<String> {
     }
     let candidate = if let Some(rest) = trimmed.strip_prefix('"') {
         rest.split('"').next().unwrap_or("")
-    } else if let Some(idx) = trimmed.to_lowercase().find(".exe") {
-        &trimmed[..idx + 4]
+    } else if let Some(end) = find_exe_end(trimmed) {
+        &trimmed[..end]
     } else {
         trimmed.split_whitespace().next().unwrap_or("")
     };
@@ -254,7 +284,25 @@ pub fn extract_exe_path(cmd: &str) -> Option<String> {
     }
 }
 
+fn find_exe_end(trimmed: &str) -> Option<usize> {
+    let lower = trimmed.to_ascii_lowercase();
+    let mut from = 0;
+    while let Some(rel) = lower[from..].find(".exe") {
+        let end = from + rel + 4;
+        if end == lower.len()
+            || lower[end..].starts_with(|c: char| c.is_whitespace() || matches!(c, ',' | '"'))
+        {
+            return Some(end);
+        }
+        from = end;
+    }
+    None
+}
+
 fn expand_env_vars(input: &str) -> String {
+    if !input.contains('%') {
+        return input.to_owned();
+    }
     let mut out = input.to_owned();
     for var in [
         "SystemRoot",
@@ -267,9 +315,13 @@ fn expand_env_vars(input: &str) -> String {
         "TEMP",
         "USERPROFILE",
     ] {
+        if !out.contains('%') {
+            break;
+        }
         if let Ok(val) = std::env::var(var) {
             let pat = format!("%{var}%");
-            if let Some(pos) = out.to_lowercase().find(&pat.to_lowercase()) {
+            let pat_lower = pat.to_ascii_lowercase();
+            if let Some(pos) = out.to_ascii_lowercase().find(&pat_lower) {
                 out.replace_range(pos..pos + pat.len(), &val);
             }
         }
@@ -902,5 +954,45 @@ mod tests {
     fn detects_double_extensions() {
         assert!(has_double_extension(Path::new("invoice.pdf.exe")));
         assert!(!has_double_extension(Path::new("setup.exe")));
+    }
+
+    #[test]
+    fn risk_checks_handle_unicode_case_traversal_and_exe_boundaries() {
+        // Unicode lowercase expansion must never panic or corrupt.
+        let _ = extract_exe_path(r"C:\İ\a.exe");
+        let expanded = expand_env_vars(r"C:\İ\%TEMP%\a.exe");
+        assert!(expanded.starts_with(r"C:\İ\"), "{expanded}");
+        assert!(expanded.ends_with(r"\a.exe"), "{expanded}");
+        assert!(!expanded.contains("%TEMP%"), "{expanded}");
+
+        // Uppercase .EXE system name imitation must still be Suspicious.
+        let sig = Signature::Signed {
+            signer: Some("Acme".into()),
+            catalog: false,
+        };
+        let (level, _) = assess_process_risk(
+            "SVCHOST.EXE",
+            r"C:\Users\alice\AppData\Local\Temp\SVCHOST.EXE",
+            Some(&sig),
+        );
+        assert_eq!(level, RiskLevel::Suspicious);
+
+        // Dot-dot traversal out of Windows must not satisfy is_within.
+        assert!(!is_within(
+            r"C:\Windows\..\Users\alice\Temp\svchost.exe",
+            r"C:\Windows"
+        ));
+
+        // Word-boundary .exe scan preserves paths with .exe in directory names.
+        assert_eq!(
+            find_exe_end(r"C:\dir.exe\payload.exe --arg"),
+            Some(r"C:\dir.exe\payload.exe".len())
+        );
+        assert_eq!(find_exe_end(r"C:\dir\app.exe.bak"), None);
+        // An argument may follow a comma without a space.
+        assert_eq!(
+            find_exe_end(r"C:\dir\app.exe,-1"),
+            Some(r"C:\dir\app.exe".len())
+        );
     }
 }
