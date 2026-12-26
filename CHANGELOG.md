@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.3] - 2026-12-26
+
+[Release scope and validation](docs/0.46.3-review.md)
+
 ### Fixed
 
 - **Ending a process tree spares other programs**: when the process ID already
