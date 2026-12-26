@@ -6,6 +6,10 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.46.4] - 2026-12-26
+
+[Release scope and validation](docs/0.46.4-review.md)
+
 ### Fixed
 
 - **The last hour of the incident replay ends now**: its newest minute was
