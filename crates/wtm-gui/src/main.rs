@@ -35,6 +35,7 @@ mod hold;
 mod i18n;
 mod incidents;
 mod installed_apps;
+mod interpreter;
 mod inventory;
 mod kept;
 mod kill_tab;
