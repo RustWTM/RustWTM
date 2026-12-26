@@ -489,7 +489,7 @@ impl<A: Api, H: Host> Bot<A, H> {
                 .and_then(|u| u.last())
                 .and_then(|u| u["update_id"].as_i64())
             {
-                self.offset = id + 1;
+                self.offset = id.saturating_add(1);
             }
             self.caught_up = true;
         }
@@ -564,7 +564,7 @@ impl<A: Api, H: Host> Bot<A, H> {
                 self.set_config(cfg);
             }
             if let Some(id) = update["update_id"].as_i64() {
-                self.offset = self.offset.max(id + 1);
+                self.offset = self.offset.max(id.saturating_add(1));
             }
             match self.handle(update) {
                 Err(ApiError::Other(e)) => debug!(error = %e, "telegram reply failed"),
@@ -1452,9 +1452,13 @@ impl<A: Api, H: Host> Bot<A, H> {
             Ok(()) => {
                 self.host
                     .note(format!("Telegram: {} service {name}", verb.to_lowercase()));
-                Reply::text(format!("✅ {verb} {}.", esc(name)))
+                Reply::text(format!("✅ {verb} {}.", esc(&clip(name, 64))))
             }
-            Err(e) => Reply::text(format!("❌ {}: {}", esc(name), esc(&e))),
+            Err(e) => Reply::text(format!(
+                "❌ {}: {}",
+                esc(&clip(name, 64)),
+                esc(&clip(&e, 500))
+            )),
         }
     }
 
@@ -1634,7 +1638,24 @@ impl<A: Api, H: Host> Bot<A, H> {
                         .iter()
                         .map(|t| self.pause(t, Command::Suspend))
                         .collect();
-                    Pressed::Edit(Reply::text(esc(&lines.join("\n"))))
+                    let mut out = String::new();
+                    let mut shown = 0usize;
+                    for line in &lines {
+                        let escaped = esc(line);
+                        let add = escaped.len() + usize::from(!out.is_empty());
+                        if out.len() + add > MAX_TEXT - 64 {
+                            break;
+                        }
+                        if !out.is_empty() {
+                            out.push('\n');
+                        }
+                        out.push_str(&escaped);
+                        shown += 1;
+                    }
+                    if shown < lines.len() {
+                        out.push_str(&format!("\n…and {} more", lines.len() - shown));
+                    }
+                    Pressed::Edit(Reply::text(out))
                 }
                 Some(p) => Pressed::Edit(Reply::text(self.end(chat, &p.targets, tree == "1"))),
                 None => Pressed::Edit(Reply::text(
@@ -2937,5 +2958,25 @@ mod tests {
                 .text
                 .contains("Unknown command /bogus.")
         );
+    }
+
+    #[test]
+    fn service_cmd_clips_long_names_and_errors() {
+        let (mut b, _) = bot(true);
+        let long = "&".repeat(1000);
+        let r = b.command(ME, true, &format!("/startsvc {long}"));
+        assert!(
+            r.text.chars().count() <= 4096,
+            "service_cmd reply overflowed Telegram limit: {} chars",
+            r.text.chars().count()
+        );
+    }
+
+    #[test]
+    fn huge_update_id_does_not_overflow_offset() {
+        let (mut b, _) = bot(false);
+        b.api.backlog = vec![message(i64::MAX, ME, "/top")];
+        b.tick().unwrap();
+        assert_eq!(b.offset, i64::MAX);
     }
 }

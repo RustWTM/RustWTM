@@ -788,8 +788,11 @@ impl Placer {
         match self.seen.get(&key) {
             // Gone, but not for long: it counts if it ran for the hold
             // before it left. The time since does not count as running.
-            Some(seen) if now.duration_since(seen.last) < hold => {
-                seen.last.duration_since(seen.since) >= hold
+            Some(seen)
+                if seen.last.duration_since(seen.since) >= hold
+                    && now.duration_since(seen.last) < hold =>
+            {
+                true
             }
             Some(_) => {
                 self.seen.remove(&key);
@@ -1795,5 +1798,38 @@ strict = true
                 "at {s} s"
             );
         }
+    }
+
+    #[test]
+    fn brief_absence_before_hold_completes_restarts_hold_timer() {
+        let mut placer = Placer::new(config(
+            r#"
+            [[reserve_cores]]
+            name = "Audio"
+            app = "reaper.exe"
+            cores = 2
+            hold_secs = 5
+            "#,
+        ));
+        let mut world = World::new(vec![proc(10, 1, "reaper.exe"), proc(20, 1, "other.exe")]);
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+        // Sighted at t=0, absent t=1..4, returns at t=4 -> must NOT activate at t=5.
+        world.plan(&mut placer, at(0));
+        world.procs.retain(|p| p.name != "reaper.exe");
+        for s in 1..4 {
+            assert_eq!(cpus_of(&world.plan(&mut placer, at(s)), 20), None);
+        }
+        world.procs.push(proc(10, 1, "reaper.exe"));
+        assert_eq!(
+            cpus_of(&world.plan(&mut placer, at(4)), 20),
+            None,
+            "returning at t=4 must not activate immediately"
+        );
+        assert_eq!(
+            cpus_of(&world.plan(&mut placer, at(5)), 20),
+            None,
+            "absent gap time must not count toward hold_secs"
+        );
     }
 }

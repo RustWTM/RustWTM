@@ -145,8 +145,11 @@ pub fn http_body(raw: &[u8]) -> Result<Vec<u8>, String> {
             chunked = true;
         }
         if key.eq_ignore_ascii_case("content-length") {
-            let n = value
-                .trim()
+            let trimmed = value.trim();
+            if trimmed.is_empty() || !trimmed.bytes().all(|b| b.is_ascii_digit()) {
+                return Err("Invalid Docker content length".into());
+            }
+            let n = trimmed
                 .parse::<usize>()
                 .map_err(|_| "Invalid Docker content length")?;
             if length.is_some_and(|old| old != n) {
@@ -167,8 +170,12 @@ pub fn http_body(raw: &[u8]) -> Result<Vec<u8>, String> {
                 .position(|w| w == b"\r\n")
                 .ok_or("Incomplete Docker chunk")?;
             let line = std::str::from_utf8(&body[..end]).map_err(|_| "Invalid Docker chunk")?;
-            let size = usize::from_str_radix(line.split(';').next().unwrap_or(""), 16)
-                .map_err(|_| "Invalid Docker chunk size")?;
+            let size_str = line.split(';').next().unwrap_or("").trim();
+            if size_str.is_empty() || !size_str.bytes().all(|b| b.is_ascii_hexdigit()) {
+                return Err("Invalid Docker chunk size".into());
+            }
+            let size =
+                usize::from_str_radix(size_str, 16).map_err(|_| "Invalid Docker chunk size")?;
             body = &body[end + 2..];
             if size == 0 {
                 loop {
@@ -1130,5 +1137,20 @@ mod tests {
             ..Default::default()
         };
         assert_eq!(no_cores.cpu_share(), Some(40.0));
+    }
+
+    #[test]
+    fn http_body_rejects_leading_plus_in_lengths() {
+        assert!(http_body(b"HTTP/1.1 200 OK\r\nContent-Length: +2\r\n\r\n{}").is_err());
+        assert!(
+            http_body(
+                b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n+2\r\n{}\r\n0\r\n\r\n"
+            )
+            .is_err()
+        );
+        assert_eq!(
+            http_body(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}").unwrap(),
+            b"{}"
+        );
     }
 }

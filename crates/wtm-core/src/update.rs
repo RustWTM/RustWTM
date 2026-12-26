@@ -154,7 +154,7 @@ fn latest_from(url: &str) -> Result<Release, String> {
 /// The hash in a `sha256sum`-style line: `<64 hex digits>  <file name>`.
 pub fn parse_sha256(text: &str) -> Option<[u8; 32]> {
     let hex = text.split_whitespace().next()?;
-    if hex.len() != 64 {
+    if hex.len() != 64 || !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
         return None;
     }
     let mut out = [0u8; 32];
@@ -187,11 +187,7 @@ pub fn download(release: &Release, dir: &Path) -> Result<Download, String> {
             "the download does not match its published checksum; nothing was installed".into(),
         );
     }
-    let name = msi_url
-        .rsplit('/')
-        .next()
-        .filter(|n| !n.is_empty())
-        .unwrap_or("RustWTM.msi");
+    let name = download_filename(msi_url);
     std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     let path = dir.join(name);
     std::fs::write(&path, msi).map_err(|e| format!("cannot save {}: {e}", path.display()))?;
@@ -199,6 +195,24 @@ pub fn download(release: &Release, dir: &Path) -> Result<Download, String> {
         path,
         sha256: expected,
     })
+}
+
+/// Extracts a safe single-component installer filename from `url`, rejecting
+/// query strings, traversal segments, drive prefixes, and Windows-illegal chars.
+fn download_filename(url: &str) -> &str {
+    let without_query = url.split(['?', '#']).next().unwrap_or(url);
+    let candidate = without_query.rsplit(['/', '\\']).next().unwrap_or("");
+    let invalid = candidate.is_empty()
+        || candidate == "."
+        || candidate == ".."
+        || candidate.bytes().any(|b| {
+            b < 0x20
+                || matches!(
+                    b,
+                    b'<' | b'>' | b':' | b'"' | b'/' | b'\\' | b'|' | b'?' | b'*'
+                )
+        });
+    if invalid { "RustWTM.msi" } else { candidate }
 }
 
 /// Whether `exe` runs from the folder the MSI installed RustWTM into (only
@@ -1164,5 +1178,34 @@ mod tests {
             "'C:\\Users\\O\u{2019}\u{2019}Brien \u{2018}\u{2018}\u{201A}\u{201A}\u{201B}\u{201B}'"
         );
         assert_eq!(ps_quote("\u{201C}x\u{201D}"), "'\u{201C}x\u{201D}'");
+    }
+
+    #[test]
+    fn parse_sha256_rejects_leading_plus_sign() {
+        let bad = "+a".repeat(32);
+        assert_eq!(bad.len(), 64);
+        assert_eq!(parse_sha256(&bad), None);
+        assert_eq!(parse_sha256(&"ab".repeat(32)), Some([0xab; 32]));
+    }
+
+    #[test]
+    fn download_filename_blocks_traversal_and_query_strings() {
+        assert_eq!(
+            download_filename("https://example.test/RustWTM-0.8.1-x64.msi"),
+            "RustWTM-0.8.1-x64.msi"
+        );
+        assert_eq!(
+            download_filename("https://example.test/a.msi?token=1"),
+            "a.msi"
+        );
+        assert_eq!(
+            download_filename("https://example.test/..\\escaped.msi"),
+            "escaped.msi"
+        );
+        assert_eq!(download_filename("https://example.test/.."), "RustWTM.msi");
+        assert_eq!(
+            download_filename("https://example.test/C:evil.msi"),
+            "RustWTM.msi"
+        );
     }
 }

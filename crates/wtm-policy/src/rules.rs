@@ -310,9 +310,14 @@ impl RuleEngine {
                 let key = (idx, (p.pid, p.create_time));
                 // State is only kept for processes a rule matches, not for
                 // every rule and process pair.
-                if self.state.get(&key).is_some_and(|s| s.fired)
-                    || !rule.matcher.details_match(i, p, &mut details)
-                {
+                if self.state.get(&key).is_some_and(|s| s.fired) {
+                    continue;
+                }
+                if !rule.matcher.details_match(i, p, &mut details) {
+                    // The time it did not match does not count as holding.
+                    if let Some(s) = self.state.get_mut(&key) {
+                        s.since = None;
+                    }
                     continue;
                 }
                 let state = self.state.entry(key).or_default();
@@ -742,5 +747,55 @@ mod tests {
             ..Default::default()
         });
         assert!(r.validate().is_ok());
+    }
+
+    #[test]
+    fn transient_detail_mismatch_resets_condition_timer() {
+        let cond = Condition {
+            cpu_above: Some(10.0),
+            for_secs: 5,
+            ..Default::default()
+        };
+        let mut r = rule(Some("app.exe"), None, Some(cond));
+        r.matcher.cmdline = Some("worker".into());
+        r.actions = vec![Action::EcoQos];
+        let mut engine = RuleEngine::new(vec![r]);
+        let p = proc(1, "app.exe", 20.0, 0);
+        let t0 = Instant::now();
+        let at = |s: u64| t0 + Duration::from_secs(s);
+
+        assert!(
+            engine
+                .evaluate(
+                    at(0),
+                    std::slice::from_ref(&p),
+                    &mut |_, _| Some("app.exe worker".into()),
+                    false,
+                )
+                .is_empty()
+        );
+        // Detail stops matching between t=1..4.
+        assert!(
+            engine
+                .evaluate(
+                    at(3),
+                    std::slice::from_ref(&p),
+                    &mut |_, _| Some("app.exe other".into()),
+                    false,
+                )
+                .is_empty()
+        );
+        // Detail matches again at t=5: timer must have restarted, so no firing yet.
+        assert!(
+            engine
+                .evaluate(
+                    at(5),
+                    std::slice::from_ref(&p),
+                    &mut |_, _| Some("app.exe worker".into()),
+                    false,
+                )
+                .is_empty(),
+            "transient detail mismatch must reset for_secs timer"
+        );
     }
 }

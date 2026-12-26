@@ -182,12 +182,19 @@ impl PipeConnection {
     ///
     /// The client must have sent data before impersonation is possible.
     pub fn as_client<T>(&self, f: impl FnOnce() -> T) -> Result<T> {
+        struct RevertOnDrop;
+        impl Drop for RevertOnDrop {
+            fn drop(&mut self) {
+                // SAFETY: undoes the impersonation above. Continuing with the
+                // client's token would be a privilege bug, so failure is fatal.
+                unsafe { RevertToSelf() }.expect("RevertToSelf failed");
+            }
+        }
         // SAFETY: valid, connected pipe handle.
         unsafe { ImpersonateNamedPipeClient(raw(&self.file))? };
+        let revert = RevertOnDrop;
         let out = f();
-        // SAFETY: undoes the impersonation above. Continuing with the
-        // client's token would be a privilege bug, so failure is fatal.
-        unsafe { RevertToSelf() }.expect("RevertToSelf failed");
+        drop(revert);
         Ok(out)
     }
 
@@ -363,5 +370,44 @@ mod tests {
         conn.read_exact(&mut buf).unwrap();
         assert_eq!(&buf, b"ok");
         client.join().unwrap().unwrap();
+    }
+
+    #[test]
+    fn as_client_reverts_impersonation_on_panic() {
+        let name = format!(
+            r"\\.\pipe\wtm-test-impersonate-panic-{}",
+            std::process::id()
+        );
+        let mut listener = PipeListener::bind(&name, SDDL).unwrap();
+        let client_name = name.clone();
+        let client = std::thread::spawn(move || {
+            let mut c = open_client(&client_name).unwrap();
+            c.write_all(b"x").unwrap();
+        });
+        let mut conn = listener.accept().unwrap();
+        let mut buf = [0u8; 1];
+        conn.read_exact(&mut buf).unwrap();
+        client.join().unwrap();
+
+        assert!(
+            crate::security::thread_user_sid().is_err(),
+            "thread must not start impersonating"
+        );
+        conn.as_client(|| ()).unwrap();
+        assert!(crate::security::thread_user_sid().is_err());
+
+        let panicked = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _ = conn.as_client(|| panic!("boom"));
+        }));
+        assert!(panicked.is_err());
+        let still_impersonating = crate::security::thread_user_sid().is_ok();
+        if still_impersonating {
+            // SAFETY: restore the test thread if unpatched code leaked impersonation.
+            let _ = unsafe { RevertToSelf() };
+        }
+        assert!(
+            !still_impersonating,
+            "as_client must revert impersonation even when the closure panics"
+        );
     }
 }

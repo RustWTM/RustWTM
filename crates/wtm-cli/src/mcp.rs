@@ -38,9 +38,28 @@ impl Server {
         // A message without a method is a client's answer (or junk): never
         // answered, as JSON-RPC requires.
         let method = message.get("method")?;
-        let id = message.get("id").cloned();
-        let params = message.get("params").cloned().unwrap_or(Value::Null);
-        let id = id?;
+        let id = message.get("id").cloned()?;
+        if !id.is_string() && !id.is_number() {
+            return Some(error_reply(
+                -32600,
+                "invalid request: `id` must be a string or a number",
+            ));
+        }
+        let params = match message.get("params") {
+            // Some clients send `null` where there are none.
+            None | Some(Value::Null) => Value::Null,
+            Some(p) if p.is_object() => p.clone(),
+            Some(_) => {
+                return Some(json!({
+                    "jsonrpc": "2.0",
+                    "id": id,
+                    "error": {
+                        "code": -32602,
+                        "message": "invalid params: expected an object",
+                    },
+                }));
+            }
+        };
         let result = match method.as_str() {
             _ if message.get("jsonrpc").and_then(Value::as_str) != Some("2.0") => Err((
                 -32600,
@@ -416,5 +435,22 @@ mod tests {
         run("{not json\n".as_bytes(), &mut out, false).unwrap();
         let reply: Value = serde_json::from_slice(&out).unwrap();
         assert_eq!(reply["error"]["code"], -32700);
+    }
+
+    #[test]
+    fn rejects_invalid_request_id_and_non_object_params() {
+        let replies = talk(
+            &[
+                json!({ "jsonrpc": "2.0", "id": true, "method": "ping" }),
+                json!({ "jsonrpc": "2.0", "id": [1], "method": "ping" }),
+                json!({ "jsonrpc": "2.0", "id": 1, "method": "initialize", "params": 42 }),
+                json!({ "jsonrpc": "2.0", "id": "ok", "method": "ping", "params": null }),
+            ],
+            false,
+        );
+        assert_eq!(replies[0]["error"]["code"], -32600);
+        assert_eq!(replies[1]["error"]["code"], -32600);
+        assert_eq!(replies[2]["error"]["code"], -32602);
+        assert!(replies[3]["result"].is_object());
     }
 }
