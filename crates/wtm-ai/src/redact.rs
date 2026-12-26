@@ -63,9 +63,37 @@ fn name_char(c: char) -> bool {
     c.is_ascii_alphanumeric() || matches!(c, '_' | '-' | '.')
 }
 
-/// Where a value after `=` ends inside one token.
+/// Where an unquoted value after `=` ends inside one token.
 fn value_end(c: char) -> bool {
-    matches!(c, '&' | ';' | ',' | '"' | '\'')
+    matches!(c, '&' | ';' | ',')
+}
+
+/// Whether the quote `q` at byte `at` is escaped (`\"`), as Windows programs
+/// read their arguments.
+fn escaped(text: &str, at: usize, q: char) -> bool {
+    q == '"' && text[..at].bytes().rev().take_while(|b| *b == b'\\').count() % 2 == 1
+}
+
+/// Where `text` closes the quote `q`.
+fn closing_quote(text: &str, q: char) -> Option<usize> {
+    text.match_indices(q)
+        .map(|(at, _)| at)
+        .find(|&at| !escaped(text, at, q))
+}
+
+/// The quote open after `text`, when `open` was open before it. An apostrophe
+/// opens one only where a value starts, not inside a word (`O'Brien`).
+fn quote_after(open: Option<char>, text: &str) -> Option<char> {
+    let mut before = None;
+    text.char_indices().fold(open, |open, (at, c)| {
+        let starts = c == '"' || matches!(before, None | Some('=' | ':' | ';' | ','));
+        before = Some(c);
+        match open {
+            None if matches!(c, '"' | '\'') && starts && !escaped(text, at, c) => Some(c),
+            Some(q) if q == c && !escaped(text, at, c) => None,
+            _ => open,
+        }
+    })
 }
 
 /// What [`redact`] does, with the account name to hide given explicitly.
@@ -86,10 +114,15 @@ impl Redactor {
     pub fn redact(&self, text: &str) -> String {
         let mut out = String::with_capacity(text.len());
         let mut secret_next = false;
+        // The quote a masked value runs to, and the one around the current word.
         let mut open_quote: Option<char> = None;
+        let mut outer: Option<char> = None;
         let mut rest = text;
         while !rest.is_empty() {
             let space = rest.len() - rest.trim_start().len();
+            if rest[..space].contains(['\r', '\n']) {
+                outer = None;
+            }
             // A quote left open (a clipped command line) ends with its line:
             // it must not hide everything after it.
             if open_quote.is_some()
@@ -108,24 +141,31 @@ impl Redactor {
                 continue;
             }
             if let Some(q) = open_quote {
-                if let Some(close) = token.find(q) {
-                    out.push_str(&token[close..]);
-                    open_quote = None;
-                }
+                let Some(close) = closing_quote(token, q) else {
+                    outer = quote_after(outer, token);
+                    continue;
+                };
+                // What follows the quote may hold another secret.
+                let after = close + q.len_utf8();
+                out.push(q);
+                outer = quote_after(outer, &token[..after]);
+                open_quote = None;
+                rest = &text[text.len() - rest.len() - (token.len() - after)..];
                 continue;
             }
+            let around = outer;
+            outer = quote_after(outer, token);
             if secret_next && !token.starts_with('-') {
                 // `--password "my secret"`: up to the closing quote.
-                open_quote = token
-                    .chars()
-                    .next()
-                    .filter(|q| matches!(q, '"' | '\'') && !token[1..].contains(*q));
+                open_quote = token.chars().next().filter(|q| {
+                    matches!(q, '"' | '\'') && closing_quote(&token[1..], *q).is_none()
+                });
                 out.extend(open_quote);
                 out.push_str(MASK);
                 secret_next = false;
                 continue;
             }
-            let (masked, flag, quote) = token_redacted(token);
+            let (masked, flag, quote) = token_redacted(token, around);
             secret_next = flag;
             open_quote = quote;
             out.push_str(&masked);
@@ -149,8 +189,9 @@ pub fn redact(text: &str) -> String {
 
 /// One whitespace-free token, masked; whether the next token is the
 /// value of a secret flag (`--password hunter2`, `Bearer abc`); and any
-/// unclosed quote opened by a secret assignment (`--password="my secret"`).
-fn token_redacted(token: &str) -> (String, bool, Option<char>) {
+/// quote a masked value leaves open (`--password="my secret"`). `outer` is the
+/// quote around the token, opened by an earlier one.
+fn token_redacted(token: &str, outer: Option<char>) -> (String, bool, Option<char>) {
     let bare = token.trim_matches(|c| c == '"' || c == '\'');
     // A flag naming a secret, its value in the next token.
     let flag = bare.trim_start_matches(['-', '/']);
@@ -163,19 +204,11 @@ fn token_redacted(token: &str) -> (String, bool, Option<char>) {
     if looks_like_token(bare) {
         return (token.replacen(bare, MASK, 1), false, None);
     }
+    let after = quote_after(outer, token);
     let token = url_credentials(token);
-    let (token, open_quote) = assignments_with_quote(&token);
-    let (token, colon_quote) = colon_flag(&token);
+    let (token, open_quote) = assignments(&token, outer, after);
+    let (token, colon_quote) = colon_flag(&token, outer, after);
     (token, false, open_quote.or(colon_quote))
-}
-
-/// The quote `text` opens and does not close.
-fn unclosed_quote(text: &str) -> Option<char> {
-    text.chars().fold(None, |open, c| match open {
-        None if matches!(c, '"' | '\'') => Some(c),
-        Some(q) if q == c => None,
-        _ => open,
-    })
 }
 
 /// `scheme://user:pass@host` without the user and password.
@@ -197,8 +230,9 @@ fn url_credentials(token: &str) -> String {
 }
 
 /// `name=value` pairs (also inside query strings) with secret names masked,
-/// returning any unclosed quote opened by a secret value.
-fn assignments_with_quote(token: &str) -> (String, Option<char>) {
+/// returning the quote a secret value leaves open. `outer` and `after` are the
+/// quotes open before and after the token.
+fn assignments(token: &str, outer: Option<char>, after: Option<char>) -> (String, Option<char>) {
     let mut out = String::with_capacity(token.len());
     let chars: Vec<(usize, char)> = token.char_indices().collect();
     let mut i = 0;
@@ -213,19 +247,29 @@ fn assignments_with_quote(token: &str) -> (String, Option<char>) {
             }
             let name = &token[chars[j].0.min(pos)..pos];
             if is_secret_name(name.trim_start_matches(['-', '/'])) {
-                // A quoted value (`name="v"`) runs to its closing quote.
+                let around = quote_after(outer, &token[..pos]);
+                // A quoted value (`name="v"`) runs to its closing quote, and
+                // so does a flag in quotes of its own (`"--name=v"`).
                 let quote = chars
                     .get(i + 1)
                     .map(|c| c.1)
-                    .filter(|c| matches!(c, '"' | '\''));
+                    .filter(|c| matches!(c, '"' | '\'') && around != Some(*c));
+                let lead = token[..chars[j].0].trim_end_matches('/');
+                let flag = name.starts_with('-') || lead.len() < chars[j].0;
+                let whole = around.filter(|q| flag && lead.ends_with(*q));
                 let start = i + 1 + usize::from(quote.is_some());
+                let ends = |(at, c): (usize, char)| match quote.or(whole) {
+                    Some(q) => c == q && !escaped(token, at, q),
+                    None => value_end(c) || (around == Some(c) && !escaped(token, at, c)),
+                };
                 let mut k = start;
-                while k < chars.len() && !quote.map_or(value_end(chars[k].1), |q| chars[k].1 == q) {
+                while k < chars.len() && !ends(chars[k]) {
                     k += 1;
                 }
                 if k == chars.len() {
-                    // Also a quote around the whole argument (`"name=my v"`).
-                    open_quote = quote.or_else(|| unclosed_quote(&token[..pos]));
+                    // A flag of a command inside quotes (`cmd /c "a --key=v"`)
+                    // ends with its word, a connection string with its quote.
+                    open_quote = quote.or(after.filter(|_| !flag || outer.is_none()));
                 }
                 if k > start {
                     let value_at = chars.get(start).map_or(token.len(), |c| c.0);
@@ -244,8 +288,9 @@ fn assignments_with_quote(token: &str) -> (String, Option<char>) {
 }
 
 /// `/password:hunter2`, `--password:hunter2`, `-pwd:s3cret`, and quoted
-/// variants, with any quote the value leaves open.
-fn colon_flag(token: &str) -> (String, Option<char>) {
+/// variants, with the quote the value leaves open. `outer` and `after` are the
+/// quotes open before and after the token.
+fn colon_flag(token: &str, outer: Option<char>, after: Option<char>) -> (String, Option<char>) {
     let lead_len = token
         .bytes()
         .take_while(|b| matches!(b, b'"' | b'\''))
@@ -265,13 +310,15 @@ fn colon_flag(token: &str) -> (String, Option<char>) {
         Some((name, value)) if !value.is_empty() && is_secret_name(name) => {
             let quote = value.chars().next().filter(|c| matches!(c, '"' | '\''));
             let (opening, value) = value.split_at(usize::from(quote.is_some()));
-            let open = quote
-                .or_else(|| unclosed_quote(lead))
-                .filter(|q| !value.contains(*q));
+            let open = match quote {
+                Some(q) => quote.filter(|_| closing_quote(value, q).is_none()),
+                None => after.filter(|_| outer.is_none()),
+            };
+            // Quotes at the end stay, unless the value goes on.
             let trail_len = value
                 .bytes()
                 .rev()
-                .take_while(|b| matches!(b, b'"' | b'\''))
+                .take_while(|b| open.is_none() && matches!(b, b'"' | b'\''))
                 .count();
             let trail = &value[value.len() - trail_len..];
             (format!("{lead}{prefix}{name}:{opening}{MASK}{trail}"), open)
@@ -581,6 +628,62 @@ mod tests {
             ("t /pwd:\"one two\nnext", "t /pwd:\"[redacted]\nnext"),
         ] {
             assert_eq!(r(text), masked);
+        }
+    }
+
+    #[test]
+    fn follows_quotes_across_words() {
+        for (text, masked) in [
+            // The quote was opened words before the secret.
+            (
+                r#"t "Server=x;User Id=sa;Password=my secret" -v"#,
+                r#"t "Server=x;User Id=sa;Password=[redacted]" -v"#,
+            ),
+            // Only the enclosing quote ends a quoted flag.
+            (r#"t "--token=a;b'c d" -v"#, r#"t "--token=[redacted]" -v"#),
+            (
+                r#"t "Password=it's my;Database=d" -v"#,
+                r#"t "Password=[redacted]" -v"#,
+            ),
+            // Escaped quotes, and quotes opened inside the value.
+            (
+                r#"t /password:"ab\"cd ef" -v"#,
+                r#"t /password:"[redacted]" -v"#,
+            ),
+            (
+                r#"t --password="ab\"cd ef" -v"#,
+                r#"t --password="[redacted]" -v"#,
+            ),
+            (
+                r#"t --password "ab\"cd ef" -v"#,
+                r#"t --password "[redacted]" -v"#,
+            ),
+            (
+                r#"t /password:my" secret" -v"#,
+                r#"t /password:[redacted]" -v"#,
+            ),
+            (
+                r#"t --password=my" secret" -v"#,
+                r#"t --password=[redacted]" -v"#,
+            ),
+            // A second secret right after the closing quote.
+            (
+                "t Password='my one';Token=two -v",
+                "t Password='[redacted]';Token=[redacted] -v",
+            ),
+            // A command inside quotes keeps its other arguments.
+            (
+                r#"cmd /c "t --password=abc /pwd:abc --port=80" -v"#,
+                r#"cmd /c "t --password=[redacted] /pwd:[redacted] --port=80" -v"#,
+            ),
+            // An apostrophe in a word opens nothing, and lines are separate.
+            (
+                "O'Brien Password=abc --port=80",
+                "O'Brien Password=[redacted] --port=80",
+            ),
+            ("a \"b\nPassword=x y", "a \"b\nPassword=[redacted] y"),
+        ] {
+            assert_eq!(r(text), masked, "{text}");
         }
     }
 }
