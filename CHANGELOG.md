@@ -6,6 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- **What an interpreter runs**: in the process list, the rows of Python, Node,
+  Bun, Deno, Java, .NET, PowerShell and Windows Script Host name the script,
+  module or jar beside the program, such as `python.exe  chroma-mcp`. A script
+  with a general name such as `index.js` comes with its project's folder. Its
+  arguments are never shown there, as they can hold passwords.
+
 ## [0.46.4] - 2026-12-26
 
 [Release scope and validation](docs/0.46.4-review.md)

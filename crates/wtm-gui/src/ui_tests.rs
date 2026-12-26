@@ -627,6 +627,7 @@ struct ProcState {
     hung: crate::backend::HungMap,
     descriptions: HashMap<String, Option<String>>,
     services: crate::backend::HostedServices,
+    command_lines: crate::backend::CommandLines,
 }
 
 fn describe_intent(i: &Intent) -> String {
@@ -680,6 +681,7 @@ fn process_harness() -> Harness<'static, ProcState> {
                 let mut extra = extra_with(&st.managed, &st.hung);
                 extra.descriptions = &st.descriptions;
                 extra.services = &st.services;
+                extra.command_lines = &st.command_lines;
                 extra.gpu_order = &GPUS;
                 // alpha.exe's objects were read; nothing else's.
                 static GUI: std::sync::LazyLock<crate::backend::GuiObjects> =
@@ -760,6 +762,7 @@ fn process_harness() -> Harness<'static, ProcState> {
                 hung: HashMap::new(),
                 descriptions: HashMap::new(),
                 services: HashMap::new(),
+                command_lines: command_lines().clone(),
             },
         )
 }
@@ -833,6 +836,7 @@ fn keyboard_selection_stays_visible_in_a_long_process_list() {
                     hung: HashMap::new(),
                     descriptions: HashMap::new(),
                     services: HashMap::new(),
+                    command_lines: HashMap::new(),
                 },
             );
         h.run_steps(3);
@@ -2574,6 +2578,57 @@ fn apps_view_groups_processes_and_acts_on_all_of_them() {
             h.state().intents
         );
     }
+}
+
+#[test]
+fn an_interpreters_row_names_its_script_but_its_app_does_not() {
+    let mut h = process_harness();
+    let mut snap = snapshot();
+    for (pid, script) in [(300, "alpha_tool"), (301, "beta_tool")] {
+        let p = proc(pid, 1, "python.exe", 1.0);
+        h.state_mut().command_lines.insert(
+            (p.pid, p.create_time),
+            format!(r"python.exe C:\code\{script}.py --token secret"),
+        );
+        snap.processes.push(p);
+    }
+    h.state_mut().snap = snap;
+    h.run();
+    assert!(h.query_by_label("python.exe  alpha_tool").is_some());
+    assert!(h.query_by_label("python.exe  beta_tool").is_some());
+
+    // The Command line column is hidden, and the search finds the script.
+    h.state_mut().view.search = "alpha_tool".into();
+    h.run();
+    assert!(h.query_by_label("python.exe  alpha_tool").is_some());
+    assert!(h.query_by_label("python.exe  beta_tool").is_none());
+
+    h.state_mut().view.search.clear();
+    h.state_mut().view.mode = crate::processes::ViewMode::Apps;
+    h.run();
+    assert!(h.query_by_label("python.exe (2)").is_some());
+}
+
+#[test]
+fn a_script_comes_before_the_program_behind_a_description() {
+    let mut h = process_harness();
+    let alpha = proc(100, 4, "alpha.exe", 20.0);
+    let mut snap = snapshot();
+    snap.processes[2].name = "node.exe".into();
+    h.state_mut().command_lines.insert(
+        (alpha.pid, alpha.create_time),
+        r"node.exe C:\code\shop\index.js".into(),
+    );
+    // The fixture's image path of this process.
+    h.state_mut()
+        .descriptions
+        .insert(r"C:\Apps\alpha.exe".into(), Some("Node.js".into()));
+    h.state_mut().snap = snap;
+    h.run();
+    assert!(
+        h.query_by_label("Node.js  shop (index)  node.exe")
+            .is_some()
+    );
 }
 
 #[test]

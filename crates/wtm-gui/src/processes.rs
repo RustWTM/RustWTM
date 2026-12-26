@@ -385,6 +385,11 @@ impl Extra<'_> {
             .map_or("", String::as_str)
     }
 
+    /// What `p` runs, when it is an interpreter such as python.exe.
+    fn script(&self, p: &ProcessInfo) -> Option<String> {
+        crate::interpreter::running(&p.name, self.command_line(p))
+    }
+
     fn facts(&self, p: &ProcessInfo) -> Option<&wtm_core::control::ProcessFacts> {
         self.facts.get(&(p.pid, p.create_time))
     }
@@ -2427,6 +2432,11 @@ impl ProcessView {
                                             };
                                             let mut job = egui::text::LayoutJob::default();
                                             title.append_to(&mut job, ui.style(), egui::FontSelection::Default, Align::Center);
+                                            // Before the program's name: a narrow column cuts the end.
+                                            if group.is_none() && let Some(script) = extra.script(p) {
+                                                RichText::new(format!("  {script}")).weak().small()
+                                                    .append_to(&mut job, ui.style(), egui::FontSelection::Default, Align::Center);
+                                            }
                                             if description.is_some() {
                                                 RichText::new(format!("  {}", p.name)).weak().small()
                                                     .append_to(&mut job, ui.style(), egui::FontSelection::Default, Align::Center);
