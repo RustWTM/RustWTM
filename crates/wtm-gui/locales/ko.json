@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "저장된 일부 설정을 읽을 수 없어 초기화했습니다.",
   "Store app": "Store 앱",
   "Windows Startup settings": "Windows 시작 앱 설정",
-  "Store apps are turned on and off in Windows' own settings.": "Store 앱은 Windows 설정에서 켜고 끕니다."
+  "Store apps are turned on and off in Windows' own settings.": "Store 앱은 Windows 설정에서 켜고 끕니다.",
+  "Runs other files": "다른 파일을 실행함",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "이 프로그램은 스크립트 같은 다른 파일을 실행하기 위한 것입니다. 여기서 무엇을 실행하는지는 확인하지 않았습니다."
 }

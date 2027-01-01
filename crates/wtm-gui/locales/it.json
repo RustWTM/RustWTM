@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "Alcune impostazioni salvate non erano leggibili e sono state ripristinate.",
   "Store app": "App dello Store",
   "Windows Startup settings": "Impostazioni di avvio di Windows",
-  "Store apps are turned on and off in Windows' own settings.": "Le app dello Store si attivano e disattivano nelle impostazioni di Windows."
+  "Store apps are turned on and off in Windows' own settings.": "Le app dello Store si attivano e disattivano nelle impostazioni di Windows.",
+  "Runs other files": "Esegue altri file",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "Questo programma serve a eseguire altri file, come gli script. Ciò che esegue qui non è stato controllato."
 }

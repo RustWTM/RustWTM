@@ -121,11 +121,32 @@ impl Marks {
 
     /// The row's name with its pin before it and its note after it.
     pub fn name(&self, ui: &mut Ui, key: &str, name: &str) {
+        self.name_of_program(ui, key, name, Default::default());
+    }
+
+    /// Like [`Self::name`], with the marks of the row's program after the
+    /// name. A long name is cut short so that they stay in the column.
+    pub fn name_of_program(
+        &self,
+        ui: &mut Ui,
+        key: &str,
+        name: &str,
+        program: crate::program_marks::Marks,
+    ) {
         if self.is_pinned(key) {
             ui.label("📌")
                 .on_hover_text(crate::i18n::tr("Pinned to the top"));
         }
-        ui.label(name);
+        if program == Default::default() || ui.is_sizing_pass() {
+            ui.label(name);
+        } else {
+            let room = (ui.available_width() - program.width(ui)).max(40.0);
+            ui.scope(|ui| {
+                ui.set_max_width(room);
+                ui.add(egui::Label::new(name).truncate());
+            });
+        }
+        program.show(ui);
         if let Some(note) = self.note(key) {
             ui.add(
                 egui::Label::new(RichText::new(format!("✎ {note}")).weak().small())

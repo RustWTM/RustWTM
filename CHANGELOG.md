@@ -14,6 +14,12 @@ All notable changes to this project are documented here. The format follows
   the selected row.
 - **App icons under Startup**: each entry shows its program's icon, a shortcut
   its own, and a Store app the one it has in Start.
+- **Marks under Startup** for programs that are unsigned, changed after signing
+  or signed by nobody this PC trusts, as in the process list. The publisher
+  listed there is only what the program says of itself. A program that is there
+  to run other files, such as `cmd` or `rundll32`, says so: its own signature
+  does not speak for them. "Mark 32-bit and unsigned programs" turns these
+  marks off too.
 - **Icons that blend into the list**, such as a white logo in the light theme,
   get a small plate behind them.
 

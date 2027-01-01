@@ -442,7 +442,6 @@ impl Extra<'_> {
     }
 
     fn marks(&self, p: &ProcessInfo) -> crate::program_marks::Marks {
-        use wtm_sys::modules::FileTrust;
         let trust = self
             .image_path(p)
             .and_then(|path| self.trust.get(path))
@@ -450,12 +449,10 @@ impl Extra<'_> {
         let architecture = self.facts(p).and_then(|f| f.architecture);
         crate::program_marks::Marks {
             x86: architecture == Some(wtm_core::control::Architecture::X86),
-            // Windows vouches for the files of a signed app package as a whole.
-            unsigned: trust == Some(FileTrust::Unsigned)
-                && !self.facts(p).is_some_and(|f| f.signed_package),
-            untrusted: trust == Some(FileTrust::Untrusted),
-            altered: trust == Some(FileTrust::Altered),
-            unchecked: trust == Some(FileTrust::Unchecked),
+            ..crate::program_marks::Marks::of(
+                trust,
+                self.facts(p).is_some_and(|f| f.signed_package),
+            )
         }
     }
 

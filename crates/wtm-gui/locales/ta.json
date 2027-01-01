@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "சேமித்த சில அமைப்புகளைப் படிக்க முடியாததால் அவை மீட்டமைக்கப்பட்டன.",
   "Store app": "Store பயன்பாடு",
   "Windows Startup settings": "Windows தொடக்க அமைப்புகள்",
-  "Store apps are turned on and off in Windows' own settings.": "Store பயன்பாடுகளை Windows-இன் சொந்த அமைப்புகளில் இயக்கலாம், முடக்கலாம்."
+  "Store apps are turned on and off in Windows' own settings.": "Store பயன்பாடுகளை Windows-இன் சொந்த அமைப்புகளில் இயக்கலாம், முடக்கலாம்.",
+  "Runs other files": "பிற கோப்புகளை இயக்கும்",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "இந்த நிரல் ஸ்கிரிப்டுகள் போன்ற பிற கோப்புகளை இயக்குவதற்கானது. இது இங்கே எதை இயக்குகிறது என்பது சரிபார்க்கப்படவில்லை."
 }

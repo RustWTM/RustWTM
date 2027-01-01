@@ -2129,6 +2129,10 @@ impl eframe::App for App {
                         }
                     }
                     Tab::Startup => {
+                        data.startup_marks_wanted_ms.store(
+                            wtm_core::hardware::unix_ms(),
+                            std::sync::atomic::Ordering::Relaxed,
+                        );
                         if let Some(cmd) = views::startup(
                             ui,
                             &data,

@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "Một số cài đặt đã lưu không đọc được và đã được đặt lại.",
   "Store app": "Ứng dụng Store",
   "Windows Startup settings": "Cài đặt khởi động của Windows",
-  "Store apps are turned on and off in Windows' own settings.": "Ứng dụng Store được bật và tắt trong phần cài đặt của chính Windows."
+  "Store apps are turned on and off in Windows' own settings.": "Ứng dụng Store được bật và tắt trong phần cài đặt của chính Windows.",
+  "Runs other files": "Chạy các tệp khác",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "Chương trình này dùng để chạy các tệp khác, chẳng hạn như tập lệnh. Những gì nó chạy ở đây chưa được kiểm tra."
 }

@@ -1431,6 +1431,16 @@ fn startup_publisher<'a>(data: &'a Data, e: &'a wtm_core::startup::StartupEntry)
         .unwrap_or("")
 }
 
+/// What is known about the program a startup entry starts, if programs are
+/// marked at all.
+fn startup_marks(data: &Data, e: &wtm_core::startup::StartupEntry) -> crate::program_marks::Marks {
+    data.startup_marks
+        .get(&e.command)
+        .filter(|_| data.mark_programs)
+        .copied()
+        .unwrap_or_default()
+}
+
 fn impact_label(impact: wtm_core::startup_impact::Impact) -> &'static str {
     use wtm_core::startup_impact::Impact;
     crate::i18n::tr(match impact {
@@ -1669,7 +1679,7 @@ pub fn startup(
                     row.col(|ui| {
                         crate::theme::table_cell(ui, |ui| {
                             crate::processes::app_icon(ui, startup_icon(data, e));
-                            marks.name(ui, &key, &e.name);
+                            marks.name_of_program(ui, &key, &e.name, startup_marks(data, e));
                         })
                     });
                     row.col(|ui| {

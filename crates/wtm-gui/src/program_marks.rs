@@ -222,9 +222,24 @@ pub struct Marks {
     pub untrusted: bool,
     /// Started again while its file rests between two checks.
     pub unchecked: bool,
+    /// There to run other files, as `rundll32.exe` is: a good signature of
+    /// its own says nothing about those.
+    pub runs_others: bool,
 }
 
 impl Marks {
+    /// What a program's signature says. `vouched`: it belongs to an app
+    /// package that came signed, and Windows checks such a package as a whole.
+    pub fn of(trust: Option<FileTrust>, vouched: bool) -> Self {
+        Self {
+            unsigned: trust == Some(FileTrust::Unsigned) && !vouched,
+            untrusted: trust == Some(FileTrust::Untrusted),
+            altered: trust == Some(FileTrust::Altered),
+            unchecked: trust == Some(FileTrust::Unchecked),
+            ..Self::default()
+        }
+    }
+
     pub fn or(self, other: Self) -> Self {
         Self {
             x86: self.x86 || other.x86,
@@ -232,6 +247,7 @@ impl Marks {
             altered: self.altered || other.altered,
             untrusted: self.untrusted || other.untrusted,
             unchecked: self.unchecked || other.unchecked,
+            runs_others: self.runs_others || other.runs_others,
         }
     }
 
@@ -242,8 +258,10 @@ impl Marks {
             Some("Untrusted signature")
         } else if self.unsigned {
             Some("Unsigned")
+        } else if self.unchecked {
+            Some("Not checked yet")
         } else {
-            self.unchecked.then_some("Not checked yet")
+            self.runs_others.then_some("Runs other files")
         };
         signature.into_iter().chain(self.x86.then_some("32-bit"))
     }
@@ -293,6 +311,11 @@ impl Marks {
             ui.label(RichText::new(crate::i18n::tr("Not checked yet")).weak().small())
                 .on_hover_text(crate::i18n::tr(
                     "This program started again a moment ago. Its file is checked again within two minutes.",
+                ));
+        } else if self.runs_others {
+            ui.label(RichText::new(crate::i18n::tr("Runs other files")).weak().small())
+                .on_hover_text(crate::i18n::tr(
+                    "This program is there to run other files, such as scripts. What it runs here was not checked.",
                 ));
         }
         if self.x86 {

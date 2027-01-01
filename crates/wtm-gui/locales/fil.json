@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "Hindi mabasa ang ilang naka-save na setting kaya na-reset ang mga ito.",
   "Store app": "Store app",
   "Windows Startup settings": "Mga setting ng Windows Startup",
-  "Store apps are turned on and off in Windows' own settings.": "Ino-on at ino-off ang mga Store app sa sariling mga setting ng Windows."
+  "Store apps are turned on and off in Windows' own settings.": "Ino-on at ino-off ang mga Store app sa sariling mga setting ng Windows.",
+  "Runs other files": "Nagpapatakbo ng ibang file",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "Ang program na ito ay para magpatakbo ng ibang file, tulad ng mga script. Hindi nasuri ang pinapatakbo nito rito."
 }

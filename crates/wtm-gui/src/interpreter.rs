@@ -56,6 +56,11 @@ const INNER_FOLDERS: &[&str] = &[
     "x64",
 ];
 
+/// Programs of Windows that start or load the file they are given.
+const LAUNCHERS: &[&str] = &[
+    "cmd", "conhost", "explorer", "mshta", "regsvr32", "rundll32",
+];
+
 const JS: &[&str] = &["js", "mjs", "cjs", "jsx", "ts", "mts", "cts", "tsx"];
 
 #[derive(Clone, Copy, PartialEq)]
@@ -274,6 +279,12 @@ pub fn running(exe: &str, command_line: &str) -> Option<String> {
             first_script(kind, args)
         }
     }
+}
+
+/// Whether the program at `path` is there to run other files: an interpreter,
+/// or one of Windows' own launchers.
+pub fn runs_other_files(path: &str) -> bool {
+    Kind::of(path).is_some() || is_one_of(LAUNCHERS, stem(path))
 }
 
 /// Where the arguments start: some programs are started with an unquoted path
@@ -642,6 +653,21 @@ mod tests {
             Some("Shop (app)"),
         );
         check("dotnet.exe", "C:/Shop/bin/NET8.0/tool.dll", Some("tool"));
+    }
+
+    #[test]
+    fn launchers_and_interpreters_run_other_files() {
+        for path in [
+            r"C:\Windows\System32\rundll32.exe",
+            "CMD.EXE",
+            r"C:\Python\pythonw.exe",
+            r"C:\Program Files\PowerShell\7\pwsh.exe",
+        ] {
+            assert!(runs_other_files(path), "{path}");
+        }
+        for path in [r"C:\cmd\app.exe", "cmdagent.exe", "notepad.exe", ""] {
+            assert!(!runs_other_files(path), "{path}");
+        }
     }
 
     #[test]

@@ -70,6 +70,7 @@ mod security_view;
 mod sensors;
 mod settings;
 mod sort;
+mod startup_marks;
 mod support_bundle;
 mod telegram_settings;
 mod theme;

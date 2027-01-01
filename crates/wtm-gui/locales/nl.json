@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "Sommige opgeslagen instellingen konden niet worden gelezen en zijn hersteld.",
   "Store app": "Store-app",
   "Windows Startup settings": "Windows-instellingen voor opstarten",
-  "Store apps are turned on and off in Windows' own settings.": "Store-apps zet je aan en uit in de instellingen van Windows zelf."
+  "Store apps are turned on and off in Windows' own settings.": "Store-apps zet je aan en uit in de instellingen van Windows zelf.",
+  "Runs other files": "Voert andere bestanden uit",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "Dit programma is bedoeld om andere bestanden uit te voeren, zoals scripts. Wat het hier uitvoert, is niet gecontroleerd."
 }

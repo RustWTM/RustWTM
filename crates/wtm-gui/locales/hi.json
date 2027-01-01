@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "कुछ सहेजी गई सेटिंग पढ़ी नहीं जा सकीं और रीसेट कर दी गईं।",
   "Store app": "Store ऐप",
   "Windows Startup settings": "Windows स्टार्टअप सेटिंग्स",
-  "Store apps are turned on and off in Windows' own settings.": "Store ऐप्स को Windows की अपनी सेटिंग्स में चालू और बंद किया जाता है।"
+  "Store apps are turned on and off in Windows' own settings.": "Store ऐप्स को Windows की अपनी सेटिंग्स में चालू और बंद किया जाता है।",
+  "Runs other files": "दूसरी फ़ाइलें चलाता है",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "यह प्रोग्राम स्क्रिप्ट जैसी दूसरी फ़ाइलें चलाने के लिए है। यह यहाँ क्या चलाता है, इसकी जाँच नहीं हुई।"
 }

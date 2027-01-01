@@ -418,6 +418,11 @@ pub struct Data {
     /// The publisher of each startup command's program, read once per
     /// command.
     pub startup_publishers: std::collections::HashMap<String, Option<String>>,
+    /// What is known about each startup command's program, while programs
+    /// are marked.
+    pub startup_marks: crate::startup_marks::Found,
+    /// When the Startup page was last shown, in Unix ms.
+    pub startup_marks_wanted_ms: AtomicU64,
     /// CPU and disk per program (lower-case image path) at the last
     /// sign-in, or why they cannot be read.
     pub startup_impact: Option<
@@ -856,6 +861,7 @@ impl Backend {
             light: false,
             facts: crate::device_facts::Collector::default(),
             program_marks: Default::default(),
+            startup_marks: Default::default(),
         };
         let worker = std::thread::Builder::new()
             .name("backend".into())
@@ -919,6 +925,7 @@ struct CpuObservation {
 
 struct Worker {
     program_marks: crate::program_marks::Checker,
+    startup_marks: crate::startup_marks::Checker,
     local_hardware: Option<wtm_core::hardware::LocalHardware>,
     /// When startup impact was last read.
     startup_impact_at: Option<Instant>,
@@ -1102,6 +1109,11 @@ impl Worker {
             .ok();
     }
 
+    fn refresh_marks(&mut self) {
+        self.program_marks.refresh(&self.data);
+        self.startup_marks.refresh(&self.data);
+    }
+
     fn data(&self) -> MutexGuard<'_, Data> {
         self.data.lock().unwrap_or_else(PoisonError::into_inner)
     }
@@ -1224,7 +1236,7 @@ impl Worker {
         data.revision = data.revision.wrapping_add(1);
         drop(data);
         // Stops checking signatures for marks nobody sees.
-        self.program_marks.refresh(&self.data);
+        self.refresh_marks();
         true
     }
 
@@ -1318,7 +1330,7 @@ impl Worker {
                         self.load(Panel::Config);
                     }
                     refresh_icons(&self.data);
-                    self.program_marks.refresh(&self.data);
+                    self.refresh_marks();
                     refresh_gui_objects(&self.data);
                     self.threads.refresh(&self.data);
                     self.sampler_paused = true;
@@ -1352,7 +1364,7 @@ impl Worker {
         publish_local(&mut data, sample);
         drop(data);
         refresh_icons(&self.data);
-        self.program_marks.refresh(&self.data);
+        self.refresh_marks();
         refresh_gui_objects(&self.data);
         self.threads.refresh(&self.data);
     }
@@ -3906,6 +3918,7 @@ mod tests {
             light: false,
             facts: crate::device_facts::Collector::default(),
             program_marks: Default::default(),
+            startup_marks: Default::default(),
         }
     }
 

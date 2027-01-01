@@ -14680,5 +14680,17 @@
     "de": "Store-Apps werden in den Einstellungen von Windows ein- und ausgeschaltet.",
     "fr": "Les applications du Store s’activent et se désactivent dans les paramètres de Windows.",
     "es": "Las aplicaciones de Store se activan y desactivan en la configuración de Windows."
+  },
+  "Runs other files": {
+    "tr": "Başka dosyaları çalıştırır",
+    "de": "Führt andere Dateien aus",
+    "fr": "Exécute d'autres fichiers",
+    "es": "Ejecuta otros archivos"
+  },
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": {
+    "tr": "Bu program, betikler gibi başka dosyaları çalıştırmak içindir. Burada ne çalıştırdığı denetlenmedi.",
+    "de": "Dieses Programm dient dazu, andere Dateien wie Skripte auszuführen. Was es hier ausführt, wurde nicht geprüft.",
+    "fr": "Ce programme sert à exécuter d'autres fichiers, comme des scripts. Ce qu'il exécute ici n'a pas été vérifié.",
+    "es": "Este programa sirve para ejecutar otros archivos, como scripts. Lo que ejecuta aquí no se ha comprobado."
   }
 }

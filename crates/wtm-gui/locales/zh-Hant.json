@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "部分已儲存的設定無法讀取，已重設。",
   "Store app": "Store 應用程式",
   "Windows Startup settings": "Windows 啟動設定",
-  "Store apps are turned on and off in Windows' own settings.": "Store 應用程式在 Windows 自己的設定中開啟和關閉。"
+  "Store apps are turned on and off in Windows' own settings.": "Store 應用程式在 Windows 自己的設定中開啟和關閉。",
+  "Runs other files": "用於執行其他檔案",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "此程式用於執行指令碼等其他檔案。它在此處執行的內容未經檢查。"
 }

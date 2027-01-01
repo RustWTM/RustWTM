@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "Baadhi ya mipangilio iliyohifadhiwa haikuweza kusomwa na imewekwa upya.",
   "Store app": "Programu ya Store",
   "Windows Startup settings": "Mipangilio ya kuanza ya Windows",
-  "Store apps are turned on and off in Windows' own settings.": "Programu za Store huwashwa na kuzimwa katika mipangilio ya Windows yenyewe."
+  "Store apps are turned on and off in Windows' own settings.": "Programu za Store huwashwa na kuzimwa katika mipangilio ya Windows yenyewe.",
+  "Runs other files": "Huendesha faili nyingine",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "Programu hii ni ya kuendesha faili nyingine, kama vile hati. Inachoendesha hapa hakikukaguliwa."
 }

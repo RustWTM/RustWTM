@@ -3729,6 +3729,61 @@ fn shift_and_the_arrow_keys_grow_and_shrink_the_selection() {
 }
 
 #[test]
+fn startup_programs_are_marked_and_a_long_name_leaves_room_for_it() {
+    use crate::program_marks::Marks;
+    let long = "An updater with a name far too long for its column";
+    let entry = |name: &str, command: &str| {
+        let mut entry = data().startup.unwrap().remove(0);
+        (entry.name, entry.command) = (name.into(), command.into());
+        entry
+    };
+    let mut d = data();
+    d.mark_programs = true;
+    d.startup = Some(vec![
+        entry(long, "long.exe"),
+        entry("Loader", "rundll32.exe a.dll"),
+        entry("Signed", "signed.exe"),
+        entry("Waiting", "waiting.exe"),
+    ]);
+    let unsigned = Marks {
+        unsigned: true,
+        ..Marks::default()
+    };
+    let loader = Marks {
+        runs_others: true,
+        ..Marks::default()
+    };
+    d.startup_marks = [
+        ("long.exe", unsigned),
+        ("rundll32.exe a.dll", loader),
+        ("signed.exe", Marks::default()),
+    ]
+    .map(|(command, marks)| (command.to_owned(), marks))
+    .into();
+    let mut h = Harness::builder()
+        .allow_missing_glyphs()
+        .with_size([1200.0, 500.0])
+        .build_ui_state(
+            |ui, d: &mut Data| {
+                let _ = views::startup(ui, d, &mut None, &mut String::new());
+            },
+            d,
+        );
+    h.run();
+    let name = h.get_by_label(long).rect();
+    let mark = h.get_by_label("Unsigned").rect();
+    let status = h.get_by_label("Status").rect();
+    assert!(name.max.x <= mark.min.x, "{name:?} {mark:?}");
+    assert!(mark.max.x <= status.min.x, "{mark:?} {status:?}");
+    assert_eq!(h.query_all_by_label("Runs other files").count(), 1);
+    h.state_mut().mark_programs = false;
+    h.run();
+    for label in ["Unsigned", "Runs other files"] {
+        assert!(h.query_by_label(label).is_none(), "{label}");
+    }
+}
+
+#[test]
 fn programs_are_marked_32_bit_and_unsigned_and_the_marks_can_be_turned_off() {
     use wtm_core::control::{Architecture, ProcessFacts};
     use wtm_sys::modules::FileTrust;

@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "保存された一部の設定を読み込めなかったため、リセットしました。",
   "Store app": "Store アプリ",
   "Windows Startup settings": "Windows のスタートアップ設定",
-  "Store apps are turned on and off in Windows' own settings.": "Store アプリのオンとオフは、Windows の設定で切り替えます。"
+  "Store apps are turned on and off in Windows' own settings.": "Store アプリのオンとオフは、Windows の設定で切り替えます。",
+  "Runs other files": "他のファイルを実行",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "このプログラムは、スクリプトなど他のファイルを実行するためのものです。ここで何を実行するかは確認していません。"
 }

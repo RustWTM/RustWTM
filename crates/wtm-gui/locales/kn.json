@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "ಉಳಿಸಿದ ಕೆಲವು ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಓದಲಾಗಲಿಲ್ಲ, ಅವುಗಳನ್ನು ಮರುಹೊಂದಿಸಲಾಗಿದೆ.",
   "Store app": "Store ಆ್ಯಪ್",
   "Windows Startup settings": "Windows ಪ್ರಾರಂಭ ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
-  "Store apps are turned on and off in Windows' own settings.": "Store ಆ್ಯಪ್‌ಗಳನ್ನು Windows ನ ಸ್ವಂತ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಆನ್ ಮತ್ತು ಆಫ್ ಮಾಡಲಾಗುತ್ತದೆ."
+  "Store apps are turned on and off in Windows' own settings.": "Store ಆ್ಯಪ್‌ಗಳನ್ನು Windows ನ ಸ್ವಂತ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ ಆನ್ ಮತ್ತು ಆಫ್ ಮಾಡಲಾಗುತ್ತದೆ.",
+  "Runs other files": "ಇತರ ಫೈಲ್‌ಗಳನ್ನು ಚಲಾಯಿಸುತ್ತದೆ",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "ಈ ಪ್ರೋಗ್ರಾಂ ಸ್ಕ್ರಿಪ್ಟ್‌ಗಳಂತಹ ಇತರ ಫೈಲ್‌ಗಳನ್ನು ಚಲಾಯಿಸಲು ಇದೆ. ಇದು ಇಲ್ಲಿ ಏನನ್ನು ಚಲಾಯಿಸುತ್ತದೆ ಎಂಬುದನ್ನು ಪರಿಶೀಲಿಸಿಲ್ಲ."
 }

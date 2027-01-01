@@ -2445,5 +2445,7 @@
   "Some saved settings could not be read and were reset.": "Некоторые сохранённые настройки не удалось прочитать, они сброшены.",
   "Store app": "Приложение Store",
   "Windows Startup settings": "Параметры автозагрузки Windows",
-  "Store apps are turned on and off in Windows' own settings.": "Приложения Store включаются и отключаются в параметрах самой Windows."
+  "Store apps are turned on and off in Windows' own settings.": "Приложения Store включаются и отключаются в параметрах самой Windows.",
+  "Runs other files": "Запускает другие файлы",
+  "This program is there to run other files, such as scripts. What it runs here was not checked.": "Эта программа служит для запуска других файлов, например скриптов. Что она запускает здесь, не проверялось."
 }
