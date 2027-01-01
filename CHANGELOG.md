@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
   the selected row.
 - **App icons under Startup**: each entry shows its program's icon, a shortcut
   its own, and a Store app the one it has in Start.
+- **App icons under Installed apps**: desktop apps show the icon they registered
+  or the one Windows Installer keeps for them, and Store apps the one they have
+  in Start.
 - **Icons that blend into the list**, such as a white logo in the light theme,
   get a small plate behind them.
 

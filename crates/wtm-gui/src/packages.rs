@@ -33,13 +33,26 @@ pub struct View {
     remove_status: Option<Result<String, String>>,
     error: Option<String>,
     bloat_only: bool,
+    icons: crate::app_icons::Icons,
+    /// The Store apps were listed again and their icons not read since.
+    icons_due: bool,
 }
 
 impl View {
     pub fn show(&mut self, ui: &mut Ui, store: bool) -> bool {
+        self.icons.poll();
         if let Some(r) = self.scan.poll() {
             self.report = Some(r);
             self.selected.clear();
+            self.icons_due = true;
+        }
+        if store
+            && std::mem::take(&mut self.icons_due)
+            && let Some(Ok(inventory)) = &self.report
+        {
+            // The full name of a package holds its version.
+            let apps = inventory.store.iter().map(|a| (a.id.clone(), a.clone()));
+            self.icons.load(ui.ctx(), apps.collect(), StoreApp::icon);
         }
         if let Some(r) = self.update.poll() {
             self.results = Some(r);
@@ -303,6 +316,7 @@ impl View {
                         let bloat = wtm_core::packages::is_recommended_bloatware(&app.id);
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
+                                crate::processes::app_icon(ui, self.icons.get(&app.id));
                                 ui.strong(&app.name).on_hover_text(&app.id);
                             });
                         });

@@ -60,6 +60,7 @@ pub struct View {
     selected: Option<AppId>,
     confirm: Option<(InstalledApp, LaunchPlan)>,
     message: Option<String>,
+    icons: crate::app_icons::Icons,
     #[cfg(test)]
     requested: Option<InstalledApp>,
 }
@@ -69,6 +70,12 @@ fn scope_label(scope: Scope) -> &'static str {
         Scope::User => "Current user",
         Scope::Machine => "All users",
     })
+}
+
+/// The key of an application's icon.
+fn icon_key(app: &InstalledApp) -> String {
+    let AppId { scope, view32, key } = &app.id;
+    format!("{scope:?} {view32} {key} {}", app.version)
 }
 
 impl View {
@@ -108,7 +115,8 @@ impl View {
         }
     }
 
-    fn poll(&mut self) {
+    fn poll(&mut self, ctx: &egui::Context) {
+        self.icons.poll();
         let Some(rx) = &self.worker else {
             return;
         };
@@ -116,7 +124,12 @@ impl View {
             Ok(outcome) => {
                 self.worker = None;
                 match outcome {
-                    Outcome::Inventory(report) => self.report = Some(Ok(report)),
+                    Outcome::Inventory(report) => {
+                        let apps = report.apps.iter().map(|app| (icon_key(app), app.clone()));
+                        self.icons
+                            .load(ctx, apps.collect(), wtm_core::installed::icon);
+                        self.report = Some(Ok(report));
+                    }
                     Outcome::Uninstall(result) => self.message = Some(match result {
                         Ok(()) => crate::i18n::tr("Uninstaller started. Refresh after it finishes; removal is not yet confirmed.").into(),
                         Err(e) => crate::i18n::format("Cannot start uninstaller: {0}", &[crate::i18n::tr(&e).to_owned()]),
@@ -136,7 +149,7 @@ impl View {
 
     /// Returns a request to open the fixed Windows Apps settings URI.
     pub fn show(&mut self, ui: &mut Ui) -> bool {
-        self.poll();
+        self.poll(ui.ctx());
         if self.report.is_none() && self.worker.is_none() && self.message.is_none() {
             self.start(ui.ctx(), None);
         }
@@ -355,6 +368,7 @@ impl View {
                         let mut name_response = None;
                         row.col(|ui| {
                             crate::theme::table_cell(ui, |ui| {
+                                crate::processes::app_icon(ui, self.icons.get(&icon_key(app)));
                                 let response = crate::theme::table_name(
                                     ui,
                                     &app.name,
@@ -489,6 +503,7 @@ pub fn fixture() -> View {
         version: version.into(),
         estimated_bytes: Some((i + 1) as u64 * 256 * 1024 * 1024),
         location: r"C:\Program Files\Example".into(),
+        icon: String::new(),
         uninstall: r#""C:\Program Files\Example\uninstall.exe""#.into(),
         msi: false,
         no_remove: false,
@@ -605,6 +620,26 @@ mod tests {
         assert!(h.state().requested.is_none());
     }
     #[test]
+    fn names_stay_in_line_when_an_app_has_no_icon() {
+        use egui_kittest::{Harness, kittest::Queryable};
+        let mut view = fixture();
+        let apps = &view.report.as_ref().unwrap().as_ref().unwrap().apps;
+        let (with, without) = (apps[0].clone(), apps[1].name.clone());
+        let icon = wtm_core::IconImage {
+            size: 1,
+            rgba: vec![200, 60, 60, 255],
+        };
+        view.icons = crate::app_icons::Icons::fixture([(icon_key(&with), icon)]);
+        let mut h = Harness::builder()
+            .allow_missing_glyphs()
+            .with_size([1000.0, 800.0])
+            .build_ui_state(|ui, v: &mut View| _ = v.show(ui), view);
+        h.run_steps(2);
+        let left = |name: &str| h.get_by_label(name).rect().min.x;
+        assert_eq!(left(&with.name), left(&without));
+        assert_eq!(h.query_all_by_role(egui::accesskit::Role::Image).count(), 1);
+    }
+    #[test]
     fn background_outcomes_keep_failure_and_handoff_distinct() {
         let (mut tx, rx) = {
             let (tx, rx) = mpsc::sync_channel(1);
@@ -618,7 +653,7 @@ mod tests {
             .unwrap()
             .send(Outcome::Uninstall(Err("cancelled".into())))
             .unwrap();
-        view.poll();
+        view.poll(&egui::Context::default());
         assert!(view.message.unwrap().contains("cancelled"));
         let (tx, rx) = mpsc::sync_channel(1);
         view = View {
@@ -626,7 +661,7 @@ mod tests {
             ..fixture()
         };
         tx.send(Outcome::Inventory(Report::default())).unwrap();
-        view.poll();
+        view.poll(&egui::Context::default());
         assert_eq!(view.report.unwrap().unwrap().apps.len(), 0);
     }
 }

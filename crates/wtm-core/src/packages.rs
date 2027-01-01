@@ -83,6 +83,17 @@ pub struct StoreApp {
     pub location: String,
     pub removable: bool,
 }
+impl StoreApp {
+    /// The icon Windows shows for it in Start. Each can take some tenths of a
+    /// second, so not for the thread of a window.
+    pub fn icon(&self) -> Option<crate::IconImage> {
+        // A package may hold several applications, some without a logo.
+        crate::store_startup::applications(std::path::Path::new(&self.location))
+            .iter()
+            .take(16)
+            .find_map(|id| crate::store_icon(&format!("{}!{id}", self.family)))
+    }
+}
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Inventory {
     pub packages: Vec<Package>,

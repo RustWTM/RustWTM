@@ -170,10 +170,8 @@ fn parse(manifest: &str, task: &str) -> Option<Declared> {
     let mut rest = manifest;
     while let Some((tag, after)) = next_tag(rest) {
         rest = after;
-        // Prefixes such as uap5: only say which schema version came first.
-        let name = tag.split([' ', '\t', '\r', '\n', '/']).next()?;
         let content = || unescape(after.split('<').next().unwrap_or("").trim());
-        match name.rsplit(':').next()? {
+        match tag_name(tag) {
             // The package's own properties come before any application.
             "DisplayName" => _ = app.get_or_insert_with(content),
             "PublisherDisplayName" => _ = publisher.get_or_insert_with(content),
@@ -200,6 +198,30 @@ fn parse(manifest: &str, task: &str) -> Option<Declared> {
         }
     }
     None
+}
+
+/// The name of a start tag. Prefixes such as `uap5:` only say which schema
+/// version came first.
+fn tag_name(tag: &str) -> &str {
+    let name = tag.split([' ', '\t', '\r', '\n', '/']).next().unwrap_or("");
+    name.rsplit(':').next().unwrap_or(name)
+}
+
+/// The ids of the applications in the package installed to `folder`.
+pub(crate) fn applications(folder: &Path) -> Vec<String> {
+    read_manifest(folder).map_or_else(Vec::new, |manifest| application_ids(&manifest))
+}
+
+fn application_ids(manifest: &str) -> Vec<String> {
+    let mut ids = Vec::new();
+    let mut rest = manifest;
+    while let Some((tag, after)) = next_tag(rest) {
+        rest = after;
+        if tag_name(tag) == "Application" {
+            ids.extend(attribute(tag, "Id"));
+        }
+    }
+    ids
 }
 
 /// The next start tag in `xml` without its brackets, and the text after it.
@@ -331,6 +353,13 @@ mod tests {
         let web = parse(MANIFEST, "Web").unwrap();
         assert_eq!((web.name.as_str(), web.program), ("", None));
         assert_eq!(web.application.as_deref(), Some("Two"));
+    }
+
+    #[test]
+    fn a_package_names_its_applications() {
+        assert_eq!(application_ids(MANIFEST), ["One", "Two"]);
+        assert!(application_ids("<Package><Applications/></Package>").is_empty());
+        assert!(applications(Path::new(r"C:\no\such\package")).is_empty());
     }
 
     #[test]

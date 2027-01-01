@@ -31,6 +31,8 @@ pub struct InstalledApp {
     pub version: String,
     pub estimated_bytes: Option<u64>,
     pub location: String,
+    /// Where its icon is, as registered: a file, often with an index.
+    pub icon: String,
     pub uninstall: String,
     pub msi: bool,
     pub no_remove: bool,
@@ -71,6 +73,7 @@ fn read(key: &RegKey, id: AppId) -> Option<InstalledApp> {
         publisher: text(key, "Publisher"),
         version: text(key, "DisplayVersion"),
         location: text(key, "InstallLocation"),
+        icon: text(key, "DisplayIcon"),
         uninstall: text(key, "UninstallString"),
         estimated_bytes: number(key, "EstimatedSize")
             .filter(|n| *n > 0)
@@ -166,6 +169,7 @@ pub fn list() -> Report {
                     + app.publisher.len()
                     + app.version.len()
                     + app.location.len()
+                    + app.icon.len()
                     + app.uninstall.len();
                 if bytes > MAX_BYTES {
                     report.partial = true;
@@ -177,6 +181,43 @@ pub fn list() -> Report {
     }
     report.apps.sort_by_cached_key(|a| a.name.to_lowercase());
     report
+}
+
+/// The icon of `app`: the one it registered, or else the one Windows Installer
+/// keeps for it. Reads files, so not for the thread of a window.
+pub fn icon(app: &InstalledApp) -> Option<crate::IconImage> {
+    let read = |file: &str, index| {
+        // A file on a network or removable drive can stall.
+        wtm_sys::volumes::stays_on_fixed_drives(file)
+            .then(|| crate::small_icon_at(file, index))
+            .flatten()
+    };
+    let registered = || {
+        let (file, index) = icon_place(&app.icon)?;
+        read(
+            &crate::startup::expand(file, |v| std::env::var(v).ok())?,
+            index,
+        )
+    };
+    registered().or_else(|| {
+        let file = product_code(&app.id.key)
+            .then(|| wtm_sys::icon::installer_icon(&app.id.key))
+            .flatten()?;
+        read(&file, 0)
+    })
+}
+
+/// The file and index in a registered icon such as `"C:\App\app.exe",-101`.
+fn icon_place(registered: &str) -> Option<(&str, i32)> {
+    const AROUND: [char; 2] = ['"', ' '];
+    let whole = registered.trim_matches(AROUND);
+    // A comma can also be part of a folder's name.
+    let (file, index) = whole
+        .rsplit_once(',')
+        .and_then(|(file, index)| Some((file, index.trim().parse().ok()?)))
+        .unwrap_or((whole, 0));
+    let file = file.trim_matches(AROUND);
+    (!file.is_empty()).then_some((file, index))
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -316,9 +357,44 @@ mod tests {
             version: "1".into(),
             estimated_bytes: None,
             location: String::new(),
+            icon: String::new(),
             uninstall: r#""C:\Program Files\Example\uninstall.exe" /interactive"#.into(),
             msi: false,
             no_remove: false,
+        }
+    }
+    #[test]
+    fn registered_icons_name_a_file_and_an_index() {
+        for (registered, place) in [
+            (r"C:\App\app.exe", Some((r"C:\App\app.exe", 0))),
+            (r"C:\App\app.exe,0", Some((r"C:\App\app.exe", 0))),
+            (
+                r#""C:\My App\app.exe",-101"#,
+                Some((r"C:\My App\app.exe", -101)),
+            ),
+            (r#""C:\My App\app.exe, 2""#, Some((r"C:\My App\app.exe", 2))),
+            (r#" "C:\App\app.ico" "#, Some((r"C:\App\app.ico", 0))),
+            (r"C:\One, Two\app.exe", Some((r"C:\One, Two\app.exe", 0))),
+            ("", None),
+            (r#""""#, None),
+            (",1", None),
+        ] {
+            assert_eq!(icon_place(registered), place, "{registered}");
+        }
+    }
+    #[test]
+    fn an_application_shows_the_icon_it_registered() {
+        let mut a = app();
+        assert_eq!(icon(&a), None);
+        a.icon = r"%SystemRoot%\System32\notepad.exe,0".into();
+        assert!(icon(&a).is_some());
+        for elsewhere in [
+            r"\\no-such-server\share\app.ico",
+            r"C:\no\such\app.exe",
+            "app.exe",
+        ] {
+            a.icon = elsewhere.into();
+            assert_eq!(icon(&a), None, "{elsewhere}");
         }
     }
     #[test]

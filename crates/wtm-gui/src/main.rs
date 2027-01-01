@@ -6,6 +6,7 @@ mod about;
 mod ai_assistant;
 mod alert;
 mod app;
+mod app_icons;
 mod app_power_view;
 mod backend;
 mod background;

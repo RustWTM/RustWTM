@@ -5,13 +5,16 @@ use windows::Win32::Graphics::Gdi::{
     BI_RGB, BITMAP, BITMAPINFO, BITMAPINFOHEADER, DIB_RGB_COLORS, DeleteObject, GetDC, GetDIBits,
     GetObjectW, HBITMAP, HGDIOBJ, ReleaseDC,
 };
+use windows::Win32::System::ApplicationInstallationAndServicing::{
+    INSTALLPROPERTY_PRODUCTICON, MsiGetProductInfoW,
+};
 use windows::Win32::UI::Shell::{
     ExtractIconExW, IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_ICONONLY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     DestroyIcon, GetIconInfo, GetSystemMetrics, HICON, ICONINFO, SM_CXSMICON,
 };
-use windows::core::PCWSTR;
+use windows::core::{PCWSTR, PWSTR};
 
 /// An icon image: `size` x `size` RGBA pixels, not premultiplied. Small
 /// icons are 16 px at 100 % display scale and larger on scaled displays.
@@ -49,8 +52,8 @@ pub fn small_icon_at(path: &str, index: i32) -> Option<IconImage> {
 /// The small icon of a Store app by its Application User Model ID
 /// (`<package family>!<application>`), as Windows shows it in Start: the
 /// program an app starts is often only a helper without an icon. `None` when
-/// Windows does not list the app there. The first time takes up to some
-/// tenths of a second.
+/// Windows does not know the app or has no logo for it. The first time takes
+/// up to some tenths of a second.
 pub fn store_icon(app_id: &str) -> Option<IconImage> {
     // Anything less names the folder of all apps, which has an icon too.
     let (family, application) = app_id.split_once('!')?;
@@ -75,7 +78,32 @@ pub fn store_icon(app_id: &str) -> Option<IconImage> {
     unsafe {
         let _ = DeleteObject(HGDIOBJ(bitmap.0));
     }
-    image
+    // Packages without a logo of their own often hold a plain square.
+    image.filter(|image| !one_colour(image))
+}
+
+fn one_colour(image: &IconImage) -> bool {
+    let pixels = image.rgba.as_chunks::<4>().0;
+    pixels.iter().all(|pixel| *pixel == pixels[0])
+}
+
+/// The file in which Windows Installer keeps the icon of the product with the
+/// code `product` (`{...}`). `None` when it has none or is not installed.
+pub fn installer_icon(product: &str) -> Option<String> {
+    let product: Vec<u16> = product.encode_utf16().chain([0]).collect();
+    let mut path = [0u16; 1024];
+    let mut len = path.len() as u32;
+    // SAFETY: `product` ends in NUL; `path` is writable for `len` characters.
+    let status = unsafe {
+        MsiGetProductInfoW(
+            PCWSTR(product.as_ptr()),
+            INSTALLPROPERTY_PRODUCTICON,
+            Some(PWSTR(path.as_mut_ptr())),
+            Some(&mut len),
+        )
+    };
+    let path = path.get(..len as usize)?;
+    (status == 0 && !path.is_empty()).then(|| crate::utf16_lossy(path))
 }
 
 /// Reads the colour (and, for icons without alpha, the mask) bitmap.
@@ -174,6 +202,25 @@ mod tests {
             icon.rgba.as_chunks::<4>().0.iter().any(|p| p[3] > 0),
             "not fully transparent"
         );
+    }
+
+    #[test]
+    fn a_plain_square_is_no_logo() {
+        let image = |rgba: &[u8]| IconImage {
+            size: 2,
+            rgba: rgba.to_vec(),
+        };
+        assert!(one_colour(&image(&[0, 0, 0, 255].repeat(4))));
+        let mut dot = [0, 0, 0, 255].repeat(4);
+        dot[4] = 90;
+        assert!(!one_colour(&image(&dot)));
+    }
+
+    #[test]
+    fn a_product_that_is_not_installed_has_no_icon() {
+        for product in ["{00000000-0000-0000-0000-000000000000}", "not a code", ""] {
+            assert_eq!(installer_icon(product), None, "{product}");
+        }
     }
 
     #[test]
