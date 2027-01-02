@@ -621,6 +621,28 @@ mod tests {
     }
 
     #[test]
+    fn ai_api_network_gets_its_own_address_and_key() {
+        let fake = Fake::new(
+            200,
+            json!({
+                "model": "glm-5.3-flash",
+                "choices": [{ "finish_reason": "stop", "message": { "role": "assistant", "content": "Safe to end." } }],
+            }),
+        );
+        let provider = ProviderKind::from_id("aiapi-network").unwrap();
+        assert_eq!(provider.key_env(), Some("AIAPI_NETWORK_API_KEY"));
+        let client = Client::new(cfg(provider, "glm-5.3-flash"), Some("k".into()), &fake).unwrap();
+        assert_eq!(client.complete("s", "u").unwrap().text, "Safe to end.");
+        let seen = fake.seen.borrow();
+        let (_, url, headers, body) = &seen[0];
+        assert_eq!(url, "https://api.aiapi.network/v1/chat/completions");
+        assert_eq!(headers, &[("Authorization".into(), "Bearer k".into())]);
+        let body = body.as_ref().unwrap();
+        assert_eq!(body["model"], "glm-5.3-flash");
+        assert!(body["max_tokens"].is_u64());
+    }
+
+    #[test]
     fn errors_name_the_cause_without_dumping_the_body() {
         let fake = Fake::new(
             401,
