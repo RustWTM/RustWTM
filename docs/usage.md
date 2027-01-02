@@ -45,7 +45,8 @@ wtm ai setup --provider anthropic --lookups off   answer only from the facts sen
 
 `wtm ai` and the window share `%APPDATA%\RustWTM\ai.toml`. Providers:
 `anthropic`, `openai`, `gemini`, `openrouter`, `groq`, `deepseek`, `mistral`,
-`xai`, `ollama`, `lmstudio` and `custom` (any OpenAI-compatible `--base-url`).
+`xai`, `aiapi-network`, `ollama`, `lmstudio` and `custom` (any
+OpenAI-compatible `--base-url`).
 The key can also come from `RUSTWTM_AI_KEY` or the provider's own variable
 (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, …). Requests go from
 your session with your key, never from the service; keys travel only over

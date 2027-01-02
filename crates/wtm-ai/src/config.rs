@@ -31,6 +31,8 @@ pub enum ProviderKind {
     DeepSeek,
     Mistral,
     Xai,
+    #[serde(rename = "aiapi-network")]
+    AiApiNetwork,
     /// Local, no key.
     Ollama,
     /// Local, no key.
@@ -41,7 +43,7 @@ pub enum ProviderKind {
 }
 
 impl ProviderKind {
-    pub const ALL: [Self; 11] = [
+    pub const ALL: [Self; 12] = [
         Self::Anthropic,
         Self::OpenAi,
         Self::Gemini,
@@ -50,6 +52,7 @@ impl ProviderKind {
         Self::DeepSeek,
         Self::Mistral,
         Self::Xai,
+        Self::AiApiNetwork,
         Self::Ollama,
         Self::LmStudio,
         Self::Custom,
@@ -66,6 +69,7 @@ impl ProviderKind {
             Self::DeepSeek => "deepseek",
             Self::Mistral => "mistral",
             Self::Xai => "xai",
+            Self::AiApiNetwork => "aiapi-network",
             Self::Ollama => "ollama",
             Self::LmStudio => "lmstudio",
             Self::Custom => "custom",
@@ -87,6 +91,7 @@ impl ProviderKind {
             Self::DeepSeek => "DeepSeek",
             Self::Mistral => "Mistral",
             Self::Xai => "xAI (Grok)",
+            Self::AiApiNetwork => "AI API (aiapi.network)",
             Self::Ollama => "Ollama (local)",
             Self::LmStudio => "LM Studio (local)",
             Self::Custom => "OpenAI-compatible (custom URL)",
@@ -111,6 +116,7 @@ impl ProviderKind {
             Self::DeepSeek => "https://api.deepseek.com",
             Self::Mistral => "https://api.mistral.ai/v1",
             Self::Xai => "https://api.x.ai/v1",
+            Self::AiApiNetwork => "https://api.aiapi.network/v1",
             Self::Ollama => "http://localhost:11434/v1",
             Self::LmStudio => "http://localhost:1234/v1",
             Self::Custom => "",
@@ -138,6 +144,7 @@ impl ProviderKind {
             Self::DeepSeek => Some("DEEPSEEK_API_KEY"),
             Self::Mistral => Some("MISTRAL_API_KEY"),
             Self::Xai => Some("XAI_API_KEY"),
+            Self::AiApiNetwork => Some("AIAPI_NETWORK_API_KEY"),
             Self::Ollama | Self::LmStudio | Self::Custom => None,
         }
     }

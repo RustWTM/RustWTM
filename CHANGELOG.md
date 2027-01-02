@@ -16,6 +16,9 @@ All notable changes to this project are documented here. The format follows
   its own, and a Store app the one it has in Start.
 - **Icons that blend into the list**, such as a white logo in the light theme,
   get a small plate behind them.
+- **AI API (aiapi.network) as an AI provider**: choose it under Settings → AI or
+  with `wtm ai setup --provider aiapi-network`. Its key can also come from
+  `AIAPI_NETWORK_API_KEY`.
 
 ## [0.47.2] - 2027-01-01
 

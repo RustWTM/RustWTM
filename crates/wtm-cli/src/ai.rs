@@ -19,7 +19,7 @@ pub enum AiCommand {
     /// Choose the provider and model, and agree to send process facts to it
     Setup {
         /// anthropic, openai, gemini, openrouter, groq, deepseek, mistral,
-        /// xai, ollama, lmstudio or custom
+        /// xai, aiapi-network, ollama, lmstudio or custom
         #[arg(long)]
         provider: String,
         /// Model ID (see `wtm ai models`); empty keeps the provider default
